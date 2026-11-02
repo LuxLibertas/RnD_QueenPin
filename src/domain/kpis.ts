@@ -1,7 +1,7 @@
 import type { CalendarDate } from "./calendar-date";
 import { needsDecisionSoon } from "./gate-status";
 import { isDueWithin, isOverdue } from "./milestone-status";
-import { personLoads, type GateFacts, type MilestoneFacts, type PortfolioSnapshot } from "./portfolio";
+import { isActiveWork, personLoads, type GateFacts, type MilestoneFacts, type PortfolioSnapshot } from "./portfolio";
 import type { AppSettings } from "./settings";
 import { teamUtilisationPercent } from "./utilisation";
 
@@ -29,8 +29,8 @@ export interface Kpis {
 
 export function computeKpis(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): Kpis {
   return {
-    activeObjectives: snapshot.workItems.filter((item) => item.kind === "objective" && item.status === "active").length,
-    activeProjects: snapshot.workItems.filter((item) => item.kind === "project" && (item.status === "active" || item.status === "blocked")).length,
+    activeObjectives: snapshot.workItems.filter((item) => item.kind === "objective" && isActiveWork(item)).length,
+    activeProjects: snapshot.workItems.filter((item) => item.kind === "project" && isActiveWork(item)).length,
     milestonesDueSoon: milestonesDueSoon(snapshot, today, settings).length,
     gatesAwaitingDecision: gatesAwaitingDecision(snapshot, today, settings).length,
     overdueMilestones: overdueMilestones(snapshot, today).length,

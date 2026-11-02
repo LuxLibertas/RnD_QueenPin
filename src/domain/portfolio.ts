@@ -95,6 +95,11 @@ export function isCurrentWork(item: Pick<WorkItemFacts, "status">): boolean {
   return !FINISHED_STATUSES.has(item.status);
 }
 
+/** The "active" figures on the dashboard: work actually under way, which includes work that's blocked. */
+export function isActiveWork(item: Pick<WorkItemFacts, "kind" | "status">): boolean {
+  return item.status === "active" || (item.kind === "project" && item.status === "blocked");
+}
+
 export function latestSignal(signals: readonly SignalFacts[], workItemId: string): SignalFacts | null {
   return signals
     .filter((signal) => signal.workItemId === workItemId)
@@ -178,10 +183,15 @@ export interface PortfolioRows {
   projects: PortfolioRow[];
 }
 
-/** Rows for current work, most important first, with objectives and projects kept apart. */
-export function buildPortfolioRows(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): PortfolioRows {
+/** Rows most important first, with objectives and projects kept apart. Current work unless told otherwise. */
+export function buildPortfolioRows(
+  snapshot: PortfolioSnapshot,
+  today: CalendarDate,
+  settings: AppSettings,
+  include: (item: WorkItemFacts) => boolean = isCurrentWork,
+): PortfolioRows {
   const events = openEvents(snapshot.milestones, snapshot.gates, today);
-  const rows = snapshot.workItems.filter(isCurrentWork).map((item) => portfolioRow(item, snapshot, today, settings, events));
+  const rows = snapshot.workItems.filter(include).map((item) => portfolioRow(item, snapshot, today, settings, events));
   return {
     objectives: rows.filter((row) => row.kind === "objective").sort(compareRows),
     projects: rows.filter((row) => row.kind === "project").sort(compareRows),

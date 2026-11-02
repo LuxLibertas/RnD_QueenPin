@@ -1,0 +1,228 @@
+import { addDays, daysBetween, localCalendarDate, type CalendarDate } from "./calendar-date";
+import { gateState, latestDecision } from "./gate-status";
+import { effectiveDate, isOverdue } from "./milestone-status";
+import type { PortfolioEvent } from "./next-event";
+import { isCurrentWork, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import type { GateOutcome, MilestoneStatus } from "./vocabulary";
+
+export type Zoom = "month" | "quarter" | "year";
+
+export const ZOOMS: readonly Zoom[] = ["month", "quarter", "year"];
+
+const PX_PER_DAY: Readonly<Record<Zoom, number>> = { month: 16, quarter: 5, year: 2 };
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export interface TimeScale {
+  zoom: Zoom;
+  start: CalendarDate;
+  end: CalendarDate;
+  pxPerDay: number;
+  width: number;
+}
+
+function firstOfMonth(date: CalendarDate): CalendarDate {
+  return `${date.slice(0, 7)}-01`;
+}
+
+function monthAfter(date: CalendarDate): CalendarDate {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+}
+
+function monthBefore(date: CalendarDate): CalendarDate {
+  return firstOfMonth(addDays(firstOfMonth(date), -1));
+}
+
+/** Whole months around everything on show, with a month's margin at each end. Always includes today. */
+export function buildScale(dates: readonly CalendarDate[], today: CalendarDate, zoom: Zoom): TimeScale {
+  const all = [...dates, today];
+  const earliest = all.reduce((lowest, date) => (date < lowest ? date : lowest));
+  const latest = all.reduce((highest, date) => (date > highest ? date : highest));
+  const start = monthBefore(earliest);
+  const end = monthAfter(monthAfter(latest));
+  const pxPerDay = PX_PER_DAY[zoom];
+  return { zoom, start, end, pxPerDay, width: daysBetween(start, end) * pxPerDay };
+}
+
+export function xOf(scale: TimeScale, date: CalendarDate): number {
+  return daysBetween(scale.start, date) * scale.pxPerDay;
+}
+
+export interface Tick {
+  date: CalendarDate;
+  x: number;
+  /** Null for a gridline that's too close to its neighbours to carry text. */
+  label: string | null;
+  isMajor: boolean;
+}
+
+function monthLabel(date: CalendarDate, withYear: boolean): string {
+  const name = MONTH_NAMES[Number(date.slice(5, 7)) - 1] ?? "";
+  return withYear ? `${name} ${date.slice(0, 4)}` : name;
+}
+
+export function buildTicks(scale: TimeScale): Tick[] {
+  const ticks: Tick[] = [];
+  for (let date = firstOfMonth(scale.start); date < scale.end; date = monthAfter(date)) {
+    const month = Number(date.slice(5, 7));
+    const isQuarterStart = (month - 1) % 3 === 0;
+    const labelled = scale.zoom !== "year" || isQuarterStart;
+    ticks.push({
+      date,
+      x: xOf(scale, date),
+      label: labelled ? monthLabel(date, month === 1 || date === firstOfMonth(scale.start) || scale.zoom === "year") : null,
+      isMajor: scale.zoom !== "year" || isQuarterStart,
+    });
+  }
+  if (scale.zoom === "month") {
+    // Weekly gridlines on Mondays. 2 January 2023 was a Monday.
+    const offset = ((daysBetween("2023-01-02", scale.start) % 7) + 7) % 7;
+    for (let date = addDays(scale.start, offset === 0 ? 0 : 7 - offset); date < scale.end; date = addDays(date, 7)) {
+      const dayOfMonth = Number(date.slice(8));
+      if (dayOfMonth === 1) continue;
+      // A Monday just after the 1st keeps its gridline but not its number, which would collide with the month's name.
+      ticks.push({ date, x: xOf(scale, date), label: dayOfMonth <= 3 ? null : String(dayOfMonth), isMajor: false });
+    }
+  }
+  return ticks.sort((a, b) => a.x - b.x);
+}
+
+export interface Hotspot {
+  start: CalendarDate;
+  end: CalendarDate;
+  count: number;
+}
+
+/**
+ * Periods of decision congestion: at least `minEvents` gates or critical milestones falling within `windowDays`
+ * of each other. Overlapping periods merge into one, trimmed to the events that made it.
+ */
+export function findHotspots(events: readonly PortfolioEvent[], minEvents: number, windowDays: number): Hotspot[] {
+  const dates = events.filter((event) => event.isCritical).map((event) => event.date).sort();
+  const spans: { first: number; last: number }[] = [];
+  dates.forEach((date, first) => {
+    const windowEnd = addDays(date, windowDays - 1);
+    let last = first;
+    while (last + 1 < dates.length && (dates[last + 1] as CalendarDate) <= windowEnd) last += 1;
+    if (last - first + 1 >= minEvents) spans.push({ first, last });
+  });
+
+  const merged: { first: number; last: number }[] = [];
+  for (const span of spans) {
+    const previous = merged.at(-1);
+    if (previous && span.first <= previous.last) {
+      previous.last = Math.max(previous.last, span.last);
+    } else {
+      merged.push({ ...span });
+    }
+  }
+  return merged.map(({ first, last }) => ({ start: dates[first] as CalendarDate, end: dates[last] as CalendarDate, count: last - first + 1 }));
+}
+
+export interface TimelineMarker {
+  kind: "milestone" | "gate";
+  id: string;
+  name: string;
+  date: CalendarDate;
+  /** Only when it differs from `date`, so the ghost marks real movement. */
+  baselineDate: CalendarDate | null;
+  isCritical: boolean;
+  isOverdue: boolean;
+  isFinished: boolean;
+  milestoneStatus: MilestoneStatus | null;
+  outcome: GateOutcome | null;
+}
+
+export interface TimelineRow {
+  id: string;
+  kind: WorkItemFacts["kind"];
+  name: string;
+  status: WorkItemFacts["status"];
+  barStart: CalendarDate | null;
+  barEnd: CalendarDate | null;
+  /** Null for an objective with no target date, which runs on with no fixed end. */
+  isOpenEnded: boolean;
+  ghostStart: CalendarDate | null;
+  ghostEnd: CalendarDate | null;
+  markers: TimelineMarker[];
+}
+
+function barOf(item: WorkItemFacts): Pick<TimelineRow, "barStart" | "barEnd" | "isOpenEnded" | "ghostStart" | "ghostEnd"> {
+  if (item.kind === "objective") {
+    const barEnd = item.targetDate ?? item.reviewDate;
+    return { barStart: localCalendarDate(new Date(item.createdAt)), barEnd, isOpenEnded: barEnd === null, ghostStart: null, ghostEnd: null };
+  }
+  const barStart = item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate;
+  const barEnd = item.actualEndDate ?? item.forecastEndDate ?? item.baselineEndDate;
+  // The ghost shows that the plan moved, so it compares forecast with baseline. Starting a day early isn't a replan.
+  const plannedStart = item.forecastStartDate ?? item.baselineStartDate;
+  const plannedEnd = item.forecastEndDate ?? item.baselineEndDate;
+  const baselineMoved = item.baselineStartDate !== null && item.baselineEndDate !== null && (item.baselineStartDate !== plannedStart || item.baselineEndDate !== plannedEnd);
+  return {
+    barStart,
+    barEnd,
+    isOpenEnded: false,
+    ghostStart: baselineMoved ? item.baselineStartDate : null,
+    ghostEnd: baselineMoved ? item.baselineEndDate : null,
+  };
+}
+
+const PRIORITY_ORDER: Readonly<Record<WorkItemFacts["priority"], number>> = { critical: 0, high: 1, medium: 2, low: 3 };
+
+/** Current work in timeline order: objectives then projects, most important first. */
+export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDate): TimelineRow[] {
+  const rowFor = (item: WorkItemFacts): TimelineRow => {
+    const markers: TimelineMarker[] = [];
+    for (const milestone of snapshot.milestones) {
+      const date = effectiveDate(milestone);
+      if (milestone.workItemId !== item.id || date === null) continue;
+      markers.push({
+        kind: "milestone",
+        id: milestone.id,
+        name: milestone.name,
+        date,
+        baselineDate: milestone.baselineDate !== date ? milestone.baselineDate : null,
+        isCritical: milestone.isCritical,
+        isOverdue: isOverdue(milestone, today),
+        isFinished: milestone.status === "completed",
+        milestoneStatus: milestone.status,
+        outcome: null,
+      });
+    }
+    for (const gate of snapshot.gates) {
+      if (gate.workItemId !== item.id) continue;
+      const state = gateState(gate, today);
+      const decided = !state.isAwaitingDecision ? latestDecision(gate.decisions) : null;
+      const date = decided?.decidedOn ?? state.dueDate;
+      if (date === null) continue;
+      markers.push({
+        kind: "gate",
+        id: gate.id,
+        name: gate.name,
+        date,
+        baselineDate: gate.baselineDate !== date ? gate.baselineDate : null,
+        isCritical: true,
+        isOverdue: state.isOverdue,
+        isFinished: decided !== null,
+        milestoneStatus: null,
+        outcome: state.latest?.outcome ?? null,
+      });
+    }
+    markers.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+    return { id: item.id, kind: item.kind, name: item.name, status: item.status, ...barOf(item), markers };
+  };
+
+  const current = snapshot.workItems.filter(isCurrentWork);
+  const ordered = (kind: WorkItemFacts["kind"]) =>
+    current.filter((item) => item.kind === kind).sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.name.localeCompare(b.name));
+  return [...ordered("objective"), ...ordered("project")].map(rowFor);
+}
+
+/** Every date a scale must cover, so nothing falls off the edge. */
+export function timelineDates(rows: readonly TimelineRow[]): CalendarDate[] {
+  return rows.flatMap((row) =>
+    [row.barStart, row.barEnd, row.ghostStart, row.ghostEnd, ...row.markers.flatMap((marker) => [marker.date, marker.baselineDate])].filter((date) => date !== null),
+  );
+}
