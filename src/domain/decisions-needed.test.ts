@@ -39,7 +39,7 @@ function milestone(overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
 }
 
 function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot {
-  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, allocations: [], unavailability: [], requirements: [], ...overrides };
+  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, risks: [], dependencies: [], personSkills: [], requiredSkills: [], approaches: [], allocations: [], unavailability: [], requirements: [], ...overrides };
 }
 
 function objective(overrides: Partial<ObjectiveFacts> = {}): ObjectiveFacts {

@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { analyseDependencies, knockOnFor, wouldCreateCycle, type DependencyEnd, type DependencyFacts } from "./dependencies";
+import type { MilestoneFacts, ObjectiveFacts, ProjectFacts } from "./portfolio";
+
+const TODAY = "2026-11-02";
+
+function milestoneEnd(id: string): DependencyEnd {
+  return { kind: "milestone", id };
+}
+
+function itemEnd(id: string): DependencyEnd {
+  return { kind: "workItem", id };
+}
+
+function dependency(blocker: DependencyEnd, blocked: DependencyEnd, type: DependencyFacts["type"] = "requires_completion"): DependencyFacts {
+  return { id: `${blocker.id}-${blocked.id}`, type, blocker, blocked, note: "" };
+}
+
+function milestone(id: string, forecastDate: string | null, overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
+  return { id, workItemId: "p", name: id, ownerId: null, isCritical: false, status: "in_progress", baselineDate: forecastDate, forecastDate, actualDate: null, ...overrides };
+}
+
+function project(id: string, overrides: Partial<ProjectFacts> = {}): ProjectFacts {
+  return {
+    kind: "project",
+    id,
+    name: id,
+    ownerId: null,
+    priority: "high",
+    strategicImportance: "high",
+    isCritical: false,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    lastUpdatedAt: null,
+    status: "active",
+    baselineStartDate: "2026-12-01",
+    baselineEndDate: "2027-06-01",
+    forecastStartDate: "2026-12-01",
+    forecastEndDate: "2027-06-01",
+    actualStartDate: null,
+    actualEndDate: null,
+    ...overrides,
+  };
+}
+
+function objective(id: string, targetDate: string | null): ObjectiveFacts {
+  return { kind: "objective", id, name: id, ownerId: null, priority: "high", strategicImportance: "high", isCritical: false, createdAt: "2026-01-01T09:00:00.000Z", lastUpdatedAt: null, status: "active", targetDate, reviewDate: null };
+}
+
+function analyse(dependencies: DependencyFacts[], milestones: MilestoneFacts[], workItems: (ProjectFacts | ObjectiveFacts)[] = []) {
+  return analyseDependencies({ dependencies, milestones, workItems }, TODAY);
+}
+
+describe("wouldCreateCycle", () => {
+  const a = milestoneEnd("a");
+  const b = milestoneEnd("b");
+  const c = milestoneEnd("c");
+
+  it("refuses something waiting on itself", () => {
+    expect(wouldCreateCycle([], a, a)).toBe(true);
+  });
+
+  it("allows a plain new link", () => {
+    expect(wouldCreateCycle([], a, b)).toBe(false);
+  });
+
+  it("refuses the reverse of an existing link", () => {
+    expect(wouldCreateCycle([dependency(a, b)], b, a)).toBe(true);
+  });
+
+  it("refuses a loop through a longer chain", () => {
+    expect(wouldCreateCycle([dependency(a, b), dependency(b, c)], c, a)).toBe(true);
+  });
+
+  it("allows a second route to the same place, which isn't a loop", () => {
+    expect(wouldCreateCycle([dependency(a, b), dependency(b, c)], a, c)).toBe(false);
+  });
+
+  it("copes with a cycle already in the data", () => {
+    expect(wouldCreateCycle([dependency(a, b), dependency(b, a)], a, c)).toBe(false);
+  });
+
+  it("treats a milestone and a work item with the same id as different things", () => {
+    expect(wouldCreateCycle([], milestoneEnd("x"), itemEnd("x"))).toBe(false);
+  });
+});
+
+describe("analyseDependencies", () => {
+  it("reports a later blocker as a knock-on, and doesn't change anything", () => {
+    const blocked = milestone("b", "2026-11-10");
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-11-20"), blocked]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ ownDate: "2026-11-10", couldSlipTo: "2026-11-20", daysLater: 10 });
+    expect(blocked.forecastDate).toBe("2026-11-10");
+  });
+
+  it("reports no knock-on when the blocker lands in time", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-11-05"), milestone("b", "2026-11-10")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, daysLater: 0 });
+  });
+
+  it("names a slipping blocker even when it doesn't push this date", () => {
+    const late = milestone("a", "2026-11-05", { baselineDate: "2026-11-01" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [late, milestone("b", "2026-11-10")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.slippingBlockers.map((row) => row.name)).toEqual(["a"]);
+  });
+
+  it("treats an overdue blocker as landing today at the earliest", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-10-01"), milestone("b", "2026-10-20")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.couldSlipTo).toBe(TODAY);
+  });
+
+  it("carries through a chain", () => {
+    const analysis = analyse(
+      [dependency(milestoneEnd("a"), milestoneEnd("b")), dependency(milestoneEnd("b"), milestoneEnd("c"))],
+      [milestone("a", "2026-12-20"), milestone("b", "2026-11-10"), milestone("c", "2026-11-15")],
+    );
+    expect(knockOnFor(analysis, milestoneEnd("c"))).toMatchObject({ couldSlipTo: "2026-12-20", daysLater: 35 });
+  });
+
+  it("takes the latest of several blockers, and lists it first", () => {
+    const analysis = analyse(
+      [dependency(milestoneEnd("early"), milestoneEnd("b")), dependency(milestoneEnd("late"), milestoneEnd("b"))],
+      [milestone("early", "2026-11-20"), milestone("late", "2026-12-20"), milestone("b", "2026-11-10")],
+    );
+    const knockOn = knockOnFor(analysis, milestoneEnd("b"));
+    expect(knockOn?.couldSlipTo).toBe("2026-12-20");
+    expect(knockOn?.blockers.map((row) => row.name)).toEqual(["late", "early"]);
+  });
+
+  it("ignores a finished blocker", () => {
+    const done = milestone("a", "2026-12-20", { status: "completed", actualDate: "2026-10-01" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [done, milestone("b", "2026-11-10")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("ignores a finished item that was waiting", () => {
+    const done = milestone("b", "2026-11-10", { status: "completed", actualDate: "2026-11-01" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-12-20"), done]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toBeNull();
+  });
+
+  it("counts requires_start as met once started", () => {
+    const analysis = analyse(
+      [dependency(itemEnd("started"), milestoneEnd("b"), "requires_start")],
+      [milestone("b", "2026-11-10")],
+      [project("started", { actualStartDate: "2026-10-01" })],
+    );
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("uses the start date for requires_start until it starts", () => {
+    const analysis = analyse([dependency(itemEnd("later"), milestoneEnd("b"), "requires_start")], [milestone("b", "2026-11-10")], [project("later", { forecastStartDate: "2026-12-01" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.couldSlipTo).toBe("2026-12-01");
+  });
+
+  it("uses the end date for requires_completion on a project", () => {
+    const analysis = analyse([dependency(itemEnd("p"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [project("p", { forecastEndDate: "2027-01-15" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.couldSlipTo).toBe("2027-01-15");
+  });
+
+  it("reports a project slipping from its baseline as a slipping blocker", () => {
+    const analysis = analyse([dependency(itemEnd("p"), milestoneEnd("b"))], [milestone("b", "2027-12-01")], [project("p", { forecastEndDate: "2027-06-11" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.slippingBlockers[0]).toMatchObject({ name: "p", slipDays: 10 });
+  });
+
+  it("measures an unstarted project waiting on something by its start, and a started one by its end", () => {
+    const blocker = milestone("a", "2026-12-15");
+    const dependencies = (id: string) => [dependency(milestoneEnd("a"), itemEnd(id))];
+    expect(knockOnFor(analyse(dependencies("p"), [blocker], [project("p")]), itemEnd("p"))).toMatchObject({ ownDate: "2026-12-01", couldSlipTo: "2026-12-15" });
+    expect(knockOnFor(analyse(dependencies("p"), [blocker], [project("p", { actualStartDate: "2026-10-01" })]), itemEnd("p"))).toMatchObject({ ownDate: "2027-06-01", couldSlipTo: null });
+  });
+
+  it("copes with an objective waiting on a milestone, measured against its target", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), itemEnd("o"))], [milestone("a", "2027-01-15")], [objective("o", "2026-12-01")]);
+    expect(knockOnFor(analysis, itemEnd("o"))).toMatchObject({ couldSlipTo: "2027-01-15", daysLater: 45 });
+  });
+
+  it("copes with no dates on either side", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", null), milestone("b", null)]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, daysLater: 0 });
+  });
+
+  it("doesn't hang on a cycle already in the data", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b")), dependency(milestoneEnd("b"), milestoneEnd("a"))], [milestone("a", "2026-11-10"), milestone("b", "2026-11-20")]);
+    expect(analysis.size).toBe(2);
+  });
+
+  it("ignores a link to something no longer in the active portfolio", () => {
+    const analysis = analyse([dependency(milestoneEnd("gone"), milestoneEnd("b"))], [milestone("b", "2026-11-10")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("returns nothing for items with no dependencies", () => {
+    expect(knockOnFor(analyse([], [milestone("a", "2026-11-10")]), milestoneEnd("a"))).toBeNull();
+  });
+});

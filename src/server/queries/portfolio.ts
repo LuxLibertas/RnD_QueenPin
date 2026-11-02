@@ -1,5 +1,7 @@
 import { asc, eq, isNull, max } from "drizzle-orm";
-import type { ConditionStatus, ConfidenceRating, GateOutcome, HealthRating, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
+import type { ConditionStatus, ConfidenceRating, DependencyType, GateOutcome, HealthRating, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, RiskStatus, StrategicImportance } from "@/domain/vocabulary";
+import type { ApproachFacts } from "@/domain/approach-evidence";
+import type { DependencyEnd } from "@/domain/dependencies";
 import type { CriterionFacts } from "@/domain/objective-progress";
 import type { GateFacts, MilestoneFacts, PortfolioSnapshot, SignalFacts, WorkItemFacts } from "@/domain/portfolio";
 import type { Db } from "@/server/db/client";
@@ -8,20 +10,29 @@ import {
   changeEvent,
   criterionMeasurement,
   criterionVersion,
+  dependency,
+  evidence,
+  evidenceLink,
   gate,
   gateCondition,
   gateDecision,
+  hypothesis,
+  hypothesisGate,
   milestone,
   milestoneGate,
   objective,
   objectiveVersion,
   person,
+  personSkill,
   progressSignal,
   project,
   projectObjective,
   requirement,
+  risk,
+  skill,
   unavailability,
   workItem,
+  workItemSkill,
 } from "@/server/db/schema";
 
 /**
@@ -184,6 +195,37 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
         .filter((row) => row.archivedAt !== null)
         .map((row) => [row.id, row.name]),
     ),
+    risks: db
+      .select()
+      .from(risk)
+      .where(isNull(risk.archivedAt))
+      .all()
+      .filter(isActive)
+      .map((row) => ({
+        id: row.id,
+        workItemId: row.workItemId,
+        description: row.description,
+        probability: row.probability,
+        impact: row.impact,
+        ownerId: row.ownerId,
+        status: row.status as RiskStatus,
+        reviewDate: row.reviewDate,
+      })),
+    dependencies: db
+      .select()
+      .from(dependency)
+      .where(isNull(dependency.archivedAt))
+      .all()
+      .map((row) => ({
+        id: row.id,
+        type: row.type as DependencyType,
+        note: row.note,
+        blocker: dependencyEnd(row.blockerWorkItemId, row.blockerMilestoneId),
+        blocked: dependencyEnd(row.blockedWorkItemId, row.blockedMilestoneId),
+      })),
+    personSkills: db.select({ personId: personSkill.personId, skillId: personSkill.skillId }).from(personSkill).all().filter((row) => personIds.has(row.personId)),
+    requiredSkills: loadRequiredSkills(db).filter(isActive),
+    approaches: loadApproaches(db).filter((row) => activeIds.has(row.objectiveId)),
     allocations: db
       .select()
       .from(allocation)
@@ -204,6 +246,37 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
       .filter(isActive)
       .map((row) => ({ workItemId: row.workItemId, skillId: row.skillId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
   };
+}
+
+function dependencyEnd(workItemId: string | null, milestoneId: string | null): DependencyEnd {
+  return workItemId !== null ? { kind: "workItem", id: workItemId } : { kind: "milestone", id: milestoneId as string };
+}
+
+/** What work needs, from its required skills and any skill-specific requirement, with each pair listed once. */
+function loadRequiredSkills(db: Db): { workItemId: string; skillId: string; skillName: string }[] {
+  const direct = db.select({ workItemId: workItemSkill.workItemId, skillId: skill.id, skillName: skill.name }).from(workItemSkill).innerJoin(skill, eq(skill.id, workItemSkill.skillId)).all();
+  const fromRequirements = db.select({ workItemId: requirement.workItemId, skillId: skill.id, skillName: skill.name }).from(requirement).innerJoin(skill, eq(skill.id, requirement.skillId)).all();
+  const unique = new Map([...direct, ...fromRequirements].map((row) => [`${row.workItemId}:${row.skillId}`, row]));
+  return [...unique.values()];
+}
+
+/** Each hypothesis with the evidence linked directly to it, and the gates that test it. */
+function loadApproaches(db: Db): ApproachFacts[] {
+  const links = db.select({ hypothesisId: evidenceLink.hypothesisId, recordedOn: evidence.recordedOn, archivedAt: evidence.archivedAt }).from(evidenceLink).innerJoin(evidence, eq(evidence.id, evidenceLink.evidenceId)).all();
+  const gateLinks = db.select().from(hypothesisGate).all();
+  return db
+    .select()
+    .from(hypothesis)
+    .where(isNull(hypothesis.archivedAt))
+    .all()
+    .map((row) => ({
+      id: row.id,
+      objectiveId: row.objectiveId,
+      statement: row.statement,
+      status: row.status as HypothesisStatus,
+      evidenceDates: links.filter((link) => link.hypothesisId === row.id && link.archivedAt === null).map((link) => link.recordedOn),
+      gateIds: gateLinks.filter((link) => link.hypothesisId === row.id).map((link) => link.gateId),
+    }));
 }
 
 /** The criteria in each objective's latest version, with their measurements and how their target has moved. */

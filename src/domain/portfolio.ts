@@ -1,11 +1,14 @@
 // The read model every screen computes from: plain facts loaded once, and derived rows built from them.
+import { countApproaches, type ApproachCounts, type ApproachFacts } from "./approach-evidence";
 import { daysBetween, type CalendarDate } from "./calendar-date";
+import type { DependencyFacts } from "./dependencies";
 import { ageInDays, isStale } from "./freshness";
 import type { ConditionFacts, GateDates } from "./gate-status";
 import type { MilestoneDates } from "./milestone-status";
 import { openEvents, type PortfolioEvent } from "./next-event";
 import { objectiveProgress, type CriterionFacts, type ObjectiveProgress } from "./objective-progress";
 import { workItemResources, type RequirementRange, type WorkItemResources } from "./resource-summary";
+import type { RiskFacts } from "./risks";
 import { schedulePosition, type SchedulePosition } from "./schedule-position";
 import type { AppSettings } from "./settings";
 import { nextDaysWindow, personLoad, type MfteRange, type PersonLoad, type UnavailabilityRange } from "./utilisation";
@@ -85,6 +88,12 @@ export interface PortfolioSnapshot {
   projectObjectiveLinks: readonly { projectId: string; objectiveId: string }[];
   /** Archived people aren't on the team, but work can still name them as its owner. */
   archivedPeopleNames: Readonly<Record<string, string>>;
+  risks: readonly RiskFacts[];
+  dependencies: readonly DependencyFacts[];
+  personSkills: readonly { personId: string; skillId: string }[];
+  /** Skills work needs, from its required skills and any skill-specific requirement. */
+  requiredSkills: readonly { workItemId: string; skillId: string; skillName: string }[];
+  approaches: readonly ApproachFacts[];
   /** Real plan only: a what-if scenario isn't the plan. */
   allocations: readonly (MfteRange & { personId: string; workItemId: string })[];
   unavailability: readonly (UnavailabilityRange & { personId: string })[];
@@ -124,7 +133,7 @@ export function latestSignal(signals: readonly SignalFacts[], workItemId: string
 
 export type RowProgress =
   | { kind: "project"; health: SignalFacts | null; healthAgeDays: number | null; schedule: SchedulePosition }
-  | { kind: "objective"; confidence: SignalFacts | null; confidenceAgeDays: number | null; progress: ObjectiveProgress };
+  | { kind: "objective"; confidence: SignalFacts | null; confidenceAgeDays: number | null; progress: ObjectiveProgress; approaches: ApproachCounts };
 
 export interface PortfolioRow {
   id: string;
@@ -164,7 +173,7 @@ function rowProgress(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: Ca
     const milestones = snapshot.milestones.filter((milestone) => milestone.workItemId === item.id);
     return { kind: "project", health: signal, healthAgeDays: signalAge, schedule: schedulePosition(item, milestones, today) };
   }
-  return { kind: "objective", confidence: signal, confidenceAgeDays: signalAge, progress: objectiveProgress(snapshot.criteria[item.id] ?? []) };
+  return { kind: "objective", confidence: signal, confidenceAgeDays: signalAge, progress: objectiveProgress(snapshot.criteria[item.id] ?? []), approaches: countApproaches(snapshot.approaches, item.id) };
 }
 
 /**
