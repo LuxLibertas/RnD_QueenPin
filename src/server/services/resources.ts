@@ -1,0 +1,112 @@
+import { eq } from "drizzle-orm";
+import { allocation, person, requirement, scenario, workItem } from "@/server/db/schema";
+import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
+import { ensureSkill } from "./people";
+
+export interface CreateAllocationInput {
+  personId: string;
+  workItemId: string;
+  scenarioId?: string | null;
+  startDate: string;
+  endDate: string | null;
+  mfte: number;
+  note?: string;
+}
+
+export function createAllocation(ctx: ServiceContext, input: CreateAllocationInput): string {
+  return inTransaction(ctx, (tx) => {
+    const who = tx.db.select({ name: person.name }).from(person).where(eq(person.id, input.personId)).get();
+    const what = tx.db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, input.workItemId)).get();
+    if (!who) throw new DomainError(`Person ${input.personId} not found`);
+    if (!what) throw new DomainError(`Work item ${input.workItemId} not found`);
+
+    const id = tx.newId();
+    tx.db
+      .insert(allocation)
+      .values({
+        id,
+        personId: input.personId,
+        workItemId: input.workItemId,
+        scenarioId: input.scenarioId ?? null,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        mfte: input.mfte,
+        note: input.note ?? "",
+        createdAt: tx.now(),
+      })
+      .run();
+    logChange(tx, {
+      entityType: "allocation",
+      entityId: id,
+      workItemId: input.workItemId,
+      action: "created",
+      summary: `Allocated ${who.name} to "${what.name}" at ${input.mfte} mFTE from ${input.startDate}`,
+      isSignificant: input.scenarioId === undefined || input.scenarioId === null,
+    });
+    return id;
+  });
+}
+
+/** Ending an allocation keeps its history, unlike deleting it. */
+export function endAllocation(ctx: ServiceContext, allocationId: string, endDate: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = tx.db.select().from(allocation).where(eq(allocation.id, allocationId)).get();
+    if (!row) throw new DomainError(`Allocation ${allocationId} not found`);
+    tx.db.update(allocation).set({ endDate }).where(eq(allocation.id, allocationId)).run();
+    logChange(tx, {
+      entityType: "allocation",
+      entityId: allocationId,
+      workItemId: row.workItemId,
+      action: "ended",
+      summary: `Allocation ended on ${endDate}: ${why}`,
+    });
+  });
+}
+
+export function createRequirement(
+  ctx: ServiceContext,
+  input: { workItemId: string; skill?: string; startDate: string; endDate: string | null; mfte: number; note?: string },
+): string {
+  return inTransaction(ctx, (tx) => {
+    const id = tx.newId();
+    tx.db
+      .insert(requirement)
+      .values({
+        id,
+        workItemId: input.workItemId,
+        skillId: input.skill ? ensureSkill(tx, input.skill) : null,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        mfte: input.mfte,
+        note: input.note ?? "",
+        createdAt: tx.now(),
+      })
+      .run();
+    logChange(tx, {
+      entityType: "requirement",
+      entityId: id,
+      workItemId: input.workItemId,
+      action: "created",
+      summary: `Set a requirement of ${input.mfte} mFTE from ${input.startDate}`,
+    });
+    return id;
+  });
+}
+
+export function createScenario(ctx: ServiceContext, input: { name: string; description?: string }): string {
+  return inTransaction(ctx, (tx) => {
+    const id = tx.newId();
+    tx.db
+      .insert(scenario)
+      .values({ id, name: input.name, description: input.description ?? "", createdAt: tx.now() })
+      .run();
+    logChange(tx, {
+      entityType: "scenario",
+      entityId: id,
+      workItemId: null,
+      action: "created",
+      summary: `Created scenario "${input.name}"`,
+    });
+    return id;
+  });
+}
