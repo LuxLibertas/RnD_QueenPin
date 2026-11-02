@@ -1,7 +1,7 @@
 import { daysBetween, type CalendarDate } from "./calendar-date";
 import { daysLate, effectiveDate } from "./milestone-status";
 import type { DependencyType } from "./vocabulary";
-import type { MilestoneFacts, PortfolioSnapshot, WorkItemFacts } from "./portfolio";
+import { isCurrentWork, isOnCurrentWork, type MilestoneFacts, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 
 export interface DependencyEnd {
   kind: "workItem" | "milestone";
@@ -22,7 +22,6 @@ function keyOf(end: DependencyEnd): string {
 
 /** Whether linking blocker to blocked would make something wait, however indirectly, on itself. */
 export function wouldCreateCycle(dependencies: readonly DependencyFacts[], blocker: DependencyEnd, blocked: DependencyEnd): boolean {
-  if (keyOf(blocker) === keyOf(blocked)) return true;
   const target = keyOf(blocked);
   const seen = new Set<string>();
   // Walk upstream from the blocker: if the blocked item is already behind it, the new link closes a loop.
@@ -53,13 +52,13 @@ interface NodeState {
   slipDays: number;
 }
 
-function milestoneState(milestone: MilestoneFacts, today: CalendarDate): NodeState {
+function milestoneState(milestone: MilestoneFacts, isStopped: boolean, today: CalendarDate): NodeState {
   const date = effectiveDate(milestone);
   return {
     name: milestone.name,
     finish: date,
     start: date,
-    isFinished: milestone.status === "completed",
+    isFinished: milestone.status === "completed" || isStopped,
     isStarted: milestone.status !== "not_started",
     ownDate: milestone.forecastDate ?? milestone.baselineDate,
     slipDays: daysLate(milestone, today),
@@ -68,12 +67,12 @@ function milestoneState(milestone: MilestoneFacts, today: CalendarDate): NodeSta
 
 function workItemState(item: WorkItemFacts): NodeState {
   if (item.kind === "objective") {
-    return { name: item.name, finish: item.targetDate, start: null, isFinished: item.status === "achieved", isStarted: true, ownDate: item.targetDate, slipDays: 0 };
+    return { name: item.name, finish: item.targetDate, start: null, isFinished: !isCurrentWork(item), isStarted: true, ownDate: item.targetDate, slipDays: 0 };
   }
   const finish = item.actualEndDate ?? item.forecastEndDate ?? item.baselineEndDate;
   const start = item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate;
   const isStarted = item.actualStartDate !== null;
-  const isFinished = item.actualEndDate !== null || item.status === "completed";
+  const isFinished = item.actualEndDate !== null || !isCurrentWork(item);
   const planned = item.forecastEndDate;
   const baseline = item.baselineEndDate;
   const slipDays = !isFinished && planned !== null && baseline !== null ? Math.max(0, daysBetween(baseline, planned)) : 0;
@@ -106,11 +105,12 @@ export interface KnockOn {
 /**
  * What late work does to whatever waits on it. This only reports: forecasts stay the user's to change (plan decision 5).
  * A date already past can't be what will happen, so anything unfinished lands no earlier than today.
+ * Work that has stopped holds nothing up, and nothing is waiting on its behalf.
  * Results carry through chains, so if C waits on B, and B on a late A, C feels it too.
  */
 export function analyseDependencies(snapshot: Pick<PortfolioSnapshot, "dependencies" | "milestones" | "workItems">, today: CalendarDate): Map<string, KnockOn> {
   const states = new Map<string, NodeState>();
-  for (const milestone of snapshot.milestones) states.set(keyOf({ kind: "milestone", id: milestone.id }), milestoneState(milestone, today));
+  for (const milestone of snapshot.milestones) states.set(keyOf({ kind: "milestone", id: milestone.id }), milestoneState(milestone, !isOnCurrentWork(snapshot, milestone), today));
   for (const item of snapshot.workItems) states.set(keyOf({ kind: "workItem", id: item.id }), workItemState(item));
 
   const realistic = (date: CalendarDate | null): CalendarDate | null => (date === null ? null : date < today ? today : date);

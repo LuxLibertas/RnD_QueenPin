@@ -121,6 +121,15 @@ export function isActiveWork(item: Pick<WorkItemFacts, "kind" | "status">): bool
   return item.status === "active" || (item.kind === "project" && item.status === "blocked");
 }
 
+/**
+ * False when an event's parent has finished or stopped, so its open dates are no longer anything to act on.
+ * Archived parents never reach the snapshot, and their events go with them.
+ */
+export function isOnCurrentWork(snapshot: Pick<PortfolioSnapshot, "workItems">, event: { workItemId: string }): boolean {
+  const parent = snapshot.workItems.find((item) => item.id === event.workItemId);
+  return parent === undefined || isCurrentWork(parent);
+}
+
 export function latestSignal(signals: readonly SignalFacts[], workItemId: string): SignalFacts | null {
   return signals
     .filter((signal) => signal.workItemId === workItemId)

@@ -5,11 +5,11 @@ import { formatCapacity } from "./capacity";
 import { analyseDependencies, knockOnFor, type DependencyEnd, type KnockOn } from "./dependencies";
 import { ageInDays, isStale } from "./freshness";
 import { isOverdue } from "./milestone-status";
-import { isCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import { isCurrentWork, isOnCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 import { simultaneousWorkItems } from "./priorities";
 import { isCriticalRisk, isPastReview, riskScore } from "./risks";
 import type { AppSettings } from "./settings";
-import { findSinglePointsOfFailure } from "./single-point-of-failure";
+import { findSinglePointsOfFailure, type SkillGap, type SolePerson } from "./single-point-of-failure";
 import { nextDaysWindow } from "./utilisation";
 
 export type AttentionGroup = "schedule" | "resources" | "risks" | "freshness";
@@ -55,13 +55,23 @@ function waitingReasons(knockOn: KnockOn | null): string[] {
   return reasons;
 }
 
+/** The same words on the dashboard and the People page. */
+export function skillGapReason(gap: SkillGap): string {
+  const needs = `${listNames(gap.workItems.map((item) => item.name))} ${gap.workItems.length === 1 ? "needs" : "need"} it`;
+  return gap.holder === null ? `Nobody holds this skill, and ${needs}` : `Only ${gap.holder.name} holds this skill, and ${needs}`;
+}
+
+export function solePersonReason(sole: SolePerson): string {
+  return `Critical work with only ${sole.person.name} on it`;
+}
+
 function scheduleItems(snapshot: PortfolioSnapshot, today: CalendarDate): AttentionItem[] {
   const analysis = analyseDependencies(snapshot, today);
   const nameOf = (id: string) => snapshot.workItems.find((item) => item.id === id)?.name ?? null;
   const items: AttentionItem[] = [];
 
   for (const milestone of snapshot.milestones) {
-    if (milestone.status === "completed") continue;
+    if (milestone.status === "completed" || !isOnCurrentWork(snapshot, milestone)) continue;
     const end: DependencyEnd = { kind: "milestone", id: milestone.id };
     const overdue = isOverdue(milestone, today);
     const isBlocked = milestone.status === "blocked";
@@ -85,7 +95,6 @@ function scheduleItems(snapshot: PortfolioSnapshot, today: CalendarDate): Attent
   }
 
   for (const item of snapshot.workItems) {
-    if (!isCurrentWork(item)) continue;
     const isBlocked = item.kind === "project" && item.status === "blocked";
     const knockOn = knockOnFor(analysis, { kind: "workItem", id: item.id });
     const waiting = waitingReasons(knockOn);
@@ -122,14 +131,13 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
 
   const { skills, people } = findSinglePointsOfFailure(snapshot, window);
   for (const gap of skills) {
-    const names = gap.workItems.map((item) => item.name);
     add({
       key: `skill:${gap.skillId}`,
       severity: gap.holder === null || gap.workItems.length > 1 ? "act" : "watch",
       title: gap.skillName,
       context: null,
       subject: { type: "skill", id: gap.skillId },
-      reasons: [gap.holder === null ? `Nobody holds this skill, and ${listNames(names)} needs it` : `Only ${gap.holder.name} holds this skill, and ${listNames(names)} needs it`],
+      reasons: [skillGapReason(gap)],
       weight: gap.workItems.length * 50,
     });
   }
@@ -190,7 +198,7 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
       title: sole.workItem.name,
       context: null,
       subject: { type: "workItem", id: sole.workItem.id, kind: sole.workItem.kind },
-      reasons: [`Critical work with only ${sole.person.name} on it`],
+      reasons: [solePersonReason(sole)],
       weight: 25,
     });
   }

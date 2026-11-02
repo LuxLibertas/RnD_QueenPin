@@ -132,6 +132,37 @@ describe("analyseDependencies", () => {
     expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
   });
 
+  it("doesn't count a finished blocker against something already past its date", () => {
+    const done = milestone("a", "2026-10-30", { status: "completed", actualDate: "2026-10-30" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [done, milestone("b", "2026-10-20")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it.each([
+    ["cancelled", project("blocker", { status: "cancelled", forecastEndDate: "2027-01-15" })],
+    ["finished", project("blocker", { status: "completed", forecastEndDate: "2027-01-15" })],
+  ])("doesn't let a %s project hold anything up", (_label, blocker) => {
+    const analysis = analyse([dependency(itemEnd("blocker"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [blocker]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("doesn't let an abandoned objective hold anything up", () => {
+    const abandoned = { ...objective("o", "2027-01-15"), status: "abandoned" as const };
+    const analysis = analyse([dependency(itemEnd("o"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [abandoned]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("doesn't let a milestone on stopped work hold anything up", () => {
+    const orphaned = milestone("a", "2027-01-15", { workItemId: "stopped" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [orphaned, milestone("b", "2026-11-10")], [project("stopped", { status: "cancelled" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("reports nothing for stopped work that was waiting", () => {
+    const analysis = analyse([dependency(milestoneEnd("a"), itemEnd("p"))], [milestone("a", "2027-01-15")], [project("p", { status: "cancelled" })]);
+    expect(knockOnFor(analysis, itemEnd("p"))).toBeNull();
+  });
+
   it("ignores a finished item that was waiting", () => {
     const done = milestone("b", "2026-11-10", { status: "completed", actualDate: "2026-11-01" });
     const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-12-20"), done]);
@@ -143,6 +174,15 @@ describe("analyseDependencies", () => {
       [dependency(itemEnd("started"), milestoneEnd("b"), "requires_start")],
       [milestone("b", "2026-11-10")],
       [project("started", { actualStartDate: "2026-10-01" })],
+    );
+    expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
+  });
+
+  it("doesn't count a started blocker against something already past its date", () => {
+    const analysis = analyse(
+      [dependency(itemEnd("started"), milestoneEnd("b"), "requires_start")],
+      [milestone("b", "2026-10-20")],
+      [project("started", { actualStartDate: "2026-10-30" })],
     );
     expect(knockOnFor(analysis, milestoneEnd("b"))).toMatchObject({ couldSlipTo: null, blockers: [] });
   });

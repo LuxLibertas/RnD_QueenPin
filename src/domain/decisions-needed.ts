@@ -1,7 +1,7 @@
 import { daysBetween, type CalendarDate } from "./calendar-date";
 import { gateState, openConditions } from "./gate-status";
 import { effectiveDate } from "./milestone-status";
-import type { PortfolioSnapshot } from "./portfolio";
+import { isOnCurrentWork, type PortfolioSnapshot } from "./portfolio";
 import type { AppSettings } from "./settings";
 
 export interface DecisionNeeded {
@@ -36,6 +36,7 @@ export function decisionsNeeded(snapshot: PortfolioSnapshot, today: CalendarDate
   const nameOf = (workItemId: string) => snapshot.workItems.find((item) => item.id === workItemId)?.name ?? "Unknown";
 
   for (const gate of snapshot.gates) {
+    if (!isOnCurrentWork(snapshot, gate)) continue;
     const state = gateState(gate, today);
     const base = { gateId: gate.id, gateName: gate.name, workItemId: gate.workItemId, workItemName: nameOf(gate.workItemId) };
 

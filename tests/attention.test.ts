@@ -1,10 +1,12 @@
 // Every flag on the seed, end to end through the real query. Each one carries the reason it fired.
 import { describe, expect, it } from "vitest";
 import { buildAttention, type AttentionItem } from "@/domain/attention";
+import { decisionsNeeded } from "@/domain/decisions-needed";
+import { computeKpis } from "@/domain/kpis";
 import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { getPortfolioSnapshot } from "@/server/queries/portfolio";
 import { seedDatabase } from "@/server/seed/seed";
-import { archiveWorkItem } from "@/server/services/work-items";
+import { archiveWorkItem, setWorkItemStatus } from "@/server/services/work-items";
 import { completeMilestone } from "@/server/services/milestones";
 import { createTestDatabase } from "./helpers";
 
@@ -74,6 +76,7 @@ describe("resources and people", () => {
       "In vitro transcription",
       "LC-MS",
       "LNP formulation",
+      "Predict mRNA stability from sequence",
     ]);
   });
 
@@ -90,11 +93,15 @@ describe("resources and people", () => {
   it("names the holder of a single-person skill, and all the work needing it", () => {
     const row = find(seeded().attention().resources, "LC-MS");
     expect(row.severity).toBe("act");
-    expect(row.reasons).toEqual(["Only Chiara Conti holds this skill, and LNP formulation optimisation and mRNA lead molecule needs it"]);
+    expect(row.reasons).toEqual(["Only Chiara Conti holds this skill, and LNP formulation optimisation and mRNA lead molecule need it"]);
   });
 
   it("flags under-resourced work with the figures", () => {
     expect(find(seeded().attention().resources, "GC-rich assembly kit").reasons).toEqual(["Under-resourced: 50% FTE allocated of 150% FTE required"]);
+  });
+
+  it("names the one person on critical work", () => {
+    expect(find(seeded().attention().resources, "Predict mRNA stability from sequence").reasons).toEqual(["Critical work with only Elena Petrova on it"]);
   });
 
   it("doesn't flag the clinical objective for having one person, because its projects have a team", () => {
@@ -160,6 +167,25 @@ describe("archived work", () => {
     const flagged = Object.values(attention()).flat().map((row) => row.title);
     expect(flagged).not.toContain("GC-rich assembly kit");
     expect(flagged).not.toContain("Draft kit protocol");
+  });
+});
+
+describe("stopped work", () => {
+  it("raises nothing, and the figures on the dashboard agree", () => {
+    const { ctx, db, summary, attention } = seeded();
+    const before = computeKpis(getPortfolioSnapshot(db), ANCHOR, DEFAULT_SETTINGS);
+    setWorkItemStatus(ctx, summary.projects.kit as string, "cancelled", "Stopped");
+
+    const flagged = Object.values(attention()).flat().map((row) => row.title);
+    expect(flagged).not.toContain("GC-rich assembly kit");
+    expect(flagged).not.toContain("Draft kit protocol");
+
+    const snapshot = getPortfolioSnapshot(db);
+    const after = computeKpis(snapshot, ANCHOR, DEFAULT_SETTINGS);
+    expect(after.overdueMilestones).toBe(before.overdueMilestones - 1);
+    expect(after.milestonesDueSoon).toBe(before.milestonesDueSoon - 1);
+    expect(after.gatesAwaitingDecision).toBe(before.gatesAwaitingDecision - 1);
+    expect(decisionsNeeded(snapshot, ANCHOR, DEFAULT_SETTINGS).map((item) => item.title)).not.toContain("Kit release review");
   });
 });
 

@@ -238,6 +238,7 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
       ownerId: elena,
       priority: "medium",
       strategicImportance: "medium",
+      isCritical: true,
       description: "An exploratory model to rank candidates before any wet-lab work.",
       rationale: "Earlier triage would save bench time across the portfolio.",
       targetOutcome: "A model that the team trusts enough to use for triage.",
