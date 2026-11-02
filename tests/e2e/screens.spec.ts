@@ -19,7 +19,7 @@ for (const [database, server] of [["seed data", "seeded"], ["an empty database",
 test.describe("an empty database", () => {
   test.use({ baseURL: baseUrl("empty") });
 
-  for (const screen of [...SCREENS, ...VIEWS].filter((item) => item.path !== "/settings" && item.path !== "/risks-decisions")) {
+  for (const screen of [...SCREENS, ...VIEWS].filter((item) => item.path !== "/settings" && !item.path.startsWith("/risks-decisions"))) {
     test(`${screen.path} teaches rather than showing a blank`, async ({ page }) => {
       await page.goto(screen.path);
       await expect(page.getByText("npm run seed")).toBeVisible();

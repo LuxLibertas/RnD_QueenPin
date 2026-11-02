@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRiskMatrix, isCriticalRisk, isPastReview, isUnresolved, riskScore } from "./risks";
+import { buildRiskMatrix, compareRisks, isCriticalRisk, isPastReview, isUnresolved, parseRiskCell, riskScore, type RiskFacts } from "./risks";
 
 const TODAY = "2026-11-02";
 
@@ -48,6 +48,35 @@ describe("isPastReview", () => {
 
   it("doesn't fire with no review date", () => {
     expect(isPastReview({ status: "open", reviewDate: null }, TODAY)).toBe(false);
+  });
+});
+
+describe("parseRiskCell", () => {
+  it("reads a real cell", () => {
+    expect(parseRiskCell("4", "5")).toEqual({ probability: 4, impact: 5 });
+  });
+
+  it.each([
+    [undefined, "5"],
+    ["4", undefined],
+    ["0", "5"],
+    ["6", "5"],
+    ["4.5", "5"],
+    ["abc", "5"],
+    ["", ""],
+  ])("refuses %s, %s", (probability, impact) => {
+    expect(parseRiskCell(probability, impact)).toBeNull();
+  });
+});
+
+describe("compareRisks", () => {
+  function risk(description: string, probability: number, impact: number, reviewDate: string | null = null): RiskFacts {
+    return { id: description, workItemId: "w", description, probability, impact, ownerId: null, status: "open", reviewDate };
+  }
+
+  it("puts the highest score first, then the soonest review, with no date last", () => {
+    const sorted = [risk("low", 1, 1), risk("no date", 2, 3), risk("later", 3, 2, "2027-01-01"), risk("sooner", 6, 1, "2026-12-01"), risk("top", 5, 5)].sort(compareRisks);
+    expect(sorted.map((row) => row.description)).toEqual(["top", "sooner", "later", "no date", "low"]);
   });
 });
 

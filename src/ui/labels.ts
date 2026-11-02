@@ -2,15 +2,33 @@
 import type { WorkItemFacts } from "@/domain/portfolio";
 import type {
   ConfidenceRating,
+  DecisionCategory,
   EvidenceKind,
   GateOutcome,
   HealthRating,
   HypothesisStatus,
   MilestoneStatus,
   Priority,
+  RiskStatus,
   StrategicImportance,
   UnavailabilityKind,
 } from "@/domain/vocabulary";
+
+export const RISK_STATUS_LABELS: Readonly<Record<RiskStatus, string>> = {
+  open: "Open",
+  mitigating: "Mitigating",
+  accepted: "Accepted",
+  closed: "Closed",
+};
+
+export const DECISION_CATEGORY_LABELS: Readonly<Record<DecisionCategory, string>> = {
+  approach: "Approach",
+  scope: "Scope",
+  priority: "Priority",
+  resources: "Resources",
+  termination: "Termination",
+  other: "Other",
+};
 
 export const HYPOTHESIS_LABELS: Readonly<Record<HypothesisStatus, string>> = {
   open: "Open",

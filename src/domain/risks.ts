@@ -29,6 +29,22 @@ export function isPastReview(risk: Pick<RiskFacts, "status" | "reviewDate">, tod
   return risk.status !== "closed" && risk.reviewDate !== null && risk.reviewDate < today;
 }
 
+/** Highest score first; a date to review breaks a tie, soonest first. */
+export function compareRisks(a: RiskFacts, b: RiskFacts): number {
+  return riskScore(b) - riskScore(a) || (a.reviewDate ?? "9999").localeCompare(b.reviewDate ?? "9999") || a.description.localeCompare(b.description);
+}
+
+export interface RiskCell {
+  probability: number;
+  impact: number;
+}
+
+/** A cell from the URL, or null when it isn't one. Both parts must be whole numbers from 1 to 5. */
+export function parseRiskCell(probability: string | undefined, impact: string | undefined): RiskCell | null {
+  const isRating = (value: string | undefined) => value !== undefined && /^[1-5]$/.test(value);
+  return isRating(probability) && isRating(impact) ? { probability: Number(probability), impact: Number(impact) } : null;
+}
+
 export interface RiskMatrixCell {
   probability: number;
   impact: number;

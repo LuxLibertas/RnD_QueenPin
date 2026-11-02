@@ -90,7 +90,7 @@ function personName(db: Db, id: string | null): string | null {
   return db.select({ name: person.name }).from(person).where(eq(person.id, id)).get()?.name ?? null;
 }
 
-function workItemRef(db: Db, id: string): WorkItemRef | null {
+export function workItemRef(db: Db, id: string): WorkItemRef | null {
   const row = db.select().from(workItem).where(eq(workItem.id, id)).get();
   return row ? toRef(row) : null;
 }
@@ -154,8 +154,15 @@ export interface DecisionEntry {
   id: string;
   kind: "gate" | "log";
   decidedOn: string;
+  createdAt: string;
+  decidedById: string | null;
   decidedBy: string | null;
   title: string;
+  /** The work it concerns, through the gate when it's a gate decision. */
+  workItem: WorkItemRef | null;
+  workItemName: string | null;
+  /** The gate or the work has since been archived. The record stays. */
+  isArchivedSource: boolean;
   outcome: GateOutcome | null;
   category: DecisionCategory | null;
   rationale: string;
@@ -168,41 +175,63 @@ export interface DecisionEntry {
 function loadDecisions(db: Db, workItemId: string, gateIds: readonly string[]): DecisionEntry[] {
   const logged = db.select().from(decisionLog).where(eq(decisionLog.workItemId, workItemId)).all();
   const atGates = gateIds.length > 0 ? db.select().from(gateDecision).where(inArray(gateDecision.gateId, [...gateIds])).all() : [];
+  return toDecisionEntries(db, logged, atGates);
+}
+
+export function toDecisionEntries(db: Db, logged: readonly (typeof decisionLog.$inferSelect)[], atGates: readonly (typeof gateDecision.$inferSelect)[]): DecisionEntry[] {
   const correctedIds = new Set([...logged, ...atGates].map((row) => row.supersedesId).filter((id) => id !== null));
-  const gateName = (id: string) => db.select({ name: gate.name }).from(gate).where(eq(gate.id, id)).get()?.name ?? "Gate";
+  const gateOf = (id: string) => db.select({ name: gate.name, workItemId: gate.workItemId, archivedAt: gate.archivedAt }).from(gate).where(eq(gate.id, id)).get();
+  const refOf = (id: string | null | undefined) => (id ? workItemRef(db, id) : null);
 
   return [
     ...logged.map(
-      (row): DecisionEntry => ({
+      (row): DecisionEntry => {
+        const parent = refOf(row.workItemId);
+        return {
         id: row.id,
         kind: "log",
         decidedOn: row.decidedOn,
+        createdAt: row.createdAt,
+        decidedById: row.decidedById,
         decidedBy: personName(db, row.decidedById),
         title: row.title,
+        workItem: parent,
+        workItemName: parent?.name ?? null,
+        isArchivedSource: parent?.isArchived ?? false,
         outcome: null,
         category: row.category as DecisionCategory,
         rationale: row.rationale,
         gateId: null,
         isCorrected: correctedIds.has(row.id),
         correctionReason: row.correctionReason,
-      }),
+        };
+      },
     ),
     ...atGates.map(
-      (row): DecisionEntry => ({
+      (row): DecisionEntry => {
+        const source = gateOf(row.gateId);
+        const parent = refOf(source?.workItemId);
+        return {
         id: row.id,
         kind: "gate",
         decidedOn: row.decidedOn,
+        createdAt: row.createdAt,
+        decidedById: row.decidedById,
         decidedBy: personName(db, row.decidedById),
-        title: gateName(row.gateId),
+        title: source?.name ?? "Gate",
+        workItem: parent,
+        workItemName: parent?.name ?? null,
+        isArchivedSource: (source?.archivedAt ?? null) !== null || (parent?.isArchived ?? false),
         outcome: row.outcome as GateOutcome,
         category: null,
         rationale: row.rationale,
         gateId: row.gateId,
         isCorrected: correctedIds.has(row.id),
         correctionReason: row.correctionReason,
-      }),
+        };
+      },
     ),
-  ].sort((a, b) => b.decidedOn.localeCompare(a.decidedOn));
+  ].sort((a, b) => b.decidedOn.localeCompare(a.decidedOn) || b.createdAt.localeCompare(a.createdAt));
 }
 
 export interface MilestoneRow {

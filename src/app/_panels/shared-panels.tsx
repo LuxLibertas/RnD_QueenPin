@@ -29,11 +29,11 @@ export function AddEvidencePanel({
   );
 }
 
-export function ArchivePanel({ noun, id, action }: { noun: string; id: string; action: FormAction }) {
+export function ArchivePanel({ noun, id, action, variant = "danger" }: { noun: string; id: string; action: FormAction; variant?: "danger" | "quiet" }) {
   return (
     <SidePanel
       label="Archive"
-      variant="danger"
+      variant={variant}
       title={`Archive this ${noun}`}
       description="Archiving hides it from active views. Nothing is deleted, its history stays reachable, and you can bring it back at any time."
       action={action}

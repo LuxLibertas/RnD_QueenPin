@@ -6,7 +6,7 @@ import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
 import { formatAge, formatCapacity, formatDate, formatDateTime, pluralise } from "@/ui/format";
-import { EVIDENCE_LABELS } from "@/ui/labels";
+import { DECISION_CATEGORY_LABELS, EVIDENCE_LABELS } from "@/ui/labels";
 import { WorkTypeMark } from "@/ui/Marks";
 import type { CapacityDisplay } from "@/ui/PortfolioTable";
 import { MilestoneStatusBadge, OutcomeBadge } from "@/ui/progress-badges";
@@ -140,6 +140,34 @@ export function EvidenceCard({ evidence, actions, currentVersionNo }: { evidence
   );
 }
 
+export function DecisionListItem({ decision, showWorkItem = false, actions }: { decision: DecisionEntry; showWorkItem?: boolean; actions?: React.ReactNode }) {
+  return (
+    <li className={styles.listItem}>
+      <div className={styles.listTitle}>
+        {decision.outcome ? <OutcomeBadge outcome={decision.outcome} /> : null}
+        {decision.category ? <Badge tone="neutral">{DECISION_CATEGORY_LABELS[decision.category]}</Badge> : null}
+        {decision.gateId ? <Link href={`/gates/${decision.gateId}`}>{decision.title}</Link> : <span>{decision.title}</span>}
+        {decision.isCorrected ? <Badge tone="neutral">Corrected later</Badge> : null}
+        {decision.correctionReason ? <Badge tone="info">Correction</Badge> : null}
+        {showWorkItem && decision.isArchivedSource ? <Badge tone="neutral">Archived</Badge> : null}
+        {actions}
+      </div>
+      <div className={decision.isCorrected ? styles.struck : undefined}>{decision.rationale}</div>
+      <div className={`${styles.muted} ${styles.small}`}>
+        {formatDate(decision.decidedOn)}
+        {decision.decidedBy ? `, by ${decision.decidedBy}` : ""}
+        {showWorkItem && decision.workItem ? (
+          <>
+            {", "}
+            <Link href={workItemHref(decision.workItem)}>{decision.workItem.name}</Link>
+          </>
+        ) : null}
+        {decision.correctionReason ? `. Why corrected: ${decision.correctionReason}` : ""}
+      </div>
+    </li>
+  );
+}
+
 export function DecisionsCard({ decisions }: { decisions: readonly DecisionEntry[] }) {
   return (
     <Card title="Decisions">
@@ -148,20 +176,7 @@ export function DecisionsCard({ decisions }: { decisions: readonly DecisionEntry
       ) : (
         <ul className={styles.list}>
           {decisions.map((decision) => (
-            <li key={decision.id} className={styles.listItem}>
-              <div className={styles.listTitle}>
-                {decision.outcome ? <OutcomeBadge outcome={decision.outcome} /> : null}
-                {decision.gateId ? <Link href={`/gates/${decision.gateId}`}>{decision.title}</Link> : <span>{decision.title}</span>}
-                {decision.isCorrected ? <Badge tone="neutral">Corrected later</Badge> : null}
-                {decision.correctionReason ? <Badge tone="info">Correction</Badge> : null}
-              </div>
-              <div className={decision.isCorrected ? styles.struck : undefined}>{decision.rationale}</div>
-              <div className={`${styles.muted} ${styles.small}`}>
-                {formatDate(decision.decidedOn)}
-                {decision.decidedBy ? `, by ${decision.decidedBy}` : ""}
-                {decision.correctionReason ? `. Why corrected: ${decision.correctionReason}` : ""}
-              </div>
-            </li>
+            <DecisionListItem key={decision.id} decision={decision} />
           ))}
         </ul>
       )}

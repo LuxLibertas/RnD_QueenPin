@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
+import { riskScore } from "@/domain/risks";
 import type { DecisionCategory, DependencyType, EvidenceKind, RiskStatus } from "@/domain/vocabulary";
 import { decisionLog, dependency, evidence, evidenceLink, gate, hypothesis, milestone, risk, workItem } from "@/server/db/schema";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
+import { RISK_STATUS_LABELS } from "@/ui/labels";
 import { lockGateCriteria } from "./gates";
 import { currentObjectiveVersion } from "./work-items";
 
@@ -81,6 +84,75 @@ export function createRisk(
       summary: `Raised risk: ${input.description}`,
     });
     return id;
+  });
+}
+
+function loadRisk(ctx: ServiceContext, id: string): typeof risk.$inferSelect {
+  const row = ctx.db.select().from(risk).where(eq(risk.id, id)).get();
+  if (!row) throw new DomainError(`Risk ${id} not found`);
+  return row;
+}
+
+function requireActiveRisk(ctx: ServiceContext, id: string): typeof risk.$inferSelect {
+  const row = loadRisk(ctx, id);
+  if (row.archivedAt !== null) throw new DomainError("This risk is archived. Bring it back to change it.");
+  return row;
+}
+
+/** Each real change is logged in words. Rewording alone isn't news, so it doesn't reset the work's age. */
+export function updateRisk(
+  ctx: ServiceContext,
+  id: string,
+  input: { description: string; probability: number; impact: number; ownerId: string | null; mitigation: string; status: RiskStatus; reviewDate: string | null },
+): void {
+  inTransaction(ctx, (tx) => {
+    const before = requireActiveRisk(tx, id);
+    const changes: string[] = [];
+    if (before.probability !== input.probability || before.impact !== input.impact) {
+      changes.push(`score ${riskScore(before)} to ${riskScore(input)} (${input.probability} × ${input.impact})`);
+    }
+    if (before.status !== input.status) changes.push(`status ${RISK_STATUS_LABELS[before.status as RiskStatus]} to ${RISK_STATUS_LABELS[input.status]}`);
+    if (before.reviewDate !== input.reviewDate) changes.push(input.reviewDate === null ? "review date removed" : `review ${day(input.reviewDate)}`);
+    if (before.ownerId !== input.ownerId) changes.push("owner changed");
+    if (before.mitigation !== input.mitigation) changes.push("mitigation updated");
+    const isReworded = before.description !== input.description;
+    if (changes.length === 0 && !isReworded) return;
+
+    tx.db.update(risk).set(input).where(eq(risk.id, id)).run();
+    logChange(tx, {
+      entityType: "risk",
+      entityId: id,
+      workItemId: before.workItemId,
+      action: changes.length === 0 ? "reworded" : "updated",
+      summary: changes.length === 0 ? `Reworded risk: ${input.description}` : `Risk "${input.description}": ${changes.join(", ")}`,
+      isSignificant: changes.length > 0,
+    });
+  });
+}
+
+export function closeRisk(ctx: ServiceContext, id: string, reason: string): void {
+  inTransaction(ctx, (tx) => {
+    const before = requireActiveRisk(tx, id);
+    if (before.status === "closed") throw new DomainError("This risk is already closed.");
+    tx.db.update(risk).set({ status: "closed" }).where(eq(risk.id, id)).run();
+    logChange(tx, { entityType: "risk", entityId: id, workItemId: before.workItemId, action: "closed", summary: `Closed risk "${before.description}": ${reason}` });
+  });
+}
+
+export function archiveRisk(ctx: ServiceContext, id: string, reason: string): void {
+  inTransaction(ctx, (tx) => {
+    const before = requireActiveRisk(tx, id);
+    tx.db.update(risk).set({ archivedAt: tx.now() }).where(eq(risk.id, id)).run();
+    logChange(tx, { entityType: "risk", entityId: id, workItemId: before.workItemId, action: "archived", summary: `Archived risk "${before.description}": ${reason}` });
+  });
+}
+
+export function unarchiveRisk(ctx: ServiceContext, id: string): void {
+  inTransaction(ctx, (tx) => {
+    const before = loadRisk(tx, id);
+    if (before.archivedAt === null) return;
+    tx.db.update(risk).set({ archivedAt: null }).where(eq(risk.id, id)).run();
+    logChange(tx, { entityType: "risk", entityId: id, workItemId: before.workItemId, action: "unarchived", summary: `Brought back risk "${before.description}"` });
   });
 }
 
