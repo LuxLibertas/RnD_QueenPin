@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+
+# Real portfolio data and backups never go to git.
+data/
+
+.env
+.env.*
