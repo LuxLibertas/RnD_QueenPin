@@ -262,3 +262,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.lastUpdated {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}

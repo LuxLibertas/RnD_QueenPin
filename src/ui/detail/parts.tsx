@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { CalendarDate } from "@/domain/calendar-date";
+import { ageInDays } from "@/domain/freshness";
 import { gateState, type GateDates } from "@/domain/gate-status";
 import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain/milestone-status";
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
-import { formatCapacity, formatDate, formatDateTime, pluralise } from "@/ui/format";
+import { formatAge, formatCapacity, formatDate, formatDateTime, pluralise } from "@/ui/format";
 import { EVIDENCE_LABELS } from "@/ui/labels";
 import { WorkTypeMark } from "@/ui/Marks";
 import type { CapacityDisplay } from "@/ui/PortfolioTable";
@@ -87,6 +89,12 @@ function ChangeList({ changes }: { changes: readonly ChangeEntry[] }) {
       ))}
     </ol>
   );
+}
+
+/** The newest change that counts, so a typo fix doesn't make something look looked after. */
+export function LastUpdated({ changes, today }: { changes: readonly ChangeEntry[]; today: CalendarDate }) {
+  const latest = changes.find((change) => change.isSignificant) ?? null;
+  return <span className={styles.lastUpdated}>Last updated: {formatAge(ageInDays(latest?.occurredAt ?? null, today))}</span>;
 }
 
 export function ChangeHistory({ changes }: { changes: readonly ChangeEntry[] }) {

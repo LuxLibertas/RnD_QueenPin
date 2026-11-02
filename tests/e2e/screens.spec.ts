@@ -1,10 +1,10 @@
-import { accessibilityViolations, baseUrl, expect, SCREENS, test } from "./helpers";
+import { accessibilityViolations, baseUrl, expect, SCREENS, test, VIEWS } from "./helpers";
 
 for (const [database, server] of [["seed data", "seeded"], ["an empty database", "empty"]] as const) {
   test.describe(`every screen with ${database}`, () => {
     test.use({ baseURL: baseUrl(server) });
 
-    for (const screen of SCREENS) {
+    for (const screen of [...SCREENS, ...VIEWS]) {
       test(`${screen.path} loads, is marked current and has no serious accessibility problems`, async ({ page }) => {
         const response = await page.goto(screen.path);
         expect(response?.status()).toBe(200);
@@ -19,7 +19,7 @@ for (const [database, server] of [["seed data", "seeded"], ["an empty database",
 test.describe("an empty database", () => {
   test.use({ baseURL: baseUrl("empty") });
 
-  for (const screen of SCREENS.filter((item) => item.path !== "/settings" && item.path !== "/risks-decisions")) {
+  for (const screen of [...SCREENS, ...VIEWS].filter((item) => item.path !== "/settings" && item.path !== "/risks-decisions")) {
     test(`${screen.path} teaches rather than showing a blank`, async ({ page }) => {
       await page.goto(screen.path);
       await expect(page.getByText("npm run seed")).toBeVisible();

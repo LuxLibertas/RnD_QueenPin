@@ -8,7 +8,7 @@ import { daysLate, isOverdue, varianceDays } from "@/domain/milestone-status";
 import { getConnection } from "@/server/db/client";
 import { getMilestoneDetail, listPeopleOptions } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
-import { ArchivedNotice, Card, ChangeHistory, DependenciesCard, DetailHeader, EvidenceCard, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
+import { ArchivedNotice, Card, ChangeHistory, DependenciesCard, DetailHeader, EvidenceCard, LastUpdated, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
 import styles from "@/ui/detail/detail.module.css";
 import { ActionButton } from "@/ui/forms/ActionButton";
 import { formatDate, pluralise } from "@/ui/format";
@@ -49,6 +49,7 @@ export default async function MilestonePage({ params }: { params: Promise<{ id: 
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
             {!overdue && late > 0 ? <Badge tone="warn">{pluralise(late, "day")} late</Badge> : null}
             {milestone.isCritical ? <Badge tone="warn">Critical</Badge> : null}
+            <LastUpdated changes={milestone.changes} today={today} />
           </>
         }
         actions={

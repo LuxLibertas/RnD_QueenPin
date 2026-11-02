@@ -1,0 +1,74 @@
+.bar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  border-radius: var(--radius-s);
+  background: var(--status-neutral-bg);
+}
+
+.segment {
+  min-width: 3px;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+}
+
+/* White stripes over whichever blocks run past the line. */
+.overrun,
+.keyOverrun {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.7) 3px 6px);
+}
+
+.overrun {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.capacity {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-block: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.keyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keySegment,
+.keyOverrun {
+  display: inline-block;
+  width: 1.4rem;
+  height: 0.75rem;
+  border-radius: var(--radius-s);
+}
+
+.keySegment {
+  background: var(--accent);
+}
+
+.keyOverrun {
+  background-color: var(--accent);
+}
+
+.keyLine {
+  display: inline-block;
+  width: 2px;
+  height: 1rem;
+  background: var(--ink);
+}

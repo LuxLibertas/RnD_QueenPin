@@ -10,7 +10,7 @@ import { gateState, latestDecision, openConditions } from "@/domain/gate-status"
 import { getConnection } from "@/server/db/client";
 import { getGateDetail, listPeopleOptions } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
-import { ArchivedNotice, Card, ChangeHistory, DetailHeader, EvidenceCard, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
+import { ArchivedNotice, Card, ChangeHistory, DetailHeader, EvidenceCard, LastUpdated, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
 import styles from "@/ui/detail/detail.module.css";
 import { ActionButton } from "@/ui/forms/ActionButton";
 import { formatDate, formatDateTime, pluralise } from "@/ui/format";
@@ -63,6 +63,7 @@ export default async function GatePage({ params }: { params: Promise<{ id: strin
             {state.isAwaitingDecision && !state.isOverdue ? <Badge tone="neutral">Awaiting decision</Badge> : null}
             {isLocked ? <Badge tone="info">Criteria locked</Badge> : <Badge tone="neutral">Criteria not locked</Badge>}
             {gate.versionNo !== null && gate.currentVersionNo !== null && gate.versionNo !== gate.currentVersionNo ? <Badge tone="warn">Set against version {gate.versionNo}; objective now on {gate.currentVersionNo}</Badge> : null}
+            <LastUpdated changes={gate.changes} today={today} />
           </>
         }
         actions={

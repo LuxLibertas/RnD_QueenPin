@@ -55,3 +55,6 @@ export const SCREENS = [
   { path: "/risks-decisions", title: "Risks & Decisions" },
   { path: "/settings", title: "Settings" },
 ] as const;
+
+/** Tabs within a section: each is a view of its own, but not another stop in the sidebar. */
+export const VIEWS = [{ path: "/people?view=work", title: "People & Resources" }] as const;

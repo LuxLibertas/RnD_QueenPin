@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { buildAttention } from "@/domain/attention";
 import { decisionsNeeded, type DecisionNeeded } from "@/domain/decisions-needed";
 import { computeKpis } from "@/domain/kpis";
 import { buildPortfolioRows } from "@/domain/portfolio";
 import { getPageData } from "@/server/queries/page-data";
+import { AttentionPanel } from "@/ui/AttentionPanel";
 import { Badge } from "@/ui/Badge";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDate, formatPercent } from "@/ui/format";
@@ -116,6 +118,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : (
           <p className={styles.nothing}>No decisions due in the next {settings.gateLookaheadDays} days.</p>
         )}
+      </section>
+
+      <section aria-labelledby="attention-title" className={styles.section}>
+        <h2 id="attention-title" className={styles.sectionTitle}>
+          Needs attention
+        </h2>
+        <AttentionPanel attention={buildAttention(snapshot, today, settings)} />
       </section>
 
       <section aria-labelledby="portfolio-title" className={styles.section}>
