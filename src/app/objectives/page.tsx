@@ -1,15 +1,22 @@
-import { getConnection } from "@/server/db/client";
-import { getPortfolioCounts } from "@/server/queries/overview";
-import { SectionPlaceholder } from "@/ui/SectionPlaceholder";
+import { buildPortfolioRows } from "@/domain/portfolio";
+import { getPageData } from "@/server/queries/page-data";
+import { PageHeader } from "@/ui/PageHeader";
+import { matchesWorkItemFilter, parseWorkItemFilter, WorkItemList } from "@/ui/WorkItemList";
 
-export default function ObjectivesPage() {
-  const counts = getPortfolioCounts(getConnection().db);
+export default async function ObjectivesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const filter = parseWorkItemFilter((await searchParams).filter);
+  const { snapshot, settings, today } = getPageData();
+  const { objectives } = buildPortfolioRows(snapshot, today, settings, matchesWorkItemFilter(filter));
   return (
-    <SectionPlaceholder
-      title="Objectives"
-      purpose="Outcomes we are pursuing, with their success criteria, hypotheses and version history."
-      phase={1}
-      facts={[{ label: "Objectives", value: counts.objectives }]}
-    />
+    <>
+      <PageHeader title="Objectives" intro="Outcomes we are pursuing, whether or not a project serves them yet." />
+      <WorkItemList
+        basePath="/objectives"
+        noun="objectives"
+        filter={filter}
+        rows={objectives}
+        capacity={{ unit: settings.capacityDisplay, standardHoursPerWeek: settings.standardHoursPerWeek }}
+      />
+    </>
   );
 }

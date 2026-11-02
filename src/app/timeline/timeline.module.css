@@ -1,0 +1,300 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.zoom {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.zoomButton {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.zoomButton:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.zoomButton[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 500;
+}
+
+.expandAll {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.expandAll:hover {
+  background: var(--paper);
+}
+
+.scroll {
+  --timeline-label-width: 22rem;
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.canvas {
+  position: relative;
+  min-width: 100%;
+}
+
+/* Gridlines, hotspots and the today line sit behind every row, offset past the sticky labels. */
+.backdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--timeline-label-width);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gridMajor,
+.gridMinor,
+.todayLine,
+.hotspot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.gridMajor {
+  border-left: 1px solid var(--line);
+}
+
+.gridMinor {
+  border-left: 1px dotted var(--line);
+}
+
+.hotspot {
+  border-right: 1px dashed var(--status-warn);
+  border-left: 1px dashed var(--status-warn);
+  background: repeating-linear-gradient(135deg, var(--status-warn-bg), var(--status-warn-bg) 4px, transparent 4px, transparent 8px);
+}
+
+.todayLine {
+  border-left: 2px solid var(--status-danger);
+}
+
+.axis {
+  position: relative;
+  display: flex;
+  height: 2.6rem;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 0.87rem;
+}
+
+.axisLabel {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  width: var(--timeline-label-width);
+  padding: var(--space-1) var(--space-3);
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.axisTicks {
+  position: relative;
+  flex: none;
+}
+
+.tickMajor,
+.tickMinor,
+.todayFlag {
+  position: absolute;
+  top: 0.35rem;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+
+.tickMajor {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.tickMinor {
+  color: var(--ink-muted);
+  font-size: 0.9em;
+}
+
+/* On its own line, below the month labels, so it can't cover one. */
+.todayFlag {
+  top: 1.5rem;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--status-danger);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--timeline-label-width);
+  min-width: 0;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.93rem;
+}
+
+.labelChild {
+  padding-left: 3.1rem;
+  font-size: 0.87rem;
+}
+
+.labelLink {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.labelLink:hover {
+  text-decoration: underline;
+}
+
+.labelObjective .labelLink,
+.labelProject .labelLink {
+  font-weight: 500;
+}
+
+.disclosure {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.disclosure:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.disclosure:disabled {
+  visibility: hidden;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.rowSvg {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.projectBar {
+  fill: var(--work-project);
+  fill-opacity: 0.85;
+}
+
+/* Objectives are hollow with round ends, so the two read differently without colour. */
+.objectiveBar {
+  fill: var(--surface);
+  stroke: var(--work-objective);
+  stroke-width: 2;
+}
+
+.openEnded {
+  stroke-dasharray: 6 4;
+}
+
+.ghostBar {
+  fill: var(--ink-muted);
+  fill-opacity: 0.45;
+}
+
+.ghostLine {
+  stroke: var(--ink-muted);
+  stroke-dasharray: 3 3;
+}
+
+.ghostMarker {
+  fill: var(--surface);
+  stroke: var(--ink-muted);
+  stroke-width: 1;
+}
+
+.marker {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+/* Finished markers are hollow and overdue ones have a heavy outline, so state isn't colour alone. */
+.markerFinished {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.markerOverdue {
+  fill: var(--status-danger);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.hitArea {
+  fill: transparent;
+}
+
+.markerLink:focus-visible {
+  outline: none;
+}
+
+.markerLink:focus-visible .hitArea {
+  stroke: var(--accent);
+  stroke-width: 2;
+}

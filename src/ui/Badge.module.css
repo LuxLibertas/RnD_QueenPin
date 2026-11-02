@@ -1,0 +1,36 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.05em 0.5em;
+  border-radius: var(--radius-s);
+  font-size: 0.9em;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ok {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.warn {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.info {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.neutral {
+  background: var(--status-neutral-bg);
+  color: var(--ink-muted);
+}

@@ -15,6 +15,18 @@ interface SectionPlaceholderProps {
   facts: PlaceholderFact[];
 }
 
+export function EmptyPortfolio() {
+  return (
+    <div className={styles.empty}>
+      <h2>Nothing here yet</h2>
+      <p>
+        You can explore with demo data by running <code>npm run seed</code>, or bring your own with an export on the{" "}
+        <Link href="/settings">Settings</Link> page.
+      </p>
+    </div>
+  );
+}
+
 /** Stands in until a section's screen is built, and shows what the database already holds for it. */
 export function SectionPlaceholder({ title, purpose, phase, facts }: SectionPlaceholderProps) {
   const hasData = facts.some((fact) => fact.value > 0);
@@ -33,13 +45,7 @@ export function SectionPlaceholder({ title, purpose, phase, facts }: SectionPlac
           ))}
         </dl>
       ) : (
-        <div className={styles.empty}>
-          <h2>Nothing here yet</h2>
-          <p>
-            You can explore with demo data by running <code>npm run seed</code>, or bring your own with an export on the{" "}
-            <Link href="/settings">Settings</Link> page.
-          </p>
-        </div>
+        <EmptyPortfolio />
       )}
     </>
   );

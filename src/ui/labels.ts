@@ -1,0 +1,62 @@
+// Display wording for stored values. The stored values stay stable; only this file is British English prose.
+import type { WorkItemFacts } from "@/domain/portfolio";
+import type {
+  ConfidenceRating,
+  GateOutcome,
+  HealthRating,
+  MilestoneStatus,
+  Priority,
+  StrategicImportance,
+} from "@/domain/vocabulary";
+
+export const STATUS_LABELS: Readonly<Record<WorkItemFacts["status"], string>> = {
+  proposed: "Proposed",
+  active: "Active",
+  on_hold: "On hold",
+  achieved: "Achieved",
+  abandoned: "Abandoned",
+  planned: "Planned",
+  blocked: "Blocked",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+export const MILESTONE_STATUS_LABELS: Readonly<Record<MilestoneStatus, string>> = {
+  not_started: "Not started",
+  in_progress: "In progress",
+  completed: "Completed",
+  blocked: "Blocked",
+};
+
+export const PRIORITY_LABELS: Readonly<Record<Priority, string>> = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
+export const IMPORTANCE_LABELS: Readonly<Record<StrategicImportance, string>> = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
+export const HEALTH_LABELS: Readonly<Record<HealthRating, string>> = {
+  on_track: "On track",
+  at_risk: "At risk",
+  off_track: "Off track",
+};
+
+export const CONFIDENCE_LABELS: Readonly<Record<ConfidenceRating, string>> = {
+  low: "Low confidence",
+  medium: "Medium confidence",
+  high: "High confidence",
+};
+
+export const OUTCOME_LABELS: Readonly<Record<GateOutcome, string>> = {
+  go: "GO",
+  conditional_go: "CONDITIONAL GO",
+  pivot: "PIVOT",
+  no_go: "NO-GO",
+  defer: "DEFER",
+};

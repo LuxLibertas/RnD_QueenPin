@@ -1,0 +1,213 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { buildScale, buildTicks, timelineDates, xOf, ZOOMS, type Hotspot, type TimelineMarker, type TimelineRow, type TimeScale, type Zoom } from "@/domain/timeline";
+import { formatDate } from "@/ui/format";
+import { OUTCOME_LABELS, MILESTONE_STATUS_LABELS } from "@/ui/labels";
+import { WorkTypeMark } from "@/ui/Marks";
+import styles from "./timeline.module.css";
+
+const ROW_HEIGHT = 34;
+const CHILD_HEIGHT = 26;
+const ZOOM_LABELS: Readonly<Record<Zoom, string>> = { month: "Month", quarter: "Quarter", year: "Year" };
+
+function markerHref(marker: TimelineMarker): string {
+  return marker.kind === "gate" ? `/gates/${marker.id}` : `/milestones/${marker.id}`;
+}
+
+/** The text a marker carries, for its tooltip and for anyone not reading shapes and positions. */
+function markerLabel(marker: TimelineMarker): string {
+  const parts = [`${marker.kind === "gate" ? "Gate" : "Milestone"}: ${marker.name}`, formatDate(marker.date)];
+  if (marker.baselineDate) parts.push(`baseline ${formatDate(marker.baselineDate)}`);
+  if (marker.isOverdue) parts.push("overdue");
+  if (marker.outcome) parts.push(OUTCOME_LABELS[marker.outcome]);
+  else if (marker.milestoneStatus) parts.push(MILESTONE_STATUS_LABELS[marker.milestoneStatus]);
+  return parts.join(", ");
+}
+
+function MarkerShape({ marker, x, y, size }: { marker: TimelineMarker; x: number; y: number; size: number }) {
+  const className = [styles.marker, marker.isOverdue ? styles.markerOverdue : "", marker.isFinished ? styles.markerFinished : ""].join(" ");
+  return marker.kind === "gate" ? (
+    <path d={`M${x} ${y - size} L${x + size} ${y} L${x} ${y + size} L${x - size} ${y} Z`} className={className} />
+  ) : (
+    <circle cx={x} cy={y} r={size * 0.72} className={className} />
+  );
+}
+
+function MarkerLink({ marker, scale, y, size }: { marker: TimelineMarker; scale: TimeScale; y: number; size: number }) {
+  const x = xOf(scale, marker.date);
+  const label = markerLabel(marker);
+  return (
+    <a href={markerHref(marker)} aria-label={label} className={styles.markerLink}>
+      <title>{label}</title>
+      {/* An invisible, larger target, because the shape alone is hard to click. */}
+      <circle cx={x} cy={y} r={size + 5} className={styles.hitArea} />
+      <MarkerShape marker={marker} x={x} y={y} size={marker.isOverdue ? size + 2 : size} />
+    </a>
+  );
+}
+
+function RowChart({ row, scale }: { row: TimelineRow; scale: TimeScale }) {
+  const middle = ROW_HEIGHT / 2;
+  const collapsedMarkers = row.markers.filter((marker) => marker.kind === "gate" || marker.isCritical);
+  const barEnd = row.barEnd ?? (row.isOpenEnded ? scale.end : null);
+  const barX = row.barStart ? xOf(scale, row.barStart) : null;
+  const barWidth = barX !== null && barEnd ? Math.max(4, xOf(scale, barEnd) - barX) : null;
+
+  return (
+    <svg width={scale.width} height={ROW_HEIGHT} className={styles.rowSvg} role="presentation">
+      {row.ghostStart && row.ghostEnd ? (
+        <rect x={xOf(scale, row.ghostStart)} y={middle + 8} width={Math.max(2, xOf(scale, row.ghostEnd) - xOf(scale, row.ghostStart))} height={3} className={styles.ghostBar}>
+          <title>{`Baseline: ${formatDate(row.ghostStart)} to ${formatDate(row.ghostEnd)}`}</title>
+        </rect>
+      ) : null}
+      {barX !== null && barWidth !== null ? (
+        <rect
+          x={barX}
+          y={middle - 6}
+          width={barWidth}
+          height={12}
+          rx={row.kind === "objective" ? 6 : 2}
+          className={`${row.kind === "objective" ? styles.objectiveBar : styles.projectBar} ${row.isOpenEnded ? styles.openEnded : ""}`}
+        >
+          <title>{row.isOpenEnded ? `${row.name}: no target date set` : `${row.name}: ${formatDate(row.barStart)} to ${formatDate(barEnd)}`}</title>
+        </rect>
+      ) : null}
+      {collapsedMarkers.map((marker) => (
+        <MarkerLink key={marker.id} marker={marker} scale={scale} y={middle} size={7} />
+      ))}
+    </svg>
+  );
+}
+
+function ChildChart({ marker, scale }: { marker: TimelineMarker; scale: TimeScale }) {
+  const middle = CHILD_HEIGHT / 2;
+  const x = xOf(scale, marker.date);
+  return (
+    <svg width={scale.width} height={CHILD_HEIGHT} className={styles.rowSvg} role="presentation">
+      {marker.baselineDate ? (
+        <>
+          <line x1={xOf(scale, marker.baselineDate)} x2={x} y1={middle} y2={middle} className={styles.ghostLine} />
+          <circle cx={xOf(scale, marker.baselineDate)} cy={middle} r={3.5} className={styles.ghostMarker}>
+            <title>{`Baseline: ${formatDate(marker.baselineDate)}`}</title>
+          </circle>
+        </>
+      ) : null}
+      <MarkerLink marker={marker} scale={scale} y={middle} size={6} />
+    </svg>
+  );
+}
+
+export function TimelineChart({ rows, hotspots, today }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string }) {
+  const [zoom, setZoom] = useState<Zoom>("quarter");
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scale = useMemo(() => buildScale(timelineDates(rows), today, zoom), [rows, today, zoom]);
+  const ticks = useMemo(() => buildTicks(scale), [scale]);
+  const todayX = xOf(scale, today);
+
+  // Open with today in view rather than at the far left of a long history.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (container) container.scrollLeft = Math.max(0, todayX - container.clientWidth * 0.3);
+  }, [todayX]);
+
+  function toggle(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  return (
+    <>
+      <div className={styles.toolbar}>
+        <div role="group" aria-label="Zoom" className={styles.zoom}>
+          {ZOOMS.map((option) => (
+            <button key={option} type="button" className={styles.zoomButton} aria-pressed={zoom === option} onClick={() => setZoom(option)}>
+              {ZOOM_LABELS[option]}
+            </button>
+          ))}
+        </div>
+        <button type="button" className={styles.expandAll} onClick={() => setExpanded(expanded.size > 0 ? new Set() : new Set(rows.map((row) => row.id)))}>
+          {expanded.size > 0 ? "Collapse all" : "Expand all"}
+        </button>
+      </div>
+
+      {/* Scrollable, so it must be reachable by keyboard too. */}
+      <div ref={scrollRef} className={styles.scroll} tabIndex={0} role="region" aria-label="Portfolio timeline chart">
+        <div className={styles.canvas} style={{ width: `calc(var(--timeline-label-width) + ${scale.width}px)` }}>
+          <div className={styles.backdrop} style={{ width: scale.width }} aria-hidden="true">
+            {ticks.map((tick) => (
+              <span key={tick.date} className={tick.isMajor ? styles.gridMajor : styles.gridMinor} style={{ left: tick.x }} />
+            ))}
+            {hotspots.map((hotspot) => (
+              <span key={hotspot.start} className={styles.hotspot} style={{ left: xOf(scale, hotspot.start) - 4, width: xOf(scale, hotspot.end) - xOf(scale, hotspot.start) + 8 }} />
+            ))}
+            <span className={styles.todayLine} style={{ left: todayX }} />
+          </div>
+
+          <div className={styles.axis}>
+            <div className={styles.axisLabel}>Work item</div>
+            <div className={styles.axisTicks} style={{ width: scale.width }}>
+              {ticks
+                .filter((tick) => tick.label !== null)
+                .map((tick) => (
+                  <span key={tick.date} className={tick.isMajor ? styles.tickMajor : styles.tickMinor} style={{ left: tick.x }}>
+                    {tick.label}
+                  </span>
+                ))}
+              <span className={styles.todayFlag} style={{ left: todayX }}>
+                Today
+              </span>
+            </div>
+          </div>
+
+          {rows.map((row) => {
+            const isExpanded = expanded.has(row.id);
+            return (
+              <div key={row.id}>
+                <div className={styles.row} style={{ height: ROW_HEIGHT }}>
+                  <div className={`${styles.label} ${row.kind === "objective" ? styles.labelObjective : styles.labelProject}`}>
+                    <button
+                      type="button"
+                      className={styles.disclosure}
+                      aria-expanded={isExpanded}
+                      aria-label={`${isExpanded ? "Collapse" : "Expand"} ${row.name}`}
+                      disabled={row.markers.length === 0}
+                      onClick={() => toggle(row.id)}
+                    >
+                      <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true" className={isExpanded ? styles.chevronOpen : undefined}>
+                        <path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <WorkTypeMark kind={row.kind} />
+                    <a href={`/${row.kind === "objective" ? "objectives" : "projects"}/${row.id}`} className={styles.labelLink} title={row.name}>
+                      {row.name}
+                    </a>
+                  </div>
+                  <RowChart row={row} scale={scale} />
+                </div>
+                {isExpanded
+                  ? row.markers.map((marker) => (
+                      <div key={marker.id} className={styles.row} style={{ height: CHILD_HEIGHT }}>
+                        <div className={`${styles.label} ${styles.labelChild}`}>
+                          <a href={markerHref(marker)} className={styles.labelLink} title={marker.name}>
+                            {marker.name}
+                          </a>
+                        </div>
+                        <ChildChart marker={marker} scale={scale} />
+                      </div>
+                    ))
+                  : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}

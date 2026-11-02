@@ -1,20 +1,118 @@
-import { getConnection } from "@/server/db/client";
-import { getPortfolioCounts } from "@/server/queries/overview";
-import { SectionPlaceholder } from "@/ui/SectionPlaceholder";
+import Link from "next/link";
+import { daysBetween } from "@/domain/calendar-date";
+import { openEvents } from "@/domain/next-event";
+import { buildTimelineRows, findHotspots } from "@/domain/timeline";
+import { getPageData } from "@/server/queries/page-data";
+import { Badge } from "@/ui/Badge";
+import { formatDate, pluralise } from "@/ui/format";
+import { EventMark, WorkTypeMark } from "@/ui/Marks";
+import { PageHeader } from "@/ui/PageHeader";
+import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
+import { TimelineChart } from "./TimelineChart";
+import styles from "./page.module.css";
 
 export default function TimelinePage() {
-  const counts = getPortfolioCounts(getConnection().db);
+  const { snapshot, settings, today } = getPageData();
+  const rows = buildTimelineRows(snapshot, today);
+  const events = openEvents(snapshot.milestones, snapshot.gates, today);
+  const hotspots = findHotspots(events, settings.hotspotMinEvents, settings.hotspotWindowDays);
+  const parentOf = (workItemId: string) => snapshot.workItems.find((item) => item.id === workItemId);
+
   return (
-    <SectionPlaceholder
-      title="Portfolio Timeline"
-      purpose="Objectives, projects, milestones and gates over time, showing dependencies and decision congestion."
-      phase={1}
-      facts={[
-        { label: "Objectives", value: counts.objectives },
-        { label: "Projects", value: counts.projects },
-        { label: "Milestones", value: counts.milestones },
-        { label: "Decision gates", value: counts.gates },
-      ]}
-    />
+    <>
+      <PageHeader title="Portfolio Timeline" intro="Where objectives, projects, milestones and gates fall, and where decisions pile up." />
+      {rows.length === 0 ? (
+        <EmptyPortfolio />
+      ) : (
+        <>
+          <TimelineChart rows={rows} hotspots={hotspots} today={today} />
+
+          <ul className={styles.legend} aria-label="Legend">
+            <li>
+              <WorkTypeMark kind="objective" /> Objective (hollow bar)
+            </li>
+            <li>
+              <WorkTypeMark kind="project" /> Project (solid bar)
+            </li>
+            <li>
+              <EventMark kind="gate" /> Gate
+            </li>
+            <li>
+              <EventMark kind="milestone" /> Milestone
+            </li>
+            <li>Hollow marker: finished</li>
+            <li>Heavy outline: overdue</li>
+            <li>Thin grey line: baseline, where it differs</li>
+            <li>Hatched band: decision congestion</li>
+          </ul>
+
+          {hotspots.length > 0 ? (
+            <section aria-labelledby="hotspots-title" className={styles.section}>
+              <h2 id="hotspots-title" className={styles.title}>
+                Decision congestion
+              </h2>
+              <ul className={styles.hotspots}>
+                {hotspots.map((hotspot) => (
+                  <li key={hotspot.start}>
+                    <Badge tone="warn">Hotspot</Badge> {pluralise(hotspot.count, "gate or critical milestone", "gates and critical milestones")} fall between {formatDate(hotspot.start)} and{" "}
+                    {formatDate(hotspot.end)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section aria-labelledby="upcoming-title" className={styles.section}>
+            <h2 id="upcoming-title" className={styles.title}>
+              Upcoming milestones and gates
+            </h2>
+            {events.length > 0 ? (
+              <div className={styles.wrap}>
+                <table className={styles.table}>
+                  <caption className={styles.visuallyHidden}>Everything still to happen, earliest first</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">What</th>
+                      <th scope="col">Belongs to</th>
+                      <th scope="col">When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {events.map((event) => {
+                      const parent = parentOf(event.workItemId);
+                      const distance = daysBetween(today, event.date);
+                      return (
+                        <tr key={event.id}>
+                          <td className={styles.date}>{formatDate(event.date)}</td>
+                          <th scope="row">
+                            <span className={styles.what}>
+                              <EventMark kind={event.kind} />
+                              <Link href={event.kind === "gate" ? `/gates/${event.id}` : `/milestones/${event.id}`}>{event.name}</Link>
+                              {event.kind === "milestone" && event.isCritical ? <span className={styles.critical}>Critical</span> : null}
+                            </span>
+                          </th>
+                          <td>
+                            {parent ? (
+                              <span className={styles.parent}>
+                                <WorkTypeMark kind={parent.kind} />
+                                <Link href={`/${parent.kind === "objective" ? "objectives" : "projects"}/${parent.id}`}>{parent.name}</Link>
+                              </span>
+                            ) : null}
+                          </td>
+                          <td>{event.isOverdue ? <Badge tone="danger">{pluralise(-distance, "day")} overdue</Badge> : distance === 0 ? "Today" : `In ${pluralise(distance, "day")}`}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className={styles.nothing}>Nothing scheduled.</p>
+            )}
+          </section>
+        </>
+      )}
+    </>
   );
 }

@@ -1,0 +1,147 @@
+.wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+/* Fixed columns, so the objectives and projects tables line up when stacked. */
+.table {
+  width: 100%;
+  min-width: 70rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.colName {
+  width: 17.5%;
+}
+
+.colStatus {
+  width: 8%;
+}
+
+.colPriority {
+  width: 10%;
+}
+
+.colProgress {
+  width: 21.5%;
+}
+
+.colNext {
+  width: 14%;
+}
+
+.colTarget {
+  width: 9%;
+}
+
+.colResources {
+  width: 12%;
+}
+
+.colUpdated {
+  width: 8%;
+}
+
+.table thead th {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-muted);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table tbody th,
+.table tbody td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th:first-child,
+.table tbody th:first-child {
+  padding-left: var(--space-3);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.name a {
+  font-weight: 500;
+}
+
+.itemName,
+.eventName {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.itemName svg,
+.eventName svg {
+  position: relative;
+  top: 1px;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: 0.93em;
+}
+
+.age {
+  color: var(--ink-muted);
+  font-size: 0.93em;
+}
+
+.signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: 2px;
+}
+
+.criterion {
+  margin-top: 2px;
+}
+
+.meterLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  flex: none;
+  width: 3.5rem;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--paper);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  background: var(--work-objective);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

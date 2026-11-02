@@ -1,0 +1,130 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kpi:hover {
+  border-color: var(--line-strong);
+}
+
+.kpi.warn {
+  border-left-color: var(--status-warn);
+}
+
+.kpi.danger {
+  border-left-color: var(--status-danger);
+}
+
+.kpiLabel {
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+  line-height: 1.3;
+}
+
+.kpiValue {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiNote {
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+  line-height: 1.3;
+}
+
+.section {
+  margin-top: var(--space-5);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.nothing {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.decisions {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  list-style: none;
+}
+
+.decision {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.decision:last-child {
+  border-bottom: 0;
+}
+
+.decisionDate {
+  color: var(--ink-muted);
+  font-size: 0.93em;
+  white-space: nowrap;
+}
+
+.decisionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.decisionTitle a {
+  font-weight: 500;
+}
+
+.decisionParent {
+  color: var(--ink-muted);
+}
+
+.decisionWhy {
+  color: var(--ink-muted);
+}

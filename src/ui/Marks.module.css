@@ -1,0 +1,14 @@
+.objective {
+  flex: none;
+  color: var(--work-objective);
+}
+
+.project {
+  flex: none;
+  color: var(--work-project);
+}
+
+.event {
+  flex: none;
+  color: var(--ink);
+}
