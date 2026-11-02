@@ -41,10 +41,11 @@ test.describe("records that don't exist", () => {
   test.use({ baseURL: baseUrl("seeded") });
 
   for (const path of ["/objectives/missing", "/projects/missing", "/milestones/missing", "/gates/missing", "/people/missing"]) {
-    test(`${path} says so`, async ({ page }) => {
-      page.on("console", () => {});
-      const response = await page.goto(path);
-      expect(response?.status()).toBe(404);
+    // A plain request, because a browser logs any 404 as a console error, and here that's the expected result.
+    test(`${path} says so`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(404);
+      expect(await response.text()).toContain("Page not found");
     });
   }
 });

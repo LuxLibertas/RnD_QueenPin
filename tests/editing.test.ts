@@ -316,6 +316,33 @@ describe("saveSettings", () => {
   });
 });
 
+describe("history wording on edit paths", () => {
+  it("reads as prose, because these entries are permanent", () => {
+    const { ctx, db, projectId } = setup();
+    const personId = createPerson(ctx, { name: "A", role: "R", capacityMfte: 1000 });
+    const gateId = createGate(ctx, { workItemId: projectId, name: "G" });
+
+    setAllocationFromToday(ctx, { personId, workItemId: projectId, mfte: 300, today: TODAY });
+    setRequirementFromToday(ctx, { workItemId: projectId, mfte: 1500, today: TODAY });
+    updateWorkItem(ctx, projectId, { ...baseEdit, priority: "critical", strategicImportance: "low", status: "on_hold" });
+    updateProject(ctx, projectId, { description: "", deliverables: "", forecastStartDate: "2026-01-01", forecastEndDate: "2027-03-01", actualStartDate: null, actualEndDate: "2027-03-02" });
+    rebaselineProject(ctx, projectId, "end", "2027-06-30", "Scope");
+    commitGateBaseline(ctx, gateId, "2026-12-01");
+    moveGateForecast(ctx, gateId, "2027-01-15", "Late");
+    rebaselineGate(ctx, gateId, "2027-02-01", "Scope");
+    updatePerson(ctx, personId, { name: "A", role: "R", capacityMfte: 800, notes: "", skills: [] });
+    addUnavailability(ctx, { personId, kind: "working_pattern", startDate: "2026-12-01", endDate: null });
+    const objectiveId = createObjective(ctx, { name: "O", ownerId: null, priority: "high", strategicImportance: "high", description: "", rationale: "", targetOutcome: "", criteria: [] }).id;
+    updateObjectiveDates(ctx, objectiveId, { targetDate: "2027-01-01", reviewDate: null });
+
+    const summaries = db.select({ summary: changeEvent.summary }).from(changeEvent).all().map((row) => row.summary);
+    expect(summaries.filter((summary) => /mFTE|on_hold|working_pattern|\d{4}-\d{2}-\d{2}/.test(summary))).toEqual([]);
+    expect(summaries).toContain("Requirement set to 1.5 FTE from 2 Nov 2026");
+    expect(summaries).toContain("Status changed from Active to On hold");
+    expect(summaries.some((summary) => summary.includes("set to 0.3 FTE from 2 Nov 2026"))).toBe(true);
+  });
+});
+
 describe("workItem table", () => {
   it("keeps the archive flag on the row, never removing it", () => {
     const { ctx, db, projectId } = setup();

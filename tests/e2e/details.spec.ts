@@ -211,11 +211,19 @@ test.describe("allocation grid", () => {
 });
 
 test.describe("command palette", () => {
-  test("Ctrl+K opens it, typing filters, and Enter goes there", async ({ page }) => {
+  /** Retries until the page has hydrated: a shortcut pressed before that has no listener yet. */
+  async function openWithShortcut(page: import("@playwright/test").Page) {
     await page.goto("/");
-    await page.waitForLoadState("load");
-    await page.keyboard.press("Control+k");
     const input = page.getByRole("combobox", { name: "Search for a record or section" });
+    await expect(async () => {
+      if (!(await input.isVisible())) await page.keyboard.press("Control+k");
+      await expect(input).toBeVisible({ timeout: 500 });
+    }).toPass();
+    return input;
+  }
+
+  test("Ctrl+K opens it, typing filters, and Enter goes there", async ({ page }) => {
+    const input = await openWithShortcut(page);
     await expect(input).toBeFocused();
     await input.fill("formulation go");
     await expect(page.getByRole("option", { name: /Formulation go\/no-go/ })).toBeVisible();
@@ -223,11 +231,14 @@ test.describe("command palette", () => {
     await expect(page.locator("h1")).toContainText("Formulation go/no-go");
   });
 
+  test("typing a kind of record lists those records", async ({ page }) => {
+    const input = await openWithShortcut(page);
+    await input.fill("gate");
+    await expect(page.getByRole("option", { name: /Route selection/ })).toBeVisible();
+  });
+
   test("arrow keys move the highlight, and Escape closes it", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("load");
-    await page.keyboard.press("Control+k");
-    const input = page.getByRole("combobox", { name: "Search for a record or section" });
+    const input = await openWithShortcut(page);
     await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
     await input.press("ArrowDown");
     await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
@@ -236,10 +247,8 @@ test.describe("command palette", () => {
   });
 
   test("jumps to sections too", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("load");
-    await page.keyboard.press("Control+k");
-    await page.getByRole("combobox", { name: "Search for a record or section" }).fill("portfolio timeline");
+    const input = await openWithShortcut(page);
+    await input.fill("portfolio timeline");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/timeline$/);
   });
