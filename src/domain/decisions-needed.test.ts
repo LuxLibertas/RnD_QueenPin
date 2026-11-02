@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decisionsNeeded } from "./decisions-needed";
 import type { DecisionFacts } from "./gate-status";
 import { computeKpis, gatesAwaitingDecision } from "./kpis";
-import type { GateFacts, MilestoneFacts, PortfolioSnapshot, ProjectFacts } from "./portfolio";
+import type { GateFacts, MilestoneFacts, ObjectiveFacts, PortfolioSnapshot, ProjectFacts } from "./portfolio";
 import { buildPortfolioRows, isCurrentWork, latestSignal } from "./portfolio";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -39,7 +39,25 @@ function milestone(overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
 }
 
 function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot {
-  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, allocations: [], unavailability: [], requirements: [], ...overrides };
+  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], allocations: [], unavailability: [], requirements: [], ...overrides };
+}
+
+function objective(overrides: Partial<ObjectiveFacts> = {}): ObjectiveFacts {
+  return {
+    kind: "objective",
+    id: "o",
+    name: "Objective",
+    ownerId: null,
+    priority: "high",
+    strategicImportance: "high",
+    isCritical: false,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    lastUpdatedAt: "2026-11-01T09:00:00.000Z",
+    status: "active",
+    targetDate: null,
+    reviewDate: null,
+    ...overrides,
+  };
 }
 
 function decision(overrides: Partial<DecisionFacts> & { id: string }): DecisionFacts {
@@ -167,6 +185,41 @@ describe("buildPortfolioRows", () => {
     const rows = buildPortfolioRows(data, TODAY, DEFAULT_SETTINGS).projects;
     expect(rows.find((row) => row.id === "a")?.nextEvent).toBeNull();
     expect(rows.find((row) => row.id === "b")?.nextEvent?.id).toBe("m1");
+  });
+
+  describe("an objective's next event", () => {
+    const linked = { projectId: "p", objectiveId: "o" };
+    const nextOfObjective = (overrides: Partial<PortfolioSnapshot>) =>
+      buildPortfolioRows(snapshot({ workItems: [objective(), project()], ...overrides }), TODAY, DEFAULT_SETTINGS).objectives[0];
+
+    it("falls back to a linked project, and says which", () => {
+      const row = nextOfObjective({ projectObjectiveLinks: [linked], milestones: [milestone({ id: "via" })] });
+      expect(row?.nextEvent?.id).toBe("via");
+      expect(row?.nextEventVia).toBe("Project");
+    });
+
+    it("prefers its own event, even when a linked project's is earlier", () => {
+      const row = nextOfObjective({
+        projectObjectiveLinks: [linked],
+        milestones: [milestone({ id: "own", workItemId: "o", forecastDate: "2026-12-01" }), milestone({ id: "theirs", forecastDate: "2026-11-05" })],
+      });
+      expect(row?.nextEvent?.id).toBe("own");
+      expect(row?.nextEventVia).toBeNull();
+    });
+
+    it("ignores unlinked projects", () => {
+      expect(nextOfObjective({ milestones: [milestone({ id: "theirs" })] })?.nextEvent).toBeNull();
+    });
+
+    it("ignores finished linked projects", () => {
+      const row = nextOfObjective({ workItems: [objective(), project({ status: "completed" })], projectObjectiveLinks: [linked], milestones: [milestone({ id: "theirs" })] });
+      expect(row?.nextEvent).toBeNull();
+    });
+
+    it("doesn't apply to projects", () => {
+      const data = snapshot({ workItems: [objective(), project()], projectObjectiveLinks: [linked], milestones: [milestone({ id: "own", workItemId: "o" })] });
+      expect(buildPortfolioRows(data, TODAY, DEFAULT_SETTINGS).projects[0]?.nextEvent).toBeNull();
+    });
   });
 
   it("marks stale work against the Settings threshold", () => {

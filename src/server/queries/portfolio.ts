@@ -18,6 +18,7 @@ import {
   person,
   progressSignal,
   project,
+  projectObjective,
   requirement,
   unavailability,
   workItem,
@@ -174,6 +175,7 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
     gates,
     signals,
     criteria: loadCurrentCriteria(db),
+    projectObjectiveLinks: db.select().from(projectObjective).all(),
     allocations: db
       .select()
       .from(allocation)

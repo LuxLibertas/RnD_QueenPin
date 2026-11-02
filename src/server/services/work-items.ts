@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type {
   ConfidenceRating,
   HealthRating,
@@ -257,36 +257,144 @@ export function createProject(ctx: ServiceContext, input: CreateProjectInput): s
   });
 }
 
-export function rebaselineProjectEnd(ctx: ServiceContext, projectId: string, newDate: string, reason: string): void {
+const BASELINE_COLUMNS = { start: "baselineStartDate", end: "baselineEndDate" } as const;
+
+/** The explicit, logged action that changes a project's baseline. The database refuses any other route. */
+export function rebaselineProject(ctx: ServiceContext, projectId: string, field: "start" | "end", newDate: string, reason: string): void {
   inTransaction(ctx, (tx) => {
-    const current = tx.db
-      .select({ date: project.baselineEndDate })
-      .from(project)
-      .where(eq(project.workItemId, projectId))
-      .get();
+    const current = tx.db.select().from(project).where(eq(project.workItemId, projectId)).get();
     if (!current) throw new DomainError(`Project ${projectId} not found`);
-    if (current.date === null) throw new DomainError("This project has no baseline yet");
-    if (current.date === newDate) throw new DomainError("The new baseline is the same as the current one");
-    tx.db
-      .insert(rebaseline)
-      .values({
-        id: tx.newId(),
-        projectId,
-        field: "end",
-        oldDate: current.date,
-        newDate,
-        reason,
-        createdAt: tx.now(),
-      })
-      .run();
-    tx.db.update(project).set({ baselineEndDate: newDate }).where(eq(project.workItemId, projectId)).run();
+    const column = BASELINE_COLUMNS[field];
+    const oldDate = current[column];
+    if (oldDate === null) throw new DomainError("This project has no baseline to change yet");
+    if (oldDate === newDate) throw new DomainError("The new baseline is the same as the current one");
+    if (reason.trim().length === 0) throw new DomainError("A re-baseline needs a reason");
+    tx.db.insert(rebaseline).values({ id: tx.newId(), projectId, field, oldDate, newDate, reason, createdAt: tx.now() }).run();
+    tx.db.update(project).set({ [column]: newDate }).where(eq(project.workItemId, projectId)).run();
     logChange(tx, {
       entityType: "project",
       entityId: projectId,
       workItemId: projectId,
       action: "rebaselined",
-      summary: `Re-baselined target completion from ${current.date} to ${newDate}: ${reason}`,
+      summary: `Re-baselined the ${field === "start" ? "start" : "target completion"} from ${oldDate} to ${newDate}: ${reason}`,
     });
+  });
+}
+
+/** Sets a baseline that isn't set yet. Once set, only `rebaselineProject` can change it. */
+export function commitProjectBaseline(ctx: ServiceContext, projectId: string, dates: { startDate: string | null; endDate: string | null }): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(project).where(eq(project.workItemId, projectId)).get();
+    if (!current) throw new DomainError(`Project ${projectId} not found`);
+    tx.db
+      .update(project)
+      .set({
+        baselineStartDate: current.baselineStartDate ?? dates.startDate,
+        baselineEndDate: current.baselineEndDate ?? dates.endDate,
+      })
+      .where(eq(project.workItemId, projectId))
+      .run();
+    logChange(tx, { entityType: "project", entityId: projectId, workItemId: projectId, action: "committed", summary: "Committed the project's baseline dates" });
+  });
+}
+
+export interface ProjectEdit {
+  description: string;
+  deliverables: string;
+  forecastStartDate: string | null;
+  forecastEndDate: string | null;
+  actualStartDate: string | null;
+  actualEndDate: string | null;
+}
+
+/** Baseline dates are deliberately not here. Slippage moves the forecast, and the baseline stays put. */
+export function updateProject(ctx: ServiceContext, projectId: string, edit: ProjectEdit): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(project).where(eq(project.workItemId, projectId)).get();
+    if (!current) throw new DomainError(`Project ${projectId} not found`);
+    tx.db.update(project).set(edit).where(eq(project.workItemId, projectId)).run();
+    const scopeChanged = current.description !== edit.description || current.deliverables !== edit.deliverables;
+    const datesChanged =
+      current.forecastStartDate !== edit.forecastStartDate ||
+      current.forecastEndDate !== edit.forecastEndDate ||
+      current.actualStartDate !== edit.actualStartDate ||
+      current.actualEndDate !== edit.actualEndDate;
+    if (scopeChanged) logChange(tx, { entityType: "project", entityId: projectId, workItemId: projectId, action: "scope_changed", summary: "Scope or deliverables changed" });
+    if (datesChanged) {
+      logChange(tx, {
+        entityType: "project",
+        entityId: projectId,
+        workItemId: projectId,
+        action: "forecast_moved",
+        summary: `Dates changed: forecast ${edit.forecastStartDate ?? "not set"} to ${edit.forecastEndDate ?? "not set"}${edit.actualEndDate ? `, finished ${edit.actualEndDate}` : ""}`,
+      });
+    }
+  });
+}
+
+export function updateObjectiveDates(ctx: ServiceContext, objectiveId: string, dates: { targetDate: string | null; reviewDate: string | null }): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(objective).where(eq(objective.workItemId, objectiveId)).get();
+    if (!current) throw new DomainError(`Objective ${objectiveId} not found`);
+    if (current.targetDate === dates.targetDate && current.reviewDate === dates.reviewDate) return;
+    tx.db.update(objective).set(dates).where(eq(objective.workItemId, objectiveId)).run();
+    logChange(tx, {
+      entityType: "objective",
+      entityId: objectiveId,
+      workItemId: objectiveId,
+      action: "dates_changed",
+      summary: `Target date ${dates.targetDate ?? "not set"}, review date ${dates.reviewDate ?? "not set"}`,
+    });
+  });
+}
+
+export interface WorkItemEdit {
+  name: string;
+  ownerId: string | null;
+  priority: Priority;
+  strategicImportance: StrategicImportance;
+  status: ObjectiveStatus | ProjectStatus;
+  isCritical: boolean;
+}
+
+/** A rename alone isn't a meaningful update, so it doesn't reset the item's "last updated" age. */
+export function updateWorkItem(ctx: ServiceContext, workItemId: string, edit: WorkItemEdit): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(workItem).where(eq(workItem.id, workItemId)).get();
+    if (!current) throw new DomainError(`Work item ${workItemId} not found`);
+    tx.db
+      .update(workItem)
+      .set({ ...edit, isCritical: edit.isCritical ? 1 : 0 })
+      .where(eq(workItem.id, workItemId))
+      .run();
+
+    const entityType = current.kind === "objective" ? "objective" : "project";
+    const log = (action: string, summary: string, isSignificant = true) => logChange(tx, { entityType, entityId: workItemId, workItemId, action, summary, isSignificant });
+    if (current.name !== edit.name) log("renamed", `Renamed from "${current.name}" to "${edit.name}"`, false);
+    if (current.ownerId !== edit.ownerId) log("owner_changed", "Owner changed");
+    if (current.priority !== edit.priority) log("priority_changed", `Priority changed from ${current.priority} to ${edit.priority}`);
+    if (current.strategicImportance !== edit.strategicImportance) log("importance_changed", `Strategic importance changed from ${current.strategicImportance} to ${edit.strategicImportance}`);
+    if (current.status !== edit.status) log("status_changed", `Status changed from ${current.status} to ${edit.status}`);
+    if ((current.isCritical === 1) !== edit.isCritical) log("criticality_changed", edit.isCritical ? "Marked as critical" : "No longer marked as critical");
+  });
+}
+
+export function linkProjectToObjective(ctx: ServiceContext, projectId: string, objectiveId: string): void {
+  inTransaction(ctx, (tx) => {
+    tx.db.insert(projectObjective).values({ projectId, objectiveId }).onConflictDoNothing().run();
+    logChange(tx, { entityType: "project", entityId: projectId, workItemId: projectId, action: "linked", summary: "Linked to an objective" });
+    logChange(tx, { entityType: "objective", entityId: objectiveId, workItemId: objectiveId, action: "linked", summary: "A project was linked to this objective" });
+  });
+}
+
+export function unlinkProjectFromObjective(ctx: ServiceContext, projectId: string, objectiveId: string): void {
+  inTransaction(ctx, (tx) => {
+    tx.db
+      .delete(projectObjective)
+      .where(and(eq(projectObjective.projectId, projectId), eq(projectObjective.objectiveId, objectiveId)))
+      .run();
+    logChange(tx, { entityType: "project", entityId: projectId, workItemId: projectId, action: "unlinked", summary: "Unlinked from an objective" });
+    logChange(tx, { entityType: "objective", entityId: objectiveId, workItemId: objectiveId, action: "unlinked", summary: "A project was unlinked from this objective" });
   });
 }
 
@@ -336,6 +444,15 @@ export function archiveWorkItem(ctx: ServiceContext, workItemId: string, why: st
       action: "archived",
       summary: `Archived: ${why}`,
     });
+  });
+}
+
+export function unarchiveWorkItem(ctx: ServiceContext, workItemId: string): void {
+  inTransaction(ctx, (tx) => {
+    const item = tx.db.select({ kind: workItem.kind }).from(workItem).where(eq(workItem.id, workItemId)).get();
+    if (!item) throw new DomainError(`Work item ${workItemId} not found`);
+    tx.db.update(workItem).set({ archivedAt: null }).where(eq(workItem.id, workItemId)).run();
+    logChange(tx, { entityType: item.kind === "objective" ? "objective" : "project", entityId: workItemId, workItemId, action: "unarchived", summary: "Brought back from the archive" });
   });
 }
 

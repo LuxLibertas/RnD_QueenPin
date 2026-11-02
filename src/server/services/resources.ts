@@ -1,4 +1,5 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
+import { planChangeFromToday } from "@/domain/allocation-change";
 import { allocation, person, requirement, scenario, workItem } from "@/server/db/schema";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 import { ensureSkill } from "./people";
@@ -108,5 +109,114 @@ export function createScenario(ctx: ServiceContext, input: { name: string; descr
       summary: `Created scenario "${input.name}"`,
     });
     return id;
+  });
+}
+
+/** The allocation grid's edit: the new value applies from today, and the old one stays on record until yesterday. */
+export function setAllocationFromToday(ctx: ServiceContext, input: { personId: string; workItemId: string; mfte: number; today: string }): void {
+  inTransaction(ctx, (tx) => {
+    const who = tx.db.select({ name: person.name }).from(person).where(eq(person.id, input.personId)).get();
+    const what = tx.db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, input.workItemId)).get();
+    if (!who) throw new DomainError(`Person ${input.personId} not found`);
+    if (!what) throw new DomainError(`Work item ${input.workItemId} not found`);
+
+    const rows = tx.db
+      .select()
+      .from(allocation)
+      .where(and(eq(allocation.personId, input.personId), eq(allocation.workItemId, input.workItemId), isNull(allocation.scenarioId)))
+      .all();
+    const changes = planChangeFromToday(rows, input.mfte, input.today);
+    if (changes.length === 0) return;
+
+    for (const change of changes) {
+      switch (change.type) {
+        case "end":
+          tx.db.update(allocation).set({ endDate: change.endDate }).where(eq(allocation.id, change.id)).run();
+          break;
+        case "update":
+          tx.db.update(allocation).set({ mfte: change.mfte }).where(eq(allocation.id, change.id)).run();
+          break;
+        case "delete":
+          tx.db.delete(allocation).where(eq(allocation.id, change.id)).run();
+          break;
+        case "create":
+          tx.db
+            .insert(allocation)
+            .values({
+              id: tx.newId(),
+              personId: input.personId,
+              workItemId: input.workItemId,
+              startDate: change.startDate,
+              endDate: change.endDate,
+              mfte: change.mfte,
+              createdAt: tx.now(),
+            })
+            .run();
+          break;
+      }
+    }
+    logChange(tx, {
+      entityType: "allocation",
+      entityId: input.personId,
+      workItemId: input.workItemId,
+      action: "changed",
+      summary: `${who.name} on "${what.name}" set to ${input.mfte} mFTE from ${input.today}`,
+    });
+  });
+}
+
+/** Same rule for what a work item needs. Skill-specific requirements are separate and left alone. */
+export function setRequirementFromToday(ctx: ServiceContext, input: { workItemId: string; mfte: number; today: string }): void {
+  inTransaction(ctx, (tx) => {
+    const rows = tx.db
+      .select()
+      .from(requirement)
+      .where(and(eq(requirement.workItemId, input.workItemId), isNull(requirement.skillId)))
+      .all();
+    const changes = planChangeFromToday(rows, input.mfte, input.today);
+    if (changes.length === 0) return;
+    for (const change of changes) {
+      switch (change.type) {
+        case "end":
+          tx.db.update(requirement).set({ endDate: change.endDate }).where(eq(requirement.id, change.id)).run();
+          break;
+        case "update":
+          tx.db.update(requirement).set({ mfte: change.mfte }).where(eq(requirement.id, change.id)).run();
+          break;
+        case "delete":
+          tx.db.delete(requirement).where(eq(requirement.id, change.id)).run();
+          break;
+        case "create":
+          tx.db
+            .insert(requirement)
+            .values({ id: tx.newId(), workItemId: input.workItemId, startDate: change.startDate, endDate: change.endDate, mfte: change.mfte, createdAt: tx.now() })
+            .run();
+          break;
+      }
+    }
+    logChange(tx, {
+      entityType: "requirement",
+      entityId: input.workItemId,
+      workItemId: input.workItemId,
+      action: "changed",
+      summary: `Requirement set to ${input.mfte} mFTE from ${input.today}`,
+    });
+  });
+}
+
+/** The follow-up to a NO-GO or PIVOT: everyone's time comes off this item from today. Returns how many people. */
+export function releaseAllocations(ctx: ServiceContext, workItemId: string, today: string): number {
+  return inTransaction(ctx, (tx) => {
+    const realPlan = and(eq(allocation.workItemId, workItemId), isNull(allocation.scenarioId));
+    const people = new Set(tx.db.select({ personId: allocation.personId }).from(allocation).where(realPlan).all().map((row) => row.personId));
+    tx.db.delete(allocation).where(and(realPlan, gt(allocation.startDate, today))).run();
+    let released = 0;
+    for (const personId of people) {
+      const rows = tx.db.select().from(allocation).where(and(realPlan, eq(allocation.personId, personId))).all();
+      if (planChangeFromToday(rows, 0, today).length === 0) continue;
+      setAllocationFromToday(tx, { personId, workItemId, mfte: 0, today });
+      released += 1;
+    }
+    return released;
   });
 }

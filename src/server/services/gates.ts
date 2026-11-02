@@ -7,6 +7,7 @@ import {
   gateDecision,
   hypothesisGate,
   milestoneGate,
+  rebaseline,
   workItem,
 } from "@/server/db/schema";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
@@ -248,5 +249,111 @@ export function moveGate(ctx: ServiceContext, gateId: string, newWorkItemId: str
       action: "moved",
       summary: `Gate "${row.name}" moved during restructuring: ${why}`,
     });
+  });
+}
+
+export interface GateEdit {
+  name: string;
+  decisionOwnerId: string | null;
+  scientificQuestion: string;
+  originalHypothesis: string;
+  evidenceRequired: string;
+  keyUncertainties: string;
+  ownerRecommendation: string;
+}
+
+export function updateGate(ctx: ServiceContext, gateId: string, edit: GateEdit): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    tx.db.update(gate).set(edit).where(eq(gate.id, gateId)).run();
+    const isRenameOnly =
+      row.name !== edit.name &&
+      row.decisionOwnerId === edit.decisionOwnerId &&
+      row.scientificQuestion === edit.scientificQuestion &&
+      row.originalHypothesis === edit.originalHypothesis &&
+      row.evidenceRequired === edit.evidenceRequired &&
+      row.keyUncertainties === edit.keyUncertainties &&
+      row.ownerRecommendation === edit.ownerRecommendation;
+    logChange(tx, {
+      entityType: "gate",
+      entityId: gateId,
+      workItemId: row.workItemId,
+      action: "edited",
+      summary: `Edited "${edit.name}"`,
+      isSignificant: !isRenameOnly,
+    });
+  });
+}
+
+/** Day-to-day slippage moves the forecast. The baseline stays put. */
+export function moveGateForecast(ctx: ServiceContext, gateId: string, forecastDate: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    tx.db.update(gate).set({ forecastDate }).where(eq(gate.id, gateId)).run();
+    logChange(tx, {
+      entityType: "gate",
+      entityId: gateId,
+      workItemId: row.workItemId,
+      action: "forecast_moved",
+      summary: `Decision date for "${row.name}" moved from ${row.forecastDate ?? "none"} to ${forecastDate}: ${why}`,
+    });
+  });
+}
+
+export function commitGateBaseline(ctx: ServiceContext, gateId: string, baselineDate: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    if (row.baselineDate !== null) throw new DomainError("This gate is already committed; re-baseline it instead");
+    tx.db
+      .update(gate)
+      .set({ baselineDate, forecastDate: row.forecastDate ?? baselineDate })
+      .where(eq(gate.id, gateId))
+      .run();
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "committed", summary: `Committed "${row.name}" with a decision date of ${baselineDate}` });
+  });
+}
+
+/** The explicit, logged action that changes a baseline. The database refuses any other route. */
+export function rebaselineGate(ctx: ServiceContext, gateId: string, newDate: string, reason: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    if (row.baselineDate === null) throw new DomainError("This gate isn't committed yet, so it has no baseline to change");
+    if (row.baselineDate === newDate) throw new DomainError("The new baseline is the same as the current one");
+    if (reason.trim().length === 0) throw new DomainError("A re-baseline needs a reason");
+    tx.db.insert(rebaseline).values({ id: tx.newId(), gateId, field: "date", oldDate: row.baselineDate, newDate, reason, createdAt: tx.now() }).run();
+    tx.db.update(gate).set({ baselineDate: newDate }).where(eq(gate.id, gateId)).run();
+    logChange(tx, {
+      entityType: "gate",
+      entityId: gateId,
+      workItemId: row.workItemId,
+      action: "rebaselined",
+      summary: `Re-baselined "${row.name}" from ${row.baselineDate} to ${newDate}: ${reason}`,
+    });
+  });
+}
+
+export function setGateMilestones(ctx: ServiceContext, gateId: string, milestoneIds: readonly string[]): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    tx.db.delete(milestoneGate).where(eq(milestoneGate.gateId, gateId)).run();
+    for (const milestoneId of milestoneIds) tx.db.insert(milestoneGate).values({ milestoneId, gateId }).run();
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "milestones_linked", summary: `Linked milestones changed on "${row.name}"` });
+  });
+}
+
+/** Archiving hides a gate from active views. It and its decisions stay reachable. */
+export function archiveGate(ctx: ServiceContext, gateId: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    tx.db.update(gate).set({ archivedAt: tx.now() }).where(eq(gate.id, gateId)).run();
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "archived", summary: `Archived "${row.name}": ${why}` });
+  });
+}
+
+export function unarchiveGate(ctx: ServiceContext, gateId: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getGate(tx, gateId);
+    tx.db.update(gate).set({ archivedAt: null }).where(eq(gate.id, gateId)).run();
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "unarchived", summary: `Brought "${row.name}" back from the archive` });
   });
 }

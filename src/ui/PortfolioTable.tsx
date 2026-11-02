@@ -72,13 +72,14 @@ function ProgressCell({ progress }: { progress: RowProgress }) {
 
 function NextEventCell({ row }: { row: PortfolioRow }) {
   const event = row.nextEvent;
-  if (event === null) return <span className={styles.age}>{row.kind === "objective" ? "None directly on this objective" : "Nothing scheduled"}</span>;
+  if (event === null) return <span className={styles.age}>Nothing scheduled</span>;
   return (
     <>
       <div className={styles.eventName}>
         <EventMark kind={event.kind} />
         <Link href={event.kind === "gate" ? `/gates/${event.id}` : `/milestones/${event.id}`}>{event.name}</Link>
       </div>
+      {row.nextEventVia ? <div className={styles.note}>via {row.nextEventVia}</div> : null}
       <div className={styles.note}>
         {formatDate(event.date)} {event.isOverdue ? <Badge tone="danger">Overdue</Badge> : null}
       </div>

@@ -82,6 +82,7 @@ export interface PortfolioSnapshot {
   signals: readonly SignalFacts[];
   /** Current-version criteria per objective. */
   criteria: Readonly<Record<string, readonly CriterionFacts[]>>;
+  projectObjectiveLinks: readonly { projectId: string; objectiveId: string }[];
   /** Real plan only: a what-if scenario isn't the plan. */
   allocations: readonly (MfteRange & { personId: string; workItemId: string })[];
   unavailability: readonly (UnavailabilityRange & { personId: string })[];
@@ -125,6 +126,8 @@ export interface PortfolioRow {
   isCritical: boolean;
   progress: RowProgress;
   nextEvent: PortfolioEvent | null;
+  /** The linked project a next event comes from, when the objective has none of its own. */
+  nextEventVia: string | null;
   targetDate: CalendarDate | null;
   resources: WorkItemResources;
   lastUpdatedAt: string | null;
@@ -153,8 +156,23 @@ function rowProgress(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: Ca
   return { kind: "objective", confidence: signal, confidenceAgeDays: signalAge, progress: objectiveProgress(snapshot.criteria[item.id] ?? []) };
 }
 
+/**
+ * An item's own next event comes first. An objective with none falls back to its current linked projects,
+ * so one served entirely through projects doesn't read as having nothing coming.
+ */
+function nextEventFor(item: WorkItemFacts, snapshot: PortfolioSnapshot, events: readonly PortfolioEvent[]): { event: PortfolioEvent | null; via: string | null } {
+  const own = events.find((event) => event.workItemId === item.id) ?? null;
+  if (own !== null || item.kind === "project") return { event: own, via: null };
+
+  const linkedIds = new Set(snapshot.projectObjectiveLinks.filter((link) => link.objectiveId === item.id).map((link) => link.projectId));
+  const linked = snapshot.workItems.filter((candidate) => linkedIds.has(candidate.id) && isCurrentWork(candidate));
+  const event = events.find((candidate) => linked.some((project) => project.id === candidate.workItemId)) ?? null;
+  return { event, via: event === null ? null : (linked.find((project) => project.id === event.workItemId)?.name ?? null) };
+}
+
 export function portfolioRow(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings, events: readonly PortfolioEvent[]): PortfolioRow {
   const window = nextDaysWindow(today, settings.utilisationWindowDays);
+  const next = nextEventFor(item, snapshot, events);
   return {
     id: item.id,
     kind: item.kind,
@@ -165,7 +183,8 @@ export function portfolioRow(item: WorkItemFacts, snapshot: PortfolioSnapshot, t
     strategicImportance: item.strategicImportance,
     isCritical: item.isCritical,
     progress: rowProgress(item, snapshot, today),
-    nextEvent: events.find((event) => event.workItemId === item.id) ?? null,
+    nextEvent: next.event,
+    nextEventVia: next.via,
     targetDate: item.kind === "project" ? (item.forecastEndDate ?? item.baselineEndDate) : (item.targetDate ?? item.reviewDate),
     resources: workItemResources(
       snapshot.allocations.filter((allocation) => allocation.workItemId === item.id),

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { UnavailabilityKind } from "@/domain/vocabulary";
 import { person, personSkill, skill, unavailability } from "@/server/db/schema";
-import { inTransaction, logChange, type ServiceContext } from "./context";
+import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 
 export function ensureSkill(ctx: ServiceContext, name: string): string {
   const existing = ctx.db.select({ id: skill.id }).from(skill).where(eq(skill.name, name)).get();
@@ -80,5 +80,59 @@ export function addUnavailability(ctx: ServiceContext, input: AddUnavailabilityI
       summary: `Recorded ${input.kind} from ${input.startDate}`,
     });
     return id;
+  });
+}
+
+export interface PersonEdit {
+  name: string;
+  role: string;
+  capacityMfte: number;
+  notes: string;
+  skills: readonly string[];
+}
+
+export function updatePerson(ctx: ServiceContext, personId: string, edit: PersonEdit): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(person).where(eq(person.id, personId)).get();
+    if (!current) throw new DomainError(`Person ${personId} not found`);
+    tx.db.update(person).set({ name: edit.name, role: edit.role, capacityMfte: edit.capacityMfte, notes: edit.notes }).where(eq(person.id, personId)).run();
+    tx.db.delete(personSkill).where(eq(personSkill.personId, personId)).run();
+    for (const name of new Set(edit.skills)) {
+      tx.db.insert(personSkill).values({ personId, skillId: ensureSkill(tx, name) }).run();
+    }
+    logChange(tx, {
+      entityType: "person",
+      entityId: personId,
+      workItemId: null,
+      action: "edited",
+      summary: current.capacityMfte === edit.capacityMfte ? `Edited ${edit.name}` : `${edit.name}'s capacity changed from ${current.capacityMfte} to ${edit.capacityMfte} mFTE`,
+    });
+  });
+}
+
+export function archivePerson(ctx: ServiceContext, personId: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(person).where(eq(person.id, personId)).get();
+    if (!current) throw new DomainError(`Person ${personId} not found`);
+    tx.db.update(person).set({ archivedAt: tx.now() }).where(eq(person.id, personId)).run();
+    logChange(tx, { entityType: "person", entityId: personId, workItemId: null, action: "archived", summary: `Archived ${current.name}: ${why}` });
+  });
+}
+
+export function unarchivePerson(ctx: ServiceContext, personId: string): void {
+  inTransaction(ctx, (tx) => {
+    const current = tx.db.select().from(person).where(eq(person.id, personId)).get();
+    if (!current) throw new DomainError(`Person ${personId} not found`);
+    tx.db.update(person).set({ archivedAt: null }).where(eq(person.id, personId)).run();
+    logChange(tx, { entityType: "person", entityId: personId, workItemId: null, action: "unarchived", summary: `Brought ${current.name} back from the archive` });
+  });
+}
+
+export function removeUnavailability(ctx: ServiceContext, unavailabilityId: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = tx.db.select().from(unavailability).where(eq(unavailability.id, unavailabilityId)).get();
+    if (!row) throw new DomainError(`Unavailability ${unavailabilityId} not found`);
+    tx.db.delete(unavailability).where(eq(unavailability.id, unavailabilityId)).run();
+    logChange(tx, { entityType: "unavailability", entityId: unavailabilityId, workItemId: null, action: "removed", summary: `Removed ${row.kind} from ${row.startDate}` });
   });
 }

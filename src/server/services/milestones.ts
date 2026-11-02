@@ -146,3 +146,46 @@ export function completeMilestone(ctx: ServiceContext, id: string, actualDate: s
     });
   });
 }
+
+export interface MilestoneEdit {
+  name: string;
+  description: string;
+  ownerId: string | null;
+  isCritical: boolean;
+}
+
+/** Dates and status have their own actions, because each of those carries its own rules and log entry. */
+export function updateMilestone(ctx: ServiceContext, id: string, edit: MilestoneEdit): void {
+  inTransaction(ctx, (tx) => {
+    const row = getMilestone(tx, id);
+    tx.db
+      .update(milestone)
+      .set({ ...edit, isCritical: edit.isCritical ? 1 : 0 })
+      .where(eq(milestone.id, id))
+      .run();
+    logChange(tx, {
+      entityType: "milestone",
+      entityId: id,
+      workItemId: row.workItemId,
+      action: "edited",
+      summary: `Edited "${edit.name}"`,
+      isSignificant: row.ownerId !== edit.ownerId || (row.isCritical === 1) !== edit.isCritical,
+    });
+  });
+}
+
+export function archiveMilestone(ctx: ServiceContext, id: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getMilestone(tx, id);
+    tx.db.update(milestone).set({ archivedAt: tx.now() }).where(eq(milestone.id, id)).run();
+    logChange(tx, { entityType: "milestone", entityId: id, workItemId: row.workItemId, action: "archived", summary: `Archived "${row.name}": ${why}` });
+  });
+}
+
+export function unarchiveMilestone(ctx: ServiceContext, id: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = getMilestone(tx, id);
+    tx.db.update(milestone).set({ archivedAt: null }).where(eq(milestone.id, id)).run();
+    logChange(tx, { entityType: "milestone", entityId: id, workItemId: row.workItemId, action: "unarchived", summary: `Brought "${row.name}" back from the archive` });
+  });
+}
