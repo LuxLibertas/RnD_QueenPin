@@ -121,6 +121,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `npm run build`, then `npm start` | Normal use, at http://127.0.0.1:3000. `start` applies pending migrations first. |
 | `npm run dev` | Development only: `next dev` contacts the npm registry |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
+| `npm run test:e2e` | Build, then browser tests in the installed Edge, on throwaway databases (`tests/e2e/`) |
 | `npm run db:generate` | Generate a migration from `schema.ts` |
 | `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
 | `npm run seed` | Load demo data into an empty database (`-- --force` to replace, `-- --anchor YYYY-MM-DD` to fix dates) |

@@ -1,0 +1,49 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type Page } from "@playwright/test";
+import { PORTS } from "./ports";
+
+export function baseUrl(server: keyof typeof PORTS): string {
+  return `http://127.0.0.1:${PORTS[server]}`;
+}
+
+/** Fails any test that logs a browser error or requests anything off this machine. */
+export const test = base.extend<{ watchdog: void }>({
+  watchdog: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      const foreign: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
+      });
+      page.on("pageerror", (error) => problems.push(error.message));
+      page.on("request", (request) => {
+        if (!/^(http:\/\/127\.0\.0\.1:|data:|blob:)/.test(request.url())) foreign.push(request.url());
+      });
+      await use();
+      expect(problems, "browser console errors").toEqual([]);
+      expect(foreign, "requests off this machine").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+/** Serious and critical accessibility violations on the current page. */
+export async function accessibilityViolations(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).analyze();
+  return results.violations
+    .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
+    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+}
+
+export const SCREENS = [
+  { path: "/", title: "Executive Dashboard" },
+  { path: "/objectives", title: "Objectives" },
+  { path: "/projects", title: "Projects" },
+  { path: "/milestones-gates", title: "Milestones & Gates" },
+  { path: "/people", title: "People & Resources" },
+  { path: "/timeline", title: "Portfolio Timeline" },
+  { path: "/risks-decisions", title: "Risks & Decisions" },
+  { path: "/settings", title: "Settings" },
+] as const;

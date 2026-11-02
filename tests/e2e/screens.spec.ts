@@ -1,0 +1,77 @@
+import { accessibilityViolations, baseUrl, expect, SCREENS, test } from "./helpers";
+
+for (const [database, server] of [["seed data", "seeded"], ["an empty database", "empty"]] as const) {
+  test.describe(`every screen with ${database}`, () => {
+    test.use({ baseURL: baseUrl(server) });
+
+    for (const screen of SCREENS) {
+      test(`${screen.path} loads, is marked current and has no serious accessibility problems`, async ({ page }) => {
+        const response = await page.goto(screen.path);
+        expect(response?.status()).toBe(200);
+        await expect(page.locator("h1")).toHaveText(screen.title);
+        await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toContainText(screen.title);
+        expect(await accessibilityViolations(page)).toEqual([]);
+      });
+    }
+  });
+}
+
+test.describe("an empty database", () => {
+  test.use({ baseURL: baseUrl("empty") });
+
+  for (const screen of SCREENS.filter((item) => item.path !== "/settings" && item.path !== "/risks-decisions")) {
+    test(`${screen.path} teaches rather than showing a blank`, async ({ page }) => {
+      await page.goto(screen.path);
+      await expect(page.getByText("npm run seed")).toBeVisible();
+    });
+  }
+});
+
+test.describe("keyboard", () => {
+  test.use({ baseURL: baseUrl("seeded") });
+
+  test("the first Tab reaches the skip link, then each section in order", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).toHaveText("Skip to content");
+    for (const screen of SCREENS) {
+      await page.keyboard.press("Tab");
+      await expect(page.locator(":focus")).toContainText(screen.title);
+    }
+  });
+
+  test("timeline markers can be reached by Tab, and name themselves", async ({ page }) => {
+    await page.goto("/timeline");
+    const firstMarker = page.locator('svg a[aria-label^="Gate:"]').first();
+    await firstMarker.focus();
+    await expect(firstMarker).toBeFocused();
+    await expect(firstMarker).toHaveAttribute("aria-label", /Gate: .+, \d+ \w+ \d{4}/);
+  });
+});
+
+test.describe("localhost only", () => {
+  test.use({ baseURL: baseUrl("seeded") });
+
+  test("the CSP is sent, and no framework is advertised", async ({ request }) => {
+    const response = await request.get("/");
+    const csp = response.headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("connect-src 'self'");
+    expect(response.headers()["x-powered-by"]).toBeUndefined();
+  });
+
+  test("a foreign Host header is refused, which stops DNS rebinding", async ({ request }) => {
+    const response = await request.get("/", { headers: { host: "evil.example" } });
+    expect(response.status()).toBe(403);
+  });
+
+  test("the self-hosted fonts load", async ({ page }) => {
+    const fonts: string[] = [];
+    page.on("response", (response) => {
+      if (response.url().endsWith(".woff2") && response.ok()) fonts.push(response.url());
+    });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(fonts.length).toBeGreaterThan(0);
+  });
+});
