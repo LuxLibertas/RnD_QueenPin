@@ -9,6 +9,8 @@ const eslintConfig = [
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      // App Router project: this rule only applies to a pages/ directory.
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
   {

@@ -14,8 +14,15 @@ export interface BackupInfo {
   modifiedAt: string;
 }
 
+/** Local time, so a filename agrees with the time the app shows for that backup. */
+function localTimestamp(now: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  return `${date}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+}
+
 function backupFileName(label: string, attempt: number): string {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const stamp = localTimestamp(new Date());
   const suffix = attempt === 0 ? "" : `-${attempt}`;
   return `rnd-${stamp}-${label}${suffix}.sqlite`;
 }

@@ -1,0 +1,190 @@
+.card {
+  max-width: 60rem;
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.help {
+  max-width: 70ch;
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.facts dt {
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.button,
+.primaryButton,
+.dangerButton,
+.linkButton {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover,
+.linkButton:hover {
+  background: var(--paper);
+}
+
+.primaryButton {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.primaryButton:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.dangerButton {
+  border-color: var(--status-danger);
+  color: var(--status-danger);
+}
+
+.dangerButton:hover {
+  background: var(--status-danger-bg);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fileForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.success,
+.failure {
+  max-width: 70ch;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid;
+  border-radius: var(--radius-s);
+  overflow-wrap: anywhere;
+}
+
+.success {
+  border-color: var(--status-ok);
+  background: var(--status-ok-bg);
+}
+
+.failure {
+  border-color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.success strong,
+.failure strong {
+  font-weight: 500;
+}
+
+.tableWrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-muted);
+  font-weight: 500;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+}
+
+.table td {
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th.number {
+  text-align: right;
+}
+
+.rowAction {
+  text-align: right;
+}
+
+.dialog {
+  max-width: 30rem;
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialog h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.dialog p {
+  margin: 0 0 var(--space-3);
+  text-align: left;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

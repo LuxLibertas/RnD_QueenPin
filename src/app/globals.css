@@ -1,0 +1,93 @@
+:root {
+  --ink: #1d2330;
+  --ink-muted: #565d6b;
+  --paper: #f6f5f1;
+  --surface: #ffffff;
+  --line: #dedcd5;
+  --line-strong: #a9a69c;
+  --accent: #0b5f7a;
+  --accent-ink: #ffffff;
+  --accent-hover: #084a60;
+
+  --sidebar-bg: #1b2433;
+  --sidebar-ink: #c6ccd8;
+  --sidebar-ink-strong: #ffffff;
+  --sidebar-hover: #2a3548;
+  --sidebar-accent: #56b4e9;
+
+  /* Okabe-Ito based, colour-blind safe. Always paired with an icon or a label. */
+  --status-ok: #00694d;
+  --status-ok-bg: #e4f3ee;
+  --status-danger: #a33a00;
+  --status-danger-bg: #fbeee6;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-s);
+  background: #eceae3;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.9em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -4rem;
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.app-main {
+  width: 100%;
+  max-width: 90rem;
+  padding: var(--space-6);
+}

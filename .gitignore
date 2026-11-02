@@ -1,6 +1,8 @@
 node_modules/
 .next/
 next-env.d.ts
+# Written by next dev; not part of this project.
+AGENTS.md
 *.tsbuildinfo
 coverage/
 
