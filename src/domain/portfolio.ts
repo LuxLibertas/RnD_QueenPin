@@ -1,0 +1,204 @@
+// The read model every screen computes from: plain facts loaded once, and derived rows built from them.
+import { daysBetween, type CalendarDate } from "./calendar-date";
+import { ageInDays, isStale } from "./freshness";
+import type { ConditionFacts, GateDates } from "./gate-status";
+import type { MilestoneDates } from "./milestone-status";
+import { openEvents, type PortfolioEvent } from "./next-event";
+import { objectiveProgress, type CriterionFacts, type ObjectiveProgress } from "./objective-progress";
+import { workItemResources, type RequirementRange, type WorkItemResources } from "./resource-summary";
+import { schedulePosition, type SchedulePosition } from "./schedule-position";
+import type { AppSettings } from "./settings";
+import { nextDaysWindow, personLoad, type MfteRange, type PersonLoad, type UnavailabilityRange } from "./utilisation";
+import type { ConfidenceRating, HealthRating, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "./vocabulary";
+
+export interface PersonFacts {
+  id: string;
+  name: string;
+  role: string;
+  capacityMfte: number;
+}
+
+interface WorkItemBase {
+  id: string;
+  name: string;
+  ownerId: string | null;
+  priority: Priority;
+  strategicImportance: StrategicImportance;
+  isCritical: boolean;
+  createdAt: string;
+  lastUpdatedAt: string | null;
+}
+
+export interface ObjectiveFacts extends WorkItemBase {
+  kind: "objective";
+  status: ObjectiveStatus;
+  targetDate: CalendarDate | null;
+  reviewDate: CalendarDate | null;
+}
+
+export interface ProjectFacts extends WorkItemBase {
+  kind: "project";
+  status: ProjectStatus;
+  baselineStartDate: CalendarDate | null;
+  baselineEndDate: CalendarDate | null;
+  forecastStartDate: CalendarDate | null;
+  forecastEndDate: CalendarDate | null;
+  actualStartDate: CalendarDate | null;
+  actualEndDate: CalendarDate | null;
+}
+
+export type WorkItemFacts = ObjectiveFacts | ProjectFacts;
+
+export interface MilestoneFacts extends MilestoneDates {
+  id: string;
+  workItemId: string;
+  name: string;
+  ownerId: string | null;
+  isCritical: boolean;
+}
+
+export interface GateFacts extends GateDates {
+  id: string;
+  workItemId: string;
+  name: string;
+  decisionOwnerId: string | null;
+  conditions: readonly ConditionFacts[];
+  linkedMilestoneIds: readonly string[];
+}
+
+export interface SignalFacts {
+  workItemId: string;
+  rating: HealthRating | ConfidenceRating;
+  note: string;
+  signalOn: CalendarDate;
+  createdAt: string;
+}
+
+export interface PortfolioSnapshot {
+  people: readonly PersonFacts[];
+  workItems: readonly WorkItemFacts[];
+  milestones: readonly MilestoneFacts[];
+  gates: readonly GateFacts[];
+  signals: readonly SignalFacts[];
+  /** Current-version criteria per objective. */
+  criteria: Readonly<Record<string, readonly CriterionFacts[]>>;
+  /** Real plan only: a what-if scenario isn't the plan. */
+  allocations: readonly (MfteRange & { personId: string; workItemId: string })[];
+  unavailability: readonly (UnavailabilityRange & { personId: string })[];
+  requirements: readonly (RequirementRange & { workItemId: string })[];
+}
+
+const FINISHED_STATUSES: ReadonlySet<string> = new Set<ObjectiveStatus | ProjectStatus>(["achieved", "abandoned", "completed", "cancelled"]);
+
+/** Current work: not finished or stopped, and so part of "what are we working on". */
+export function isCurrentWork(item: Pick<WorkItemFacts, "status">): boolean {
+  return !FINISHED_STATUSES.has(item.status);
+}
+
+export function latestSignal(signals: readonly SignalFacts[], workItemId: string): SignalFacts | null {
+  return signals
+    .filter((signal) => signal.workItemId === workItemId)
+    .reduce<SignalFacts | null>((latest, signal) => {
+      if (latest === null) return signal;
+      const isNewer = signal.signalOn.localeCompare(latest.signalOn) || signal.createdAt.localeCompare(latest.createdAt);
+      return isNewer > 0 ? signal : latest;
+    }, null);
+}
+
+export type RowProgress =
+  | { kind: "project"; health: SignalFacts | null; healthAgeDays: number | null; schedule: SchedulePosition }
+  | { kind: "objective"; confidence: SignalFacts | null; confidenceAgeDays: number | null; progress: ObjectiveProgress };
+
+export interface PortfolioRow {
+  id: string;
+  kind: WorkItemFacts["kind"];
+  name: string;
+  ownerName: string | null;
+  status: WorkItemFacts["status"];
+  priority: Priority;
+  strategicImportance: StrategicImportance;
+  isCritical: boolean;
+  progress: RowProgress;
+  nextEvent: PortfolioEvent | null;
+  targetDate: CalendarDate | null;
+  resources: WorkItemResources;
+  lastUpdatedAt: string | null;
+  ageDays: number | null;
+  isStale: boolean;
+}
+
+const PRIORITY_ORDER: Readonly<Record<Priority, number>> = { critical: 0, high: 1, medium: 2, low: 3 };
+const IMPORTANCE_ORDER: Readonly<Record<StrategicImportance, number>> = { high: 0, medium: 1, low: 2 };
+
+function compareRows(a: PortfolioRow, b: PortfolioRow): number {
+  return (
+    PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
+    IMPORTANCE_ORDER[a.strategicImportance] - IMPORTANCE_ORDER[b.strategicImportance] ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+function rowProgress(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: CalendarDate): RowProgress {
+  const signal = latestSignal(snapshot.signals, item.id);
+  const signalAge = signal === null ? null : daysBetween(signal.signalOn, today);
+  if (item.kind === "project") {
+    const milestones = snapshot.milestones.filter((milestone) => milestone.workItemId === item.id);
+    return { kind: "project", health: signal, healthAgeDays: signalAge, schedule: schedulePosition(item, milestones, today) };
+  }
+  return { kind: "objective", confidence: signal, confidenceAgeDays: signalAge, progress: objectiveProgress(snapshot.criteria[item.id] ?? []) };
+}
+
+export function portfolioRow(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings, events: readonly PortfolioEvent[]): PortfolioRow {
+  const window = nextDaysWindow(today, settings.utilisationWindowDays);
+  return {
+    id: item.id,
+    kind: item.kind,
+    name: item.name,
+    ownerName: snapshot.people.find((person) => person.id === item.ownerId)?.name ?? null,
+    status: item.status,
+    priority: item.priority,
+    strategicImportance: item.strategicImportance,
+    isCritical: item.isCritical,
+    progress: rowProgress(item, snapshot, today),
+    nextEvent: events.find((event) => event.workItemId === item.id) ?? null,
+    targetDate: item.kind === "project" ? (item.forecastEndDate ?? item.baselineEndDate) : (item.targetDate ?? item.reviewDate),
+    resources: workItemResources(
+      snapshot.allocations.filter((allocation) => allocation.workItemId === item.id),
+      snapshot.requirements.filter((requirement) => requirement.workItemId === item.id),
+      window,
+    ),
+    lastUpdatedAt: item.lastUpdatedAt,
+    ageDays: ageInDays(item.lastUpdatedAt, today),
+    isStale: isStale(item.lastUpdatedAt, today, settings.staleAfterDays),
+  };
+}
+
+export interface PortfolioRows {
+  objectives: PortfolioRow[];
+  projects: PortfolioRow[];
+}
+
+/** Rows for current work, most important first, with objectives and projects kept apart. */
+export function buildPortfolioRows(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): PortfolioRows {
+  const events = openEvents(snapshot.milestones, snapshot.gates, today);
+  const rows = snapshot.workItems.filter(isCurrentWork).map((item) => portfolioRow(item, snapshot, today, settings, events));
+  return {
+    objectives: rows.filter((row) => row.kind === "objective").sort(compareRows),
+    projects: rows.filter((row) => row.kind === "project").sort(compareRows),
+  };
+}
+
+export function personLoads(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): Map<string, PersonLoad> {
+  const window = nextDaysWindow(today, settings.utilisationWindowDays);
+  return new Map(
+    snapshot.people.map((person) => [
+      person.id,
+      personLoad(
+        person.capacityMfte,
+        snapshot.allocations.filter((allocation) => allocation.personId === person.id),
+        snapshot.unavailability.filter((range) => range.personId === person.id),
+        window,
+      ),
+    ]),
+  );
+}

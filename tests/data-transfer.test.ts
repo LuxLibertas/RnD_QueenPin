@@ -7,6 +7,7 @@ import { isDatabaseEmpty } from "@/server/data-transfer/tables";
 import { createDatabase, openSqlite, type Sqlite } from "@/server/db/client";
 import { applyMigrations, pendingMigrations } from "@/server/db/migrate";
 import { settings } from "@/server/db/schema";
+import { getSettings } from "@/server/queries/settings";
 import { seedDatabase } from "@/server/seed/seed";
 import { closeAfterTest, createTempDir, MIGRATIONS_DIR } from "./helpers";
 
@@ -155,6 +156,33 @@ describe("export → wipe → import", () => {
     expect(pendingMigrations(reopened, MIGRATIONS_DIR)).toEqual([]);
     expect(reopened.prepare(`SELECT name FROM person`).get()).toEqual({ name: "Old" });
     expect(() => reopened.prepare(`DELETE FROM person`).run()).toThrow(/cannot be deleted/);
+  });
+});
+
+describe("upgrading older data", () => {
+  it("gives a settings row saved before the Phase 1 columns their defaults, keeping what was saved", () => {
+    const dir = createTempDir();
+    const older = closeAfterTest(openSqlite(path.join(dir, "older.sqlite")));
+    applyMigrations(older, MIGRATIONS_DIR, "0001_history_triggers");
+    older
+      .prepare(
+        `INSERT INTO settings (id, capacity_display, standard_hours_per_week, milestone_lookahead_days, gate_lookahead_days, stale_after_days, max_simultaneous_priorities, over_allocation_tolerance_percent, critical_risk_score)
+         VALUES (1, 'hours_per_week', 37.5, 14, 21, 45, 2, 5, 12)`,
+      )
+      .run();
+    const exported = exportDatabase(older, MIGRATIONS_DIR);
+
+    const dbPath = path.join(dir, "rnd.sqlite");
+    importIntoEmptyDatabase(exported, options(dir, dbPath));
+    const upgraded = closeAfterTest(openSqlite(dbPath));
+    expect(getSettings(createDatabase(upgraded))).toMatchObject({
+      capacityDisplay: "hours_per_week",
+      standardHoursPerWeek: 37.5,
+      gateLookaheadDays: 21,
+      utilisationWindowDays: 28,
+      hotspotMinEvents: 3,
+      hotspotWindowDays: 7,
+    });
   });
 });
 

@@ -15,6 +15,13 @@
       "when": 1793644577062,
       "tag": "0001_history_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793647721875,
+      "tag": "0002_settings_timeline_and_utilisation",
+      "breakpoints": true
     }
   ]
 }

@@ -814,6 +814,9 @@ export const settings = sqliteTable(
     overAllocationTolerancePercent: real("over_allocation_tolerance_percent").notNull(),
     criticalRiskScore: integer("critical_risk_score").notNull(),
     backupDir: text("backup_dir"),
+    utilisationWindowDays: integer("utilisation_window_days").notNull().default(28),
+    hotspotMinEvents: integer("hotspot_min_events").notNull().default(3),
+    hotspotWindowDays: integer("hotspot_window_days").notNull().default(7),
   },
   () => [
     check("settings_single_row", sql.raw(`"id" = 1`)),

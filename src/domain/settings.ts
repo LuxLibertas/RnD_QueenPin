@@ -11,6 +11,9 @@ export interface AppSettings {
   overAllocationTolerancePercent: number;
   criticalRiskScore: number;
   backupDir: string | null;
+  utilisationWindowDays: number;
+  hotspotMinEvents: number;
+  hotspotWindowDays: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -23,4 +26,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   overAllocationTolerancePercent: 0,
   criticalRiskScore: 15,
   backupDir: null,
+  utilisationWindowDays: 28,
+  hotspotMinEvents: 3,
+  hotspotWindowDays: 7,
 };

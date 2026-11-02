@@ -4,7 +4,8 @@ import { getSettings } from "@/server/queries/settings";
 import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { seedDatabase } from "@/server/seed/seed";
 import { archiveWorkItem } from "@/server/services/work-items";
-import { createTestDatabase } from "./helpers";
+import { migrationTags } from "@/server/db/migrate";
+import { createTestDatabase, MIGRATIONS_DIR } from "./helpers";
 
 describe("getPortfolioCounts", () => {
   it("is all zeros on an empty database", () => {
@@ -43,7 +44,7 @@ describe("getDatabaseStatus", () => {
     const status = getDatabaseStatus(sqlite, ":memory:");
     expect(status.isEmpty).toBe(false);
     expect(status.totalRecords).toBeGreaterThan(100);
-    expect(status.schemaVersion).toBe("0001_history_triggers");
+    expect(status.schemaVersion).toBe(migrationTags(MIGRATIONS_DIR).at(-1));
   });
 });
 

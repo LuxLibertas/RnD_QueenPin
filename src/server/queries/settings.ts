@@ -18,6 +18,9 @@ export function getSettings(db: Db): AppSettings {
     overAllocationTolerancePercent: row.overAllocationTolerancePercent,
     criticalRiskScore: row.criticalRiskScore,
     backupDir: row.backupDir,
+    utilisationWindowDays: row.utilisationWindowDays,
+    hotspotMinEvents: row.hotspotMinEvents,
+    hotspotWindowDays: row.hotspotWindowDays,
   };
 }
 
