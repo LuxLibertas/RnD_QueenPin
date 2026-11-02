@@ -1,0 +1,83 @@
+"use server";
+
+import { z } from "zod";
+import { UNAVAILABILITY_KINDS } from "@/domain/vocabulary";
+import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
+import { addUnavailability, archivePerson, createPerson, removeUnavailability, unarchivePerson, updatePerson } from "@/server/services/people";
+import { setAllocationFromToday } from "@/server/services/resources";
+import type { ActionResult } from "@/ui/action-result";
+
+const details = {
+  name: fields.requiredText("A name"),
+  role: fields.text,
+  capacity: z.coerce.number().min(0, "Capacity can't be negative."),
+  notes: fields.text,
+  skills: fields.text,
+};
+
+function skillsOf(text: string): string[] {
+  return text
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter((skill) => skill.length > 0);
+}
+
+export async function createPersonAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object(details), formData, (input, { ctx, settings }) => {
+    const id = createPerson(ctx, { name: input.name, role: input.role, capacityMfte: capacityToMfte(input.capacity, settings), notes: input.notes, skills: skillsOf(input.skills) });
+    return { message: "Person added.", redirectTo: `/people/${id}` };
+  });
+}
+
+export async function updatePersonAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ id: z.string(), ...details }), formData, (input, { ctx, settings }) => {
+    updatePerson(ctx, input.id, { name: input.name, role: input.role, capacityMfte: capacityToMfte(input.capacity, settings), notes: input.notes, skills: skillsOf(input.skills) });
+    return { message: "Person updated." };
+  });
+}
+
+export async function addUnavailabilityAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      id: z.string(),
+      kind: z.enum(UNAVAILABILITY_KINDS),
+      startDate: fields.date("The start"),
+      endDate: fields.optionalDate("The end"),
+      capacityLostPercent: z.coerce.number().min(1, "The share of capacity lost must be between 1 and 100.").max(100, "The share of capacity lost must be between 1 and 100."),
+      note: fields.text,
+    }),
+    formData,
+    (input, { ctx }) => {
+      addUnavailability(ctx, { personId: input.id, kind: input.kind, startDate: input.startDate, endDate: input.endDate, capacityLostPermille: Math.round(input.capacityLostPercent * 10), note: input.note });
+      return { message: "Saved." };
+    },
+  );
+}
+
+export async function removeUnavailabilityAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ unavailabilityId: z.string() }), formData, (input, { ctx }) => {
+    removeUnavailability(ctx, input.unavailabilityId);
+    return { message: "Removed." };
+  });
+}
+
+export async function archivePersonAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ id: z.string(), reason: fields.requiredText("A reason") }), formData, (input, { ctx }) => {
+    archivePerson(ctx, input.id, input.reason);
+    return { message: "Archived." };
+  });
+}
+
+export async function unarchivePersonAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ id: z.string() }), formData, (input, { ctx }) => {
+    unarchivePerson(ctx, input.id);
+    return { message: "Brought back." };
+  });
+}
+
+export async function setAllocationAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ personId: z.string(), workItemId: z.string(), value: z.coerce.number().min(0, "An allocation can't be negative.") }), formData, (input, { ctx, today, settings }) => {
+    setAllocationFromToday(ctx, { personId: input.personId, workItemId: input.workItemId, mfte: capacityToMfte(input.value, settings), today });
+    return { message: "Saved." };
+  });
+}

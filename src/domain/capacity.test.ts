@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatCapacity,
+  formatFte,
   ftePercentToMfte,
   hoursPerWeekToMfte,
   mfteToFtePercent,
@@ -43,6 +44,15 @@ describe("utilisationPercent", () => {
   it("returns null at zero capacity rather than 0% or Infinity", () => {
     expect(utilisationPercent(500, 0)).toBeNull();
     expect(utilisationPercent(0, 0)).toBeNull();
+  });
+});
+
+describe("formatFte", () => {
+  it("reads naturally, with no trailing zeros", () => {
+    expect(formatFte(800)).toBe("0.8 FTE");
+    expect(formatFte(1000)).toBe("1 FTE");
+    expect(formatFte(125)).toBe("0.125 FTE");
+    expect(formatFte(0)).toBe("0 FTE");
   });
 });
 

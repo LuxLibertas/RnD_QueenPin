@@ -3,6 +3,9 @@
 import fs from "node:fs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { CAPACITY_DISPLAY_UNITS } from "@/domain/vocabulary";
+import { fields, runAction } from "@/server/action-helpers";
+import { saveSettings } from "@/server/services/settings";
 import { backupDatabase, InvalidDataFileError, listBackups, restoreDatabase } from "@/server/data-transfer/backup";
 import { ImportRejectedError, importIntoEmptyDatabase, parseExport } from "@/server/data-transfer/export-import";
 import { closeConnection, getConnection } from "@/server/db/client";
@@ -28,6 +31,30 @@ function asRejection(error: unknown): ActionResult {
 }
 
 const uploadedFile = z.instanceof(File).refine((file) => file.size > 0, "Choose a file first.");
+
+export async function savePreferences(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      capacityDisplay: z.enum(CAPACITY_DISPLAY_UNITS),
+      standardHoursPerWeek: z.coerce.number().positive("Standard hours must be more than zero."),
+      milestoneLookaheadDays: z.coerce.number().int().min(0, "A look-ahead can't be negative."),
+      gateLookaheadDays: z.coerce.number().int().min(0, "A look-ahead can't be negative."),
+      staleAfterDays: z.coerce.number().int().min(1, "Staleness needs at least one day."),
+      utilisationWindowDays: z.coerce.number().int().min(1, "The utilisation window needs at least one day."),
+      maxSimultaneousPriorities: z.coerce.number().int().min(1, "The priority limit needs to be at least one."),
+      overAllocationTolerancePercent: z.coerce.number().min(0, "The tolerance can't be negative."),
+      criticalRiskScore: z.coerce.number().int().min(1, "The critical risk score must be between 1 and 25.").max(25, "The critical risk score must be between 1 and 25."),
+      hotspotMinEvents: z.coerce.number().int().min(2, "A hotspot needs at least two events."),
+      hotspotWindowDays: z.coerce.number().int().min(1, "The hotspot window needs at least one day."),
+      backupDir: fields.optionalText,
+    }),
+    formData,
+    (input, { ctx }) => {
+      saveSettings(ctx, input);
+      return { message: "Settings saved." };
+    },
+  );
+}
 
 export async function backupNow(): Promise<ActionResult> {
   const { sqlite, db } = getConnection();

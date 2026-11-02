@@ -98,9 +98,9 @@ function ChildChart({ marker, scale }: { marker: TimelineMarker; scale: TimeScal
   );
 }
 
-export function TimelineChart({ rows, hotspots, today }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string }) {
+export function TimelineChart({ rows, hotspots, today, initiallyExpanded = false }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string; initiallyExpanded?: boolean }) {
   const [zoom, setZoom] = useState<Zoom>("quarter");
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(initiallyExpanded ? rows.map((row) => row.id) : []));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scale = useMemo(() => buildScale(timelineDates(rows), today, zoom), [rows, today, zoom]);

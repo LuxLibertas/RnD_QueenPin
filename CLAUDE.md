@@ -100,10 +100,12 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `src/server/queries/` | Read models for screens |
 | `src/server/data-transfer/` | Export, import, backup, restore |
 | `src/server/seed/` | Demo portfolio, built through the real services |
-| `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. |
+| `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. `src/app/_panels/` holds the quick-edit side panels; `src/app/*/actions.ts` the Server Actions, which all go through `runAction` in `src/server/action-helpers.ts`. |
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
 | `data/` | Real database and backups (gitignored) |
+
+**When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
 
 **When changing the schema:**
 - Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.

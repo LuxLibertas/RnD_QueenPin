@@ -30,5 +30,5 @@ export default defineConfig({
     acceptDownloads: true,
     trace: "off",
   },
-  webServer: [server("seeded", "seed"), server("empty", "empty"), server("mutable", "seed")],
+  webServer: [server("seeded", "seed"), server("empty", "empty"), server("mutable", "seed"), server("fresh", "empty")],
 });

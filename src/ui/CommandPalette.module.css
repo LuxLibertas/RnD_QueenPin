@@ -1,0 +1,97 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% - var(--space-3) * 2);
+  margin: 0 var(--space-3) var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--sidebar-hover);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--sidebar-ink);
+  font: inherit;
+  font-size: 0.93rem;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-ink-strong);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--sidebar-ink-strong);
+  outline-offset: 1px;
+}
+
+.kbd {
+  font: inherit;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.dialog {
+  width: min(36rem, 92vw);
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+}
+
+.input:focus {
+  outline: none;
+}
+
+.list {
+  max-height: 22rem;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  cursor: pointer;
+}
+
+/* The highlighted option has a bar as well as a fill, so it isn't colour alone. */
+.option[aria-selected="true"] {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--status-info-bg);
+}
+
+.type {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+}

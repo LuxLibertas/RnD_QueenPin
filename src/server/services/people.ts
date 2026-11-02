@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
+import { formatFte } from "@/domain/capacity";
 import type { UnavailabilityKind } from "@/domain/vocabulary";
 import { person, personSkill, skill, unavailability } from "@/server/db/schema";
+import { UNAVAILABILITY_LABELS } from "@/ui/labels";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 
 export function ensureSkill(ctx: ServiceContext, name: string): string {
@@ -77,7 +80,7 @@ export function addUnavailability(ctx: ServiceContext, input: AddUnavailabilityI
       entityId: id,
       workItemId: null,
       action: "created",
-      summary: `Recorded ${input.kind} from ${input.startDate}`,
+      summary: `Recorded ${UNAVAILABILITY_LABELS[input.kind]} from ${day(input.startDate)}`,
     });
     return id;
   });
@@ -105,7 +108,7 @@ export function updatePerson(ctx: ServiceContext, personId: string, edit: Person
       entityId: personId,
       workItemId: null,
       action: "edited",
-      summary: current.capacityMfte === edit.capacityMfte ? `Edited ${edit.name}` : `${edit.name}'s capacity changed from ${current.capacityMfte} to ${edit.capacityMfte} mFTE`,
+      summary: current.capacityMfte === edit.capacityMfte ? `Edited ${edit.name}` : `${edit.name}'s capacity changed from ${formatFte(current.capacityMfte)} to ${formatFte(edit.capacityMfte)}`,
     });
   });
 }
@@ -133,6 +136,6 @@ export function removeUnavailability(ctx: ServiceContext, unavailabilityId: stri
     const row = tx.db.select().from(unavailability).where(eq(unavailability.id, unavailabilityId)).get();
     if (!row) throw new DomainError(`Unavailability ${unavailabilityId} not found`);
     tx.db.delete(unavailability).where(eq(unavailability.id, unavailabilityId)).run();
-    logChange(tx, { entityType: "unavailability", entityId: unavailabilityId, workItemId: null, action: "removed", summary: `Removed ${row.kind} from ${row.startDate}` });
+    logChange(tx, { entityType: "unavailability", entityId: unavailabilityId, workItemId: null, action: "removed", summary: `Removed ${UNAVAILABILITY_LABELS[row.kind as UnavailabilityKind]} from ${day(row.startDate)}` });
   });
 }

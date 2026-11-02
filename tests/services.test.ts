@@ -6,6 +6,7 @@ import { addGateCriterion, createGate, lockGateCriteria, moveGate, recordGateDec
 import { commitMilestoneBaseline, createMilestone, moveMilestoneForecast, rebaselineMilestone } from "@/server/services/milestones";
 import { addEvidence } from "@/server/services/register";
 import { archiveWorkItem, createObjective, createProject, reviseObjective } from "@/server/services/work-items";
+import { seedDatabase } from "@/server/seed/seed";
 import { createTestDatabase } from "./helpers";
 
 function setup() {
@@ -168,6 +169,16 @@ describe("evidence", () => {
   it("must support something", () => {
     const { ctx } = createTestDatabase();
     expect(() => addEvidence(ctx, { kind: "summary", title: "E", recordedOn: "2026-01-01", targets: [] })).toThrow(DomainError);
+  });
+});
+
+describe("change log wording", () => {
+  it("reads as prose: no stored codes, no internal units, no raw dates", () => {
+    const { sqlite, db } = createTestDatabase();
+    seedDatabase(db, "2026-11-02");
+    const summaries = (sqlite.prepare(`SELECT summary FROM change_event`).all() as { summary: string }[]).map((row) => row.summary);
+    expect(summaries.length).toBeGreaterThan(100);
+    expect(summaries.filter((summary) => /mFTE|on_track|at_risk|off_track|not_started|in_progress|on_hold|conditional_go|no_go|\d{4}-\d{2}-\d{2}/.test(summary))).toEqual([]);
   });
 });
 

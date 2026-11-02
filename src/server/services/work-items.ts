@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
 import type {
   ConfidenceRating,
   HealthRating,
@@ -23,6 +24,7 @@ import {
   workItem,
   workItemSkill,
 } from "@/server/db/schema";
+import { CONFIDENCE_LABELS, HEALTH_LABELS, IMPORTANCE_LABELS, PRIORITY_LABELS, STATUS_LABELS } from "@/ui/labels";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 import { ensureSkill } from "./people";
 
@@ -276,7 +278,7 @@ export function rebaselineProject(ctx: ServiceContext, projectId: string, field:
       entityId: projectId,
       workItemId: projectId,
       action: "rebaselined",
-      summary: `Re-baselined the ${field === "start" ? "start" : "target completion"} from ${oldDate} to ${newDate}: ${reason}`,
+      summary: `Re-baselined the ${field === "start" ? "start" : "target completion"} from ${day(oldDate)} to ${day(newDate)}: ${reason}`,
     });
   });
 }
@@ -326,7 +328,7 @@ export function updateProject(ctx: ServiceContext, projectId: string, edit: Proj
         entityId: projectId,
         workItemId: projectId,
         action: "forecast_moved",
-        summary: `Dates changed: forecast ${edit.forecastStartDate ?? "not set"} to ${edit.forecastEndDate ?? "not set"}${edit.actualEndDate ? `, finished ${edit.actualEndDate}` : ""}`,
+        summary: `Dates changed: forecast ${edit.forecastStartDate ? day(edit.forecastStartDate) : "not set"} to ${edit.forecastEndDate ? day(edit.forecastEndDate) : "not set"}${edit.actualEndDate ? `, finished ${day(edit.actualEndDate)}` : ""}`,
       });
     }
   });
@@ -343,7 +345,7 @@ export function updateObjectiveDates(ctx: ServiceContext, objectiveId: string, d
       entityId: objectiveId,
       workItemId: objectiveId,
       action: "dates_changed",
-      summary: `Target date ${dates.targetDate ?? "not set"}, review date ${dates.reviewDate ?? "not set"}`,
+      summary: `Target date ${dates.targetDate ? day(dates.targetDate) : "not set"}, review date ${dates.reviewDate ? day(dates.reviewDate) : "not set"}`,
     });
   });
 }
@@ -372,9 +374,9 @@ export function updateWorkItem(ctx: ServiceContext, workItemId: string, edit: Wo
     const log = (action: string, summary: string, isSignificant = true) => logChange(tx, { entityType, entityId: workItemId, workItemId, action, summary, isSignificant });
     if (current.name !== edit.name) log("renamed", `Renamed from "${current.name}" to "${edit.name}"`, false);
     if (current.ownerId !== edit.ownerId) log("owner_changed", "Owner changed");
-    if (current.priority !== edit.priority) log("priority_changed", `Priority changed from ${current.priority} to ${edit.priority}`);
-    if (current.strategicImportance !== edit.strategicImportance) log("importance_changed", `Strategic importance changed from ${current.strategicImportance} to ${edit.strategicImportance}`);
-    if (current.status !== edit.status) log("status_changed", `Status changed from ${current.status} to ${edit.status}`);
+    if (current.priority !== edit.priority) log("priority_changed", `Priority changed from ${PRIORITY_LABELS[current.priority as Priority]} to ${PRIORITY_LABELS[edit.priority]}`);
+    if (current.strategicImportance !== edit.strategicImportance) log("importance_changed", `Strategic importance changed from ${IMPORTANCE_LABELS[current.strategicImportance as StrategicImportance]} to ${IMPORTANCE_LABELS[edit.strategicImportance]}`);
+    if (current.status !== edit.status) log("status_changed", `Status changed from ${STATUS_LABELS[current.status as ObjectiveStatus | ProjectStatus]} to ${STATUS_LABELS[edit.status]}`);
     if ((current.isCritical === 1) !== edit.isCritical) log("criticality_changed", edit.isCritical ? "Marked as critical" : "No longer marked as critical");
   });
 }
@@ -407,7 +409,7 @@ export function moveProjectForecastEnd(ctx: ServiceContext, projectId: string, f
       entityId: projectId,
       workItemId: projectId,
       action: "forecast_moved",
-      summary: `Forecast completion moved to ${forecastEndDate}: ${why}`,
+      summary: `Forecast completion moved to ${day(forecastEndDate)}: ${why}`,
     });
   });
 }
@@ -427,7 +429,7 @@ export function setWorkItemStatus(
       entityId: workItemId,
       workItemId,
       action: "status_changed",
-      summary: `Status changed from ${item.status} to ${status}: ${why}`,
+      summary: `Status changed from ${STATUS_LABELS[item.status as ObjectiveStatus | ProjectStatus]} to ${STATUS_LABELS[status]}: ${why}`,
     });
   });
 }
@@ -481,7 +483,7 @@ export function recordProgressSignal(ctx: ServiceContext, input: RecordSignalInp
       entityId: input.workItemId,
       workItemId: input.workItemId,
       action: "signal_recorded",
-      summary: `${input.kind === "project" ? "Health" : "Confidence"} set to ${input.rating}: ${input.note}`,
+      summary: input.kind === "project" ? `Health set to ${HEALTH_LABELS[input.rating]}: ${input.note}` : `${CONFIDENCE_LABELS[input.rating]}: ${input.note}`,
     });
     return id;
   });

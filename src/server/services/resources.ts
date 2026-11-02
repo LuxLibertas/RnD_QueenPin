@@ -1,5 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { planChangeFromToday } from "@/domain/allocation-change";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
+import { formatFte } from "@/domain/capacity";
 import { allocation, person, requirement, scenario, workItem } from "@/server/db/schema";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 import { ensureSkill } from "./people";
@@ -41,7 +43,7 @@ export function createAllocation(ctx: ServiceContext, input: CreateAllocationInp
       entityId: id,
       workItemId: input.workItemId,
       action: "created",
-      summary: `Allocated ${who.name} to "${what.name}" at ${input.mfte} mFTE from ${input.startDate}`,
+      summary: `Allocated ${who.name} to "${what.name}" at ${formatFte(input.mfte)} from ${day(input.startDate)}`,
       isSignificant: input.scenarioId === undefined || input.scenarioId === null,
     });
     return id;
@@ -59,7 +61,7 @@ export function endAllocation(ctx: ServiceContext, allocationId: string, endDate
       entityId: allocationId,
       workItemId: row.workItemId,
       action: "ended",
-      summary: `Allocation ended on ${endDate}: ${why}`,
+      summary: `Allocation ended on ${day(endDate)}: ${why}`,
     });
   });
 }
@@ -88,7 +90,7 @@ export function createRequirement(
       entityId: id,
       workItemId: input.workItemId,
       action: "created",
-      summary: `Set a requirement of ${input.mfte} mFTE from ${input.startDate}`,
+      summary: `Set a requirement of ${formatFte(input.mfte)} from ${day(input.startDate)}`,
     });
     return id;
   });
@@ -160,7 +162,7 @@ export function setAllocationFromToday(ctx: ServiceContext, input: { personId: s
       entityId: input.personId,
       workItemId: input.workItemId,
       action: "changed",
-      summary: `${who.name} on "${what.name}" set to ${input.mfte} mFTE from ${input.today}`,
+      summary: `${who.name} on "${what.name}" set to ${formatFte(input.mfte)} from ${day(input.today)}`,
     });
   });
 }
@@ -199,7 +201,7 @@ export function setRequirementFromToday(ctx: ServiceContext, input: { workItemId
       entityId: input.workItemId,
       workItemId: input.workItemId,
       action: "changed",
-      summary: `Requirement set to ${input.mfte} mFTE from ${input.today}`,
+      summary: `Requirement set to ${formatFte(input.mfte)} from ${day(input.today)}`,
     });
   });
 }

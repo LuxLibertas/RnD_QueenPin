@@ -22,6 +22,14 @@ function fromUtcMs(ms: number): CalendarDate {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "14 Nov 2026", straight from the stored text, so no timezone can shift the day. */
+export function formatCalendarDate(date: CalendarDate): string {
+  const [year, month, day] = date.split("-");
+  return `${Number(day)} ${MONTH_NAMES[Number(month) - 1]} ${year}`;
+}
+
 export function isCalendarDate(value: string): boolean {
   try {
     toUtcMs(value);

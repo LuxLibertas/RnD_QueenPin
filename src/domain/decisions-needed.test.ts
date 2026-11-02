@@ -39,7 +39,7 @@ function milestone(overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
 }
 
 function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot {
-  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], allocations: [], unavailability: [], requirements: [], ...overrides };
+  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, allocations: [], unavailability: [], requirements: [], ...overrides };
 }
 
 function objective(overrides: Partial<ObjectiveFacts> = {}): ObjectiveFacts {
@@ -226,6 +226,15 @@ describe("buildPortfolioRows", () => {
     const old = project({ lastUpdatedAt: "2026-09-01T09:00:00.000Z" });
     expect(buildPortfolioRows(snapshot({ workItems: [old] }), TODAY, DEFAULT_SETTINGS).projects[0]?.isStale).toBe(true);
     expect(buildPortfolioRows(snapshot({ workItems: [old] }), TODAY, { ...DEFAULT_SETTINGS, staleAfterDays: 365 }).projects[0]?.isStale).toBe(false);
+  });
+
+  it("names an active owner, says when one has been archived, and says when there's none", () => {
+    const owner = (ownerId: string | null) =>
+      buildPortfolioRows(snapshot({ workItems: [project({ ownerId })], people: [{ id: "a", name: "Ann", role: "", capacityMfte: 1000 }], archivedPeopleNames: { b: "Bo" } }), TODAY, DEFAULT_SETTINGS).projects[0]?.ownerName;
+    expect(owner("a")).toBe("Ann");
+    expect(owner("b")).toBe("Bo (archived)");
+    expect(owner(null)).toBeNull();
+    expect(owner("unknown")).toBeNull();
   });
 
   it("copes with no owner, no signal and no dates", () => {

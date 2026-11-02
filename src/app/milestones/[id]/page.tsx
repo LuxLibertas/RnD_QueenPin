@@ -1,10 +1,136 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPageData } from "@/server/queries/page-data";
-import { DetailPending } from "@/ui/DetailPending";
+import { CommitPanel, CompleteMilestonePanel, EditMilestonePanel, MilestoneStatusPanel, MoveForecastPanel, RebaselinePanel } from "@/app/_panels/event-panels";
+import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
+import { archiveMilestoneAction, unarchiveMilestoneAction } from "@/app/milestones/actions";
+import { localCalendarDate } from "@/domain/calendar-date";
+import { daysLate, isOverdue, varianceDays } from "@/domain/milestone-status";
+import { getConnection } from "@/server/db/client";
+import { getMilestoneDetail, listPeopleOptions } from "@/server/queries/details";
+import { Badge } from "@/ui/Badge";
+import { ArchivedNotice, Card, ChangeHistory, DependenciesCard, DetailHeader, EvidenceCard, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
+import styles from "@/ui/detail/detail.module.css";
+import { ActionButton } from "@/ui/forms/ActionButton";
+import { formatDate, pluralise } from "@/ui/format";
+import { EventMark } from "@/ui/Marks";
+import { MilestoneStatusBadge } from "@/ui/progress-badges";
 
 export default async function MilestonePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const milestone = getPageData().snapshot.milestones.find((candidate) => candidate.id === id);
+  const { db } = getConnection();
+  const milestone = getMilestoneDetail(db, id);
   if (!milestone) notFound();
-  return <DetailPending title={milestone.name} kind="milestone" backHref="/milestones-gates" backLabel="milestones and gates" />;
+
+  const today = localCalendarDate(new Date());
+  const people = listPeopleOptions(db);
+  const isActive = !milestone.isArchived;
+  const overdue = isOverdue(milestone, today);
+  const late = daysLate(milestone, today);
+  const variance = varianceDays(milestone);
+  const isOpen = milestone.status !== "completed";
+
+  return (
+    <>
+      <DetailHeader
+        crumb={
+          milestone.parent ? (
+            <>
+              <Link href="/milestones-gates">Milestones &amp; Gates</Link> / <Link href={workItemHref(milestone.parent)}>{milestone.parent.name}</Link>
+            </>
+          ) : (
+            <Link href="/milestones-gates">Milestones &amp; Gates</Link>
+          )
+        }
+        title={milestone.name}
+        mark={<EventMark kind="milestone" />}
+        tags={
+          <>
+            <MilestoneStatusBadge status={milestone.status} />
+            {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            {!overdue && late > 0 ? <Badge tone="warn">{pluralise(late, "day")} late</Badge> : null}
+            {milestone.isCritical ? <Badge tone="warn">Critical</Badge> : null}
+          </>
+        }
+        actions={
+          isActive ? (
+            <>
+              {isOpen ? <MoveForecastPanel id={id} current={milestone.forecastDate} kind="milestone" /> : null}
+              {isOpen ? <CompleteMilestonePanel id={id} today={today} /> : null}
+              <MilestoneStatusPanel milestone={milestone} />
+              {milestone.baselineDate === null ? <CommitPanel id={id} kind="milestone" suggested={milestone.forecastDate} /> : <RebaselinePanel id={id} kind="milestone" />}
+              <EditMilestonePanel milestone={milestone} people={people} />
+              <ArchivePanel noun="milestone" id={id} action={archiveMilestoneAction} />
+            </>
+          ) : null
+        }
+      />
+      {milestone.archivedAt ? (
+        <ArchivedNotice archivedAt={milestone.archivedAt}>
+          <ActionButton label="Bring back" action={unarchiveMilestoneAction} values={{ id }} />
+        </ArchivedNotice>
+      ) : null}
+
+      <div className={styles.columns}>
+        <div className={styles.stack}>
+          <Card title="Dates">
+            <dl className={styles.facts}>
+              <div>
+                <dt>Baseline</dt>
+                <dd>{milestone.baselineDate ? formatDate(milestone.baselineDate) : "Not committed yet"}</dd>
+              </div>
+              <div>
+                <dt>Forecast</dt>
+                <dd>{formatDate(milestone.forecastDate)}</dd>
+              </div>
+              <div>
+                <dt>Actual</dt>
+                <dd>{milestone.actualDate ? formatDate(milestone.actualDate) : "Not yet"}</dd>
+              </div>
+              <div>
+                <dt>Variance against baseline</dt>
+                <dd>{variance === null ? "Not committed yet" : variance === 0 ? "None" : variance > 0 ? `${pluralise(variance, "day")} later` : `${pluralise(-variance, "day")} earlier`}</dd>
+              </div>
+            </dl>
+          </Card>
+          {milestone.description ? (
+            <Card title="Description">
+              <Prose label="" text={milestone.description} />
+            </Card>
+          ) : null}
+          <RebaselineCard rebaselines={milestone.rebaselines} />
+          <EvidenceCard evidence={milestone.evidence} actions={isActive ? <AddEvidencePanel targetKind="milestoneId" targetId={id} today={today} /> : null} />
+        </div>
+        <div className={styles.stack}>
+          <Card title="Ownership">
+            <dl className={styles.facts}>
+              <div>
+                <dt>Owner</dt>
+                <dd>{milestone.ownerId ? <Link href={`/people/${milestone.ownerId}`}>{milestone.ownerName}</Link> : "No owner"}</dd>
+              </div>
+              <div>
+                <dt>Belongs to</dt>
+                <dd>{milestone.parent ? <Link href={workItemHref(milestone.parent)}>{milestone.parent.name}</Link> : "Unknown"}</dd>
+              </div>
+            </dl>
+          </Card>
+          <Card title="Linked gates">
+            {milestone.gates.length === 0 ? (
+              <p className={styles.empty}>Not linked to a gate.</p>
+            ) : (
+              <ul className={styles.list}>
+                {milestone.gates.map((gate) => (
+                  <li key={gate.id} className={styles.badgeRow}>
+                    <EventMark kind="gate" />
+                    <Link href={`/gates/${gate.id}`}>{gate.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <DependenciesCard dependencies={milestone.dependencies} />
+          <ChangeHistory changes={milestone.changes} />
+        </div>
+      </div>
+    </>
+  );
 }

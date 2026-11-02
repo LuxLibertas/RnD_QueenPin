@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
 import type { GateOutcome } from "@/domain/vocabulary";
 import {
   gate,
@@ -10,6 +11,7 @@ import {
   rebaseline,
   workItem,
 } from "@/server/db/schema";
+import { OUTCOME_LABELS } from "@/ui/labels";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 import { currentObjectiveVersion } from "./work-items";
 
@@ -198,7 +200,7 @@ export function recordGateDecision(ctx: ServiceContext, input: RecordGateDecisio
       entityId: input.gateId,
       workItemId: row.workItemId,
       action: input.correction ? "decision_corrected" : "decision_recorded",
-      summary: `${input.outcome.toUpperCase().replace("_", " ")} at "${row.name}": ${input.rationale}`,
+      summary: `${OUTCOME_LABELS[input.outcome]} at "${row.name}": ${input.rationale}`,
     });
     return { id, conditionIds };
   });
@@ -295,7 +297,7 @@ export function moveGateForecast(ctx: ServiceContext, gateId: string, forecastDa
       entityId: gateId,
       workItemId: row.workItemId,
       action: "forecast_moved",
-      summary: `Decision date for "${row.name}" moved from ${row.forecastDate ?? "none"} to ${forecastDate}: ${why}`,
+      summary: `Decision date for "${row.name}" moved from ${row.forecastDate ? day(row.forecastDate) : "no date"} to ${day(forecastDate)}: ${why}`,
     });
   });
 }
@@ -309,7 +311,7 @@ export function commitGateBaseline(ctx: ServiceContext, gateId: string, baseline
       .set({ baselineDate, forecastDate: row.forecastDate ?? baselineDate })
       .where(eq(gate.id, gateId))
       .run();
-    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "committed", summary: `Committed "${row.name}" with a decision date of ${baselineDate}` });
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "committed", summary: `Committed "${row.name}" with a decision date of ${day(baselineDate)}` });
   });
 }
 
@@ -327,7 +329,7 @@ export function rebaselineGate(ctx: ServiceContext, gateId: string, newDate: str
       entityId: gateId,
       workItemId: row.workItemId,
       action: "rebaselined",
-      summary: `Re-baselined "${row.name}" from ${row.baselineDate} to ${newDate}: ${reason}`,
+      summary: `Re-baselined "${row.name}" from ${day(row.baselineDate)} to ${day(newDate)}: ${reason}`,
     });
   });
 }

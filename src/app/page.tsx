@@ -6,10 +6,10 @@ import { getPageData } from "@/server/queries/page-data";
 import { Badge } from "@/ui/Badge";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDate, formatPercent } from "@/ui/format";
+import { GettingStarted } from "@/ui/GettingStarted";
 import { EventMark, WorkTypeMark } from "@/ui/Marks";
 import { PageHeader } from "@/ui/PageHeader";
 import { PortfolioTable } from "@/ui/PortfolioTable";
-import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
 import styles from "./dashboard.module.css";
 
 type View = "combined" | "objectives" | "projects";
@@ -51,11 +51,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const view = parseView((await searchParams).view);
   const { snapshot, settings, today } = getPageData();
 
+  const guide =
+    snapshot.people.length === 0 || snapshot.workItems.length === 0 || snapshot.allocations.length === 0 ? (
+      <GettingStarted hasPerson={snapshot.people.length > 0} hasObjective={snapshot.workItems.some((item) => item.kind === "objective")} hasAllocation={snapshot.allocations.length > 0} />
+    ) : null;
+
   if (snapshot.workItems.length === 0 && snapshot.people.length === 0) {
     return (
       <>
         <PageHeader title="Executive Dashboard" intro="What we are working on, whether it is progressing, which decisions are approaching, and what needs your attention." />
-        <EmptyPortfolio />
+        {guide}
       </>
     );
   }
@@ -70,6 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Executive Dashboard" />
+      {guide}
 
       <section aria-label="Key figures" className={styles.kpis}>
         <KpiCard href="/objectives?filter=active" label="Active objectives" value={String(kpis.activeObjectives)} />

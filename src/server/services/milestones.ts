@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
+import { formatCalendarDate as day } from "@/domain/calendar-date";
 import type { MilestoneStatus } from "@/domain/vocabulary";
 import { milestone, rebaseline } from "@/server/db/schema";
+import { MILESTONE_STATUS_LABELS } from "@/ui/labels";
 import { DomainError, inTransaction, logChange, type ServiceContext } from "./context";
 
 export interface CreateMilestoneInput {
@@ -64,7 +66,7 @@ export function commitMilestoneBaseline(ctx: ServiceContext, id: string, baselin
       entityId: id,
       workItemId: row.workItemId,
       action: "committed",
-      summary: `Committed "${row.name}" with a baseline of ${baselineDate}`,
+      summary: `Committed "${row.name}" with a baseline of ${day(baselineDate)}`,
     });
   });
 }
@@ -94,7 +96,7 @@ export function rebaselineMilestone(ctx: ServiceContext, id: string, newDate: st
       entityId: id,
       workItemId: row.workItemId,
       action: "rebaselined",
-      summary: `Re-baselined "${row.name}" from ${row.baselineDate} to ${newDate}: ${reason}`,
+      summary: `Re-baselined "${row.name}" from ${day(row.baselineDate)} to ${day(newDate)}: ${reason}`,
     });
   });
 }
@@ -109,7 +111,7 @@ export function moveMilestoneForecast(ctx: ServiceContext, id: string, forecastD
       entityId: id,
       workItemId: row.workItemId,
       action: "forecast_moved",
-      summary: `Forecast for "${row.name}" moved from ${row.forecastDate ?? "none"} to ${forecastDate}: ${why}`,
+      summary: `Forecast for "${row.name}" moved from ${row.forecastDate ? day(row.forecastDate) : "no date"} to ${day(forecastDate)}: ${why}`,
     });
   });
 }
@@ -128,7 +130,7 @@ export function setMilestoneStatus(
       entityId: id,
       workItemId: row.workItemId,
       action: "status_changed",
-      summary: `"${row.name}" is now ${status}: ${why}`,
+      summary: `"${row.name}" is now ${MILESTONE_STATUS_LABELS[status].toLowerCase()}: ${why}`,
     });
   });
 }
@@ -142,7 +144,7 @@ export function completeMilestone(ctx: ServiceContext, id: string, actualDate: s
       entityId: id,
       workItemId: row.workItemId,
       action: "completed",
-      summary: `Completed "${row.name}" on ${actualDate}`,
+      summary: `Completed "${row.name}" on ${day(actualDate)}`,
     });
   });
 }

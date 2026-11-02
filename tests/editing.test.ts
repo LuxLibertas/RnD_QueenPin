@@ -206,7 +206,7 @@ describe("people", () => {
     updatePerson(ctx, id, { name: "A", role: "R", capacityMfte: 800, notes: "", skills: ["New", "New", "Other"] });
     expect(db.select().from(person).where(eq(person.id, id)).get()?.capacityMfte).toBe(800);
     expect(db.select().from(personSkill).where(eq(personSkill.personId, id)).all()).toHaveLength(2);
-    expect(eventsFor(id).at(-1)?.summary).toContain("capacity changed from 1000 to 800");
+    expect(eventsFor(id).at(-1)?.summary).toContain("capacity changed from 1 FTE to 0.8 FTE");
   });
 
   it("removes leave entered by mistake, and logs it", () => {

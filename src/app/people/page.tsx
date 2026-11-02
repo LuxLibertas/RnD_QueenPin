@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { NewPersonPanel } from "@/app/_panels/person-panels";
 import { personLoads } from "@/domain/portfolio";
 import { teamUtilisationPercent } from "@/domain/utilisation";
+import { getConnection } from "@/server/db/client";
+import { listArchivedPeople } from "@/server/queries/details";
 import { getPageData } from "@/server/queries/page-data";
 import { Badge } from "@/ui/Badge";
 import { formatCapacity, formatPercent } from "@/ui/format";
@@ -8,16 +11,27 @@ import { PageHeader } from "@/ui/PageHeader";
 import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
 import styles from "./people.module.css";
 
-export default function PeoplePage() {
+export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
   const { snapshot, settings, today } = getPageData();
   const loads = personLoads(snapshot, today, settings);
   const display = (mfte: number) => formatCapacity(mfte, settings.capacityDisplay, settings.standardHoursPerWeek);
   const limit = 100 + settings.overAllocationTolerancePercent;
   const team = teamUtilisationPercent([...loads.values()]);
+  const archived = listArchivedPeople(getConnection().db);
 
   return (
     <>
-      <PageHeader title="People & Resources" intro={`Averages over the next ${settings.utilisationWindowDays} days, weekdays only. Leave reduces the capacity available.`} />
+      <PageHeader
+        title="People & Resources"
+        intro={`Averages over the next ${settings.utilisationWindowDays} days, weekdays only. Leave reduces the capacity available.`}
+        actions={
+          <>
+            <Link href="/people/allocations">Edit allocations</Link>
+            <NewPersonPanel settings={settings} defaultOpen={params.new === "1"} />
+          </>
+        }
+      />
       {snapshot.people.length === 0 ? (
         <EmptyPortfolio />
       ) : (
@@ -68,6 +82,18 @@ export default function PeoplePage() {
           </table>
         </div>
       )}
+      {archived.length > 0 ? (
+        <details className={styles.archived}>
+          <summary>Archived people ({archived.length})</summary>
+          <ul>
+            {archived.map((person) => (
+              <li key={person.id}>
+                <Link href={`/people/${person.id}`}>{person.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </>
   );
 }

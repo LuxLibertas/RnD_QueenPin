@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatBytes, formatCapacityAgainst, formatDate, formatMeasure, formatPercent, pluralise } from "./format";
+import { formatAge, formatBytes, formatCapacityAgainst, formatDate, formatDateTime, formatMeasure, formatPercent, pluralise } from "./format";
 
 describe("formatDate", () => {
   it("reads the stored text without any timezone conversion", () => {
@@ -10,6 +10,12 @@ describe("formatDate", () => {
 
   it("says when there's no date", () => {
     expect(formatDate(null)).toBe("Not set");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("uses the same month names as formatDate", () => {
+    expect(formatDateTime(new Date(2026, 8, 23, 9, 5).toISOString())).toBe("23 Sep 2026, 09:05");
   });
 });
 

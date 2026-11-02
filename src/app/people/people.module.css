@@ -42,6 +42,10 @@
   font-weight: 500;
 }
 
+.archived {
+  margin-top: var(--space-4);
+}
+
 .utilisation {
   display: flex;
   flex-wrap: wrap;

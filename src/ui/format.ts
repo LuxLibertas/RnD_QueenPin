@@ -1,25 +1,14 @@
-import type { CalendarDate } from "@/domain/calendar-date";
+import { formatCalendarDate, localCalendarDate, type CalendarDate } from "@/domain/calendar-date";
 import { formatCapacity, mfteToFtePercent, mfteToHoursPerWeek, type CapacityDisplayUnit } from "@/domain/capacity";
 
-const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 export function formatDateTime(isoTimestamp: string): string {
-  return dateTimeFormat.format(new Date(isoTimestamp));
+  const instant = new Date(isoTimestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${formatCalendarDate(localCalendarDate(instant))}, ${pad(instant.getHours())}:${pad(instant.getMinutes())}`;
 }
 
-/** "14 Nov 2026", straight from the stored text, so no timezone can shift the day. */
 export function formatDate(date: CalendarDate | null): string {
-  if (date === null) return "Not set";
-  const [year, month, day] = date.split("-");
-  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+  return date === null ? "Not set" : formatCalendarDate(date);
 }
 
 export function formatBytes(bytes: number): string {

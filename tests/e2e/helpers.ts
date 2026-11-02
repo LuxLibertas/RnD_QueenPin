@@ -37,6 +37,14 @@ export async function accessibilityViolations(page: Page): Promise<string[]> {
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
 }
 
+/** Opens a side panel by its button, and returns the panel. */
+export async function openPanel(page: Page, buttonName: string | RegExp) {
+  await page.getByRole("button", { name: buttonName, exact: typeof buttonName === "string" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 export const SCREENS = [
   { path: "/", title: "Executive Dashboard" },
   { path: "/objectives", title: "Objectives" },

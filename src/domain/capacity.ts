@@ -24,6 +24,11 @@ export function hoursPerWeekToMfte(hours: number, standardHoursPerWeek: number):
   return Math.round((hours / standardHoursPerWeek) * MFTE_PER_FTE);
 }
 
+/** "0.8 FTE", for history entries. They're permanent, so they can't follow the display unit in Settings. */
+export function formatFte(mfte: number): string {
+  return `${Number((mfte / MFTE_PER_FTE).toFixed(3))} FTE`;
+}
+
 /**
  * Allocated mFTE as a percentage of capacity.
  * Returns null at zero capacity: "100% of nothing" has no meaningful value, and callers must not treat it as 0%.

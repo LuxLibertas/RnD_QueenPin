@@ -176,6 +176,14 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
     signals,
     criteria: loadCurrentCriteria(db),
     projectObjectiveLinks: db.select().from(projectObjective).all(),
+    archivedPeopleNames: Object.fromEntries(
+      db
+        .select({ id: person.id, name: person.name, archivedAt: person.archivedAt })
+        .from(person)
+        .all()
+        .filter((row) => row.archivedAt !== null)
+        .map((row) => [row.id, row.name]),
+    ),
     allocations: db
       .select()
       .from(allocation)
@@ -199,7 +207,7 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
 }
 
 /** The criteria in each objective's latest version, with their measurements and how their target has moved. */
-function loadCurrentCriteria(db: Db): Record<string, CriterionFacts[]> {
+export function loadCurrentCriteria(db: Db): Record<string, CriterionFacts[]> {
   const versions = db.select().from(objectiveVersion).orderBy(asc(objectiveVersion.versionNo)).all();
   const definitions = db.select().from(criterionVersion).all();
   const measurements = db.select().from(criterionMeasurement).all();

@@ -2,12 +2,35 @@
 import type { WorkItemFacts } from "@/domain/portfolio";
 import type {
   ConfidenceRating,
+  EvidenceKind,
   GateOutcome,
   HealthRating,
+  HypothesisStatus,
   MilestoneStatus,
   Priority,
   StrategicImportance,
+  UnavailabilityKind,
 } from "@/domain/vocabulary";
+
+export const HYPOTHESIS_LABELS: Readonly<Record<HypothesisStatus, string>> = {
+  open: "Open",
+  supported: "Supported",
+  refuted: "Refuted",
+  abandoned: "Abandoned",
+};
+
+export const EVIDENCE_LABELS: Readonly<Record<EvidenceKind, string>> = {
+  link: "Link",
+  file: "File reference",
+  summary: "Summary",
+};
+
+export const UNAVAILABILITY_LABELS: Readonly<Record<UnavailabilityKind, string>> = {
+  leave: "Leave",
+  conference: "Conference",
+  working_pattern: "Working pattern",
+  other: "Other",
+};
 
 export const STATUS_LABELS: Readonly<Record<WorkItemFacts["status"], string>> = {
   proposed: "Proposed",

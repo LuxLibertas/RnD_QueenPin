@@ -2,6 +2,14 @@
   margin-bottom: var(--space-3);
 }
 
+.archived {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .nothing {
   margin: 0;
   color: var(--ink-muted);

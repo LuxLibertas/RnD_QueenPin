@@ -83,10 +83,21 @@ export interface PortfolioSnapshot {
   /** Current-version criteria per objective. */
   criteria: Readonly<Record<string, readonly CriterionFacts[]>>;
   projectObjectiveLinks: readonly { projectId: string; objectiveId: string }[];
+  /** Archived people aren't on the team, but work can still name them as its owner. */
+  archivedPeopleNames: Readonly<Record<string, string>>;
   /** Real plan only: a what-if scenario isn't the plan. */
   allocations: readonly (MfteRange & { personId: string; workItemId: string })[];
   unavailability: readonly (UnavailabilityRange & { personId: string })[];
   requirements: readonly (RequirementRange & { workItemId: string })[];
+}
+
+/** A person's name for display. Null means nobody is set, not that they've left. */
+export function personNameOf(snapshot: Pick<PortfolioSnapshot, "people" | "archivedPeopleNames">, personId: string | null): string | null {
+  if (personId === null) return null;
+  const active = snapshot.people.find((person) => person.id === personId);
+  if (active) return active.name;
+  const archived = snapshot.archivedPeopleNames[personId];
+  return archived === undefined ? null : `${archived} (archived)`;
 }
 
 const FINISHED_STATUSES: ReadonlySet<string> = new Set<ObjectiveStatus | ProjectStatus>(["achieved", "abandoned", "completed", "cancelled"]);
@@ -177,7 +188,7 @@ export function portfolioRow(item: WorkItemFacts, snapshot: PortfolioSnapshot, t
     id: item.id,
     kind: item.kind,
     name: item.name,
-    ownerName: snapshot.people.find((person) => person.id === item.ownerId)?.name ?? null,
+    ownerName: personNameOf(snapshot, item.ownerId),
     status: item.status,
     priority: item.priority,
     strategicImportance: item.strategicImportance,

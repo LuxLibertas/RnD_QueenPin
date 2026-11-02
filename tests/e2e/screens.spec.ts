@@ -27,13 +27,37 @@ test.describe("an empty database", () => {
   }
 });
 
+test.describe("the allocation grid with an empty database", () => {
+  test.use({ baseURL: baseUrl("empty") });
+
+  test("says what it needs first, and has no serious accessibility problems", async ({ page }) => {
+    await page.goto("/people/allocations");
+    await expect(page.getByRole("link", { name: "Add your first person" })).toBeVisible();
+    expect(await accessibilityViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("records that don't exist", () => {
+  test.use({ baseURL: baseUrl("seeded") });
+
+  for (const path of ["/objectives/missing", "/projects/missing", "/milestones/missing", "/gates/missing", "/people/missing"]) {
+    test(`${path} says so`, async ({ page }) => {
+      page.on("console", () => {});
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+    });
+  }
+});
+
 test.describe("keyboard", () => {
   test.use({ baseURL: baseUrl("seeded") });
 
-  test("the first Tab reaches the skip link, then each section in order", async ({ page }) => {
+  test("the first Tab reaches the skip link, then search, then each section in order", async ({ page }) => {
     await page.goto("/");
     await page.keyboard.press("Tab");
     await expect(page.locator(":focus")).toHaveText("Skip to content");
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).toContainText("Search");
     for (const screen of SCREENS) {
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus")).toContainText(screen.title);

@@ -1,10 +1,169 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPageData } from "@/server/queries/page-data";
-import { DetailPending } from "@/ui/DetailPending";
+import { EditPersonPanel, UnavailabilityPanel } from "@/app/_panels/person-panels";
+import { ArchivePanel } from "@/app/_panels/shared-panels";
+import { archivePersonAction, removeUnavailabilityAction, unarchivePersonAction } from "@/app/people/actions";
+import { localCalendarDate } from "@/domain/calendar-date";
+import { nextDaysWindow, personLoad } from "@/domain/utilisation";
+import { getConnection } from "@/server/db/client";
+import { getPersonDetail } from "@/server/queries/details";
+import { getSettings } from "@/server/queries/settings";
+import { Badge } from "@/ui/Badge";
+import { ArchivedNotice, Card, ChangeHistory, DetailHeader, Prose, workItemHref } from "@/ui/detail/parts";
+import styles from "@/ui/detail/detail.module.css";
+import { ActionButton } from "@/ui/forms/ActionButton";
+import { formatCapacity, formatDate, formatPercent } from "@/ui/format";
+import { UNAVAILABILITY_LABELS } from "@/ui/labels";
+import { WorkTypeMark } from "@/ui/Marks";
+import { StatusBadge } from "@/ui/progress-badges";
+import type { UnavailabilityKind } from "@/domain/vocabulary";
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const person = getPageData().snapshot.people.find((candidate) => candidate.id === id);
+  const { db } = getConnection();
+  const person = getPersonDetail(db, id);
   if (!person) notFound();
-  return <DetailPending title={person.name} kind="person" backHref="/people" backLabel="people" />;
+
+  const settings = getSettings(db);
+  const today = localCalendarDate(new Date());
+  const display = (mfte: number) => formatCapacity(mfte, settings.capacityDisplay, settings.standardHoursPerWeek);
+  const isActive = person.archivedAt === null;
+
+  const load = personLoad(
+    person.capacityMfte,
+    person.allocations.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte })),
+    person.unavailability.map((row) => ({ start: row.startDate, end: row.endDate, capacityLostPermille: row.capacityLostPermille })),
+    nextDaysWindow(today, settings.utilisationWindowDays),
+  );
+  const isOver = load.utilisationPercent !== null && load.utilisationPercent > 100 + settings.overAllocationTolerancePercent;
+  const current = person.allocations.filter((row) => row.startDate <= today && (row.endDate === null || row.endDate >= today));
+  const past = person.allocations.filter((row) => !current.includes(row)).sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+  return (
+    <>
+      <DetailHeader
+        crumb={<Link href="/people">People &amp; Resources</Link>}
+        title={person.name}
+        tags={
+          <>
+            <span className={styles.muted}>{person.role}</span>
+            {isOver ? <Badge tone="warn">Over capacity</Badge> : null}
+          </>
+        }
+        actions={
+          isActive ? (
+            <>
+              <UnavailabilityPanel personId={id} today={today} />
+              <EditPersonPanel person={person} settings={settings} />
+              <ArchivePanel noun="person" id={id} action={archivePersonAction} />
+            </>
+          ) : null
+        }
+      />
+      {person.archivedAt ? (
+        <ArchivedNotice archivedAt={person.archivedAt}>
+          <ActionButton label="Bring back" action={unarchivePersonAction} values={{ id }} />
+        </ArchivedNotice>
+      ) : null}
+
+      <div className={styles.columns}>
+        <div className={styles.stack}>
+          <Card title={`Load, next ${settings.utilisationWindowDays} days`}>
+            <dl className={styles.facts}>
+              <div>
+                <dt>Capacity</dt>
+                <dd>{display(load.capacityMfte)}</dd>
+              </div>
+              <div>
+                <dt>Available, after unavailability</dt>
+                <dd>{display(load.effectiveCapacityMfte)}</dd>
+              </div>
+              <div>
+                <dt>Allocated</dt>
+                <dd>{display(load.allocatedMfte)}</dd>
+              </div>
+              <div>
+                <dt>Utilisation</dt>
+                <dd>{formatPercent(load.utilisationPercent)}</dd>
+              </div>
+            </dl>
+          </Card>
+
+          <Card title="Working on" actions={<Link href="/people/allocations">Edit allocations</Link>}>
+            {current.length === 0 ? (
+              <p className={styles.empty}>Not allocated to anything today.</p>
+            ) : (
+              <ul className={styles.list}>
+                {current.map((row) => (
+                  <li key={row.id} className={styles.badgeRow}>
+                    <WorkTypeMark kind={row.workItemKind} />
+                    <Link href={workItemHref({ id: row.workItemId, kind: row.workItemKind })}>{row.workItemName}</Link>
+                    <span className={styles.muted}>{display(row.mfte)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {past.length > 0 ? (
+              <details className={styles.small}>
+                <summary>Earlier and later allocations ({past.length})</summary>
+                <ul className={styles.list}>
+                  {past.map((row) => (
+                    <li key={row.id}>
+                      {row.workItemName}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </Card>
+
+          <Card title="Owns">
+            {person.owned.length === 0 ? (
+              <p className={styles.empty}>Doesn&apos;t own any objectives or projects.</p>
+            ) : (
+              <ul className={styles.list}>
+                {person.owned.map((item) => (
+                  <li key={item.id} className={styles.badgeRow}>
+                    <WorkTypeMark kind={item.kind} />
+                    <Link href={workItemHref(item)}>{item.name}</Link>
+                    <StatusBadge status={item.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <div className={styles.stack}>
+          <Card title="Skills">{person.skills.length === 0 ? <p className={styles.empty}>None recorded.</p> : <p className={styles.prose}>{person.skills.join(", ")}</p>}</Card>
+          <Card title="Unavailability">
+            {person.unavailability.length === 0 ? (
+              <p className={styles.empty}>None recorded.</p>
+            ) : (
+              <ul className={styles.list}>
+                {person.unavailability.map((row) => (
+                  <li key={row.id}>
+                    <div className={styles.badgeRow}>
+                      {UNAVAILABILITY_LABELS[row.kind as UnavailabilityKind]}: {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
+                      {isActive ? <ActionButton label="Remove" variant="quiet" action={removeUnavailabilityAction} values={{ unavailabilityId: row.id }} /> : null}
+                    </div>
+                    <div className={`${styles.muted} ${styles.small}`}>
+                      {row.capacityLostPermille < 1000 ? `${row.capacityLostPermille / 10}% of capacity. ` : ""}
+                      {row.note}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          {person.notes ? (
+            <Card title="Notes">
+              <Prose label="" text={person.notes} />
+            </Card>
+          ) : null}
+          <ChangeHistory changes={person.changes} />
+        </div>
+      </div>
+    </>
+  );
 }

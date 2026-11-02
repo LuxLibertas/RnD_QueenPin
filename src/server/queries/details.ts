@@ -1,6 +1,7 @@
 // Read models for the detail pages. Unlike the portfolio snapshot these include archived records,
 // because archived work and its history must stay reachable.
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import type { SearchEntry } from "@/domain/search";
 import type { ConditionStatus, DecisionCategory, EvidenceKind, GateOutcome, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import {
@@ -767,13 +768,6 @@ export function getPersonDetail(db: Db, id: string): PersonDetail | null {
     owned: db.select().from(workItem).where(and(eq(workItem.ownerId, id), isNull(workItem.archivedAt))).orderBy(asc(workItem.name)).all().map(toRef),
     changes: db.select().from(changeEvent).where(and(eq(changeEvent.entityType, "person"), eq(changeEvent.entityId, id))).orderBy(desc(changeEvent.occurredAt)).all().map(toChange),
   };
-}
-
-export interface SearchEntry {
-  type: "Objective" | "Project" | "Milestone" | "Gate" | "Person";
-  name: string;
-  href: string;
-  isArchived: boolean;
 }
 
 /** Everything the command palette can jump to, archived records included, because history must stay reachable. */
