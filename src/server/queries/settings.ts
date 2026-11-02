@@ -1,0 +1,26 @@
+import { DEFAULT_SETTINGS, type AppSettings } from "@/domain/settings";
+import type { CapacityDisplayUnit } from "@/domain/capacity";
+import type { Db } from "@/server/db/client";
+import { settings } from "@/server/db/schema";
+import { defaultBackupDir } from "@/server/paths";
+
+/** Saved settings, or the defaults until something has been saved. */
+export function getSettings(db: Db): AppSettings {
+  const row = db.select().from(settings).get();
+  if (!row) return DEFAULT_SETTINGS;
+  return {
+    capacityDisplay: row.capacityDisplay as CapacityDisplayUnit,
+    standardHoursPerWeek: row.standardHoursPerWeek,
+    milestoneLookaheadDays: row.milestoneLookaheadDays,
+    gateLookaheadDays: row.gateLookaheadDays,
+    staleAfterDays: row.staleAfterDays,
+    maxSimultaneousPriorities: row.maxSimultaneousPriorities,
+    overAllocationTolerancePercent: row.overAllocationTolerancePercent,
+    criticalRiskScore: row.criticalRiskScore,
+    backupDir: row.backupDir,
+  };
+}
+
+export function resolveBackupDir(db: Db): string {
+  return getSettings(db).backupDir ?? defaultBackupDir();
+}

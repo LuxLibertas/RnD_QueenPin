@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node scripts/run-next.mjs dev -H 127.0.0.1",
+    "dev": "tsx scripts/migrate.ts && node scripts/run-next.mjs dev -H 127.0.0.1",
     "build": "node scripts/run-next.mjs build",
     "start": "tsx scripts/migrate.ts && node scripts/run-next.mjs start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
