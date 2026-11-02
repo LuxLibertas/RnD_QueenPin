@@ -76,13 +76,61 @@ decisions. Single user, localhost, no cloud, no AI features.
 - `CLAUDE.md` Architecture/Commands updated if anything changed.
 
 ## Architecture
-_To be filled in after the Phase 0 plan is approved: stack, database, ORM, key
-module boundaries, where derived logic lives, how parent "project or objective"
-relationships are modelled._
+Decisions and their reasoning are in `docs/decisions/`.
+
+- **Stack:** Next.js 16 (App Router), TypeScript 6 (strict), SQLite via better-sqlite3,
+  Drizzle ORM, zod, CSS Modules with tokens in `src/app/globals.css`, custom SVG for
+  charts, Vitest. Fonts are self-hosted from `src/fonts/`.
+- **Data flow:** Server Components read, Server Actions write. Route handlers only serve
+  downloads. No client cache or state library.
+- **Parent modelling:** a `work_item` supertype for objectives and projects. Children have
+  one `work_item_id`. Mixed-type links (`dependency`, `evidence_link`, `rebaseline`) use
+  exclusive-arc columns with a CHECK.
+- **Capacity:** absolute integer mFTE (1000 = 1.0 FTE). Convert only for display.
+- **Scenarios:** overlays on the real plan. A scenario row wins, and 0 mFTE means removed.
+- **History:** triggers enforce append-only tables, no-delete tables, the baseline guard
+  and the post-hoc guard, even against direct SQL. Correct a record by adding a row with
+  `supersedes_id`. Milestone "Delayed" is derived, never stored.
+
+| Path | Responsibility |
+|---|---|
+| `src/domain/` | Pure functions and vocabularies. No database, React or Node (ESLint enforces this). Takes `today` and thresholds as arguments. |
+| `src/server/db/` | Connection, schema, migration runner, `invariants.ts` |
+| `src/server/services/` | Writes: transaction, then `change_event` in the same transaction |
+| `src/server/queries/` | Read models for screens |
+| `src/server/data-transfer/` | Export, import, backup, restore |
+| `src/server/seed/` | Demo portfolio, built through the real services |
+| `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. |
+| `migrations/` | drizzle-kit output plus custom trigger SQL |
+| `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
+| `data/` | Real database and backups (gitignored) |
+
+**When changing the schema:**
+- Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.
+- A drizzle-kit table rebuild drops that table's triggers, so recreate them in a custom
+  migration (`npx drizzle-kit generate --custom --name=...`). The invariant test fails if
+  any is missing.
+- Add a new rule's trigger to `invariants.ts`, and give it a negative test using direct SQL.
+- Export and import find tables from the database, so new tables need no code there.
+  Extend the seed so the round-trip test covers them.
 
 ## Commands
-_To be filled in: install, dev server, migrate, seed, reset, test, lint, typecheck,
-backup, export, import._
+| Command | What it does |
+|---|---|
+| `npm install` | Install dependencies |
+| `npm run build`, then `npm start` | Normal use, at http://127.0.0.1:3000. `start` applies pending migrations first. |
+| `npm run dev` | Development only: `next dev` contacts the npm registry |
+| `npm run typecheck`, `npm run lint`, `npm test` | Checks |
+| `npm run db:generate` | Generate a migration from `schema.ts` |
+| `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
+| `npm run seed` | Load demo data into an empty database (`-- --force` to replace, `-- --anchor YYYY-MM-DD` to fix dates) |
+| `npm run db:reset -- --yes` | Replace the database with an empty one, with a backup first |
+| `npm run backup` | Back up to `data/backups/` or the Settings location |
+| `npm run restore -- <file>` | Restore a backup. Stop the app first. |
+| `npm run export -- <file>` | Write a full JSON export |
+| `npm run import -- <file>` | Import an export into an empty database. Stop the app first. |
+
+Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 
 ## Don't
 - Don't build features from the "parking lot" in `instructions.md` unless asked.

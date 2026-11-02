@@ -24,3 +24,6 @@ A single user runs this on their own machine. The brief requires Next.js, localh
 - Prisma was rejected for its engine binary and weak support for CHECKs and triggers.
 - drizzle-kit rebuilds a SQLite table when altering it, which silently drops that table's triggers. An invariant test fails if any expected trigger or index is missing after migrations (`src/server/db/invariants.ts`).
 - Next.js collects telemetry by default, so all Next commands go through `scripts/run-next.mjs`.
+- `next dev` fetches `registry.npmjs.org` to check for a newer Next version, and no setting turns this off. Normal use is therefore the production build (`npm start`), which makes no such call. `npm run dev` is for development only.
+- Binding to 127.0.0.1 doesn't stop DNS rebinding, so `src/proxy.ts` rejects any non-local Host header.
+- Uploads go through Server Actions, which carry Next's origin check, rather than route handlers, which don't.
