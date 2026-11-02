@@ -1,0 +1,26 @@
+import type { CapacityDisplayUnit } from "./capacity";
+
+/** Thresholds and display preferences. Components read these; they never hard-code a threshold. */
+export interface AppSettings {
+  capacityDisplay: CapacityDisplayUnit;
+  standardHoursPerWeek: number;
+  milestoneLookaheadDays: number;
+  gateLookaheadDays: number;
+  staleAfterDays: number;
+  maxSimultaneousPriorities: number;
+  overAllocationTolerancePercent: number;
+  criticalRiskScore: number;
+  backupDir: string | null;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  capacityDisplay: "fte_percent",
+  standardHoursPerWeek: 40,
+  milestoneLookaheadDays: 30,
+  gateLookaheadDays: 30,
+  staleAfterDays: 30,
+  maxSimultaneousPriorities: 3,
+  overAllocationTolerancePercent: 0,
+  criticalRiskScore: 15,
+  backupDir: null,
+};

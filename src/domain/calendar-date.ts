@@ -1,0 +1,78 @@
+// Calendar dates are plain "YYYY-MM-DD" strings, stored and compared as text.
+// JS Dates appear only inside these functions and always in UTC, so no timezone can shift a day.
+
+export type CalendarDate = string;
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MS_PER_DAY = 86_400_000;
+
+function toUtcMs(date: CalendarDate): number {
+  const match = DATE_PATTERN.exec(date);
+  if (!match) throw new Error(`Invalid calendar date: "${date}"`);
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const ms = Date.UTC(year, month - 1, day);
+  const check = new Date(ms);
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    throw new Error(`Invalid calendar date: "${date}"`);
+  }
+  return ms;
+}
+
+function fromUtcMs(ms: number): CalendarDate {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export function isCalendarDate(value: string): boolean {
+  try {
+    toUtcMs(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  return fromUtcMs(toUtcMs(date) + days * MS_PER_DAY);
+}
+
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return Math.round((toUtcMs(to) - toUtcMs(from)) / MS_PER_DAY);
+}
+
+export function isWeekday(date: CalendarDate): boolean {
+  const day = new Date(toUtcMs(date)).getUTCDay();
+  return day !== 0 && day !== 6;
+}
+
+/** Local calendar date of an instant, so "today" matches the user's wall clock. */
+export function localCalendarDate(instant: Date): CalendarDate {
+  const year = String(instant.getFullYear()).padStart(4, "0");
+  const month = String(instant.getMonth() + 1).padStart(2, "0");
+  const day = String(instant.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** A date range; a null end means open-ended. Both ends are inclusive. */
+export interface DateRange {
+  start: CalendarDate;
+  end: CalendarDate | null;
+}
+
+export function rangesOverlap(a: DateRange, b: DateRange): boolean {
+  const aStartsAfterB = b.end !== null && a.start > b.end;
+  const bStartsAfterA = a.end !== null && b.start > a.end;
+  return !aStartsAfterB && !bStartsAfterA;
+}
+
+/** Weekdays in the overlap of two ranges. `window` must be closed so the count is finite. */
+export function weekdaysInOverlap(range: DateRange, window: { start: CalendarDate; end: CalendarDate }): number {
+  const start = range.start > window.start ? range.start : window.start;
+  const end = range.end !== null && range.end < window.end ? range.end : window.end;
+  if (start > end) return 0;
+  let count = 0;
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    if (isWeekday(day)) count += 1;
+  }
+  return count;
+}
