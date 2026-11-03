@@ -1,10 +1,10 @@
 // The two resource views. Both read the same allocation records and averages as the rest of the app, so they can't disagree.
 import type { CalendarDate } from "./calendar-date";
-import { isCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import { allocationsOnCurrentWork, isCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 import type { WorkItemResources } from "./resource-summary";
 import type { AppSettings } from "./settings";
 import { findSinglePointsOfFailure, type SolePerson } from "./single-point-of-failure";
-import { averageMfte, nextDaysWindow, type PersonLoad } from "./utilisation";
+import { averageMfte, isOverCapacity, nextDaysWindow, type PersonLoad } from "./utilisation";
 
 export interface BarSegment {
   workItemId: string;
@@ -32,17 +32,16 @@ function byUtilisation(a: PersonResourceRow, b: PersonResourceRow): number {
 export function personResourceRows(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): PersonResourceRow[] {
   const window = nextDaysWindow(today, settings.utilisationWindowDays);
   const loads = personLoads(snapshot, today, settings);
-  const limit = 100 + settings.overAllocationTolerancePercent;
+  const counted = allocationsOnCurrentWork(snapshot);
   return snapshot.people
     .map((person): PersonResourceRow => {
-      const own = snapshot.allocations.filter((allocation) => allocation.personId === person.id);
+      const own = counted.filter((allocation) => allocation.personId === person.id);
       const segments = snapshot.workItems
         .map((item) => ({ workItemId: item.id, name: item.name, kind: item.kind, mfte: averageMfte(own.filter((allocation) => allocation.workItemId === item.id), window) }))
         .filter((segment) => segment.mfte > 0)
         .sort((a, b) => b.mfte - a.mfte || a.name.localeCompare(b.name));
       const load = loads.get(person.id) as PersonLoad;
-      const isOverCapacity = load.utilisationPercent === null ? load.allocatedMfte > 0 : load.utilisationPercent > limit;
-      return { id: person.id, name: person.name, role: person.role, load, segments, isOverCapacity };
+      return { id: person.id, name: person.name, role: person.role, load, segments, isOverCapacity: isOverCapacity(load, settings.overAllocationTolerancePercent) };
     })
     .sort(byUtilisation);
 }

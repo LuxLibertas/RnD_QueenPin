@@ -5,12 +5,12 @@ import { formatCapacity } from "./capacity";
 import { analyseDependencies, knockOnFor, type DependencyEnd, type KnockOn, type StoppedBlocker } from "./dependencies";
 import { ageInDays, isStale } from "./freshness";
 import { isOverdue } from "./milestone-status";
-import { isCurrentWork, isOnCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import { allocationsOnCurrentWork, isCurrentWork, isOnCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 import { simultaneousWorkItems } from "./priorities";
 import { isCriticalRisk, isPastReview, riskScore } from "./risks";
 import type { AppSettings } from "./settings";
 import { findSinglePointsOfFailure, type SkillGap, type SolePerson } from "./single-point-of-failure";
-import { nextDaysWindow } from "./utilisation";
+import { isOverCapacity, nextDaysWindow } from "./utilisation";
 
 export type AttentionGroup = "schedule" | "resources" | "risks" | "freshness";
 export type AttentionSeverity = "act" | "watch";
@@ -151,10 +151,11 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
 
   const loads = personLoads(snapshot, today, settings);
   const limit = 100 + settings.overAllocationTolerancePercent;
+  const counted = allocationsOnCurrentWork(snapshot);
   for (const person of snapshot.people) {
     const load = loads.get(person.id);
-    const utilisation = load?.utilisationPercent ?? null;
-    if (load && utilisation !== null && utilisation > limit) {
+    if (load && isOverCapacity(load, settings.overAllocationTolerancePercent)) {
+      const utilisation = load.utilisationPercent;
       const isReducedByLeave = load.effectiveCapacityMfte < load.capacityMfte;
       add({
         key: `person:${person.id}`,
@@ -163,12 +164,15 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
         context: null,
         subject: { type: "person", id: person.id },
         reasons: [
-          `Over capacity at ${Math.round(utilisation)}% over the next ${settings.utilisationWindowDays} days: ${display(load.allocatedMfte)} allocated of ${display(load.effectiveCapacityMfte)} available${isReducedByLeave ? ", which leave or other unavailability reduces" : ""}`,
+          utilisation === null
+            ? `Over capacity, with ${display(load.allocatedMfte)} allocated and no capacity available over the next ${settings.utilisationWindowDays} days${isReducedByLeave ? ", because of leave or other unavailability" : ""}`
+            : `Over capacity at ${Math.round(utilisation)}% over the next ${settings.utilisationWindowDays} days: ${display(load.allocatedMfte)} allocated of ${display(load.effectiveCapacityMfte)} available${isReducedByLeave ? ", which leave or other unavailability reduces" : ""}`,
         ],
-        weight: utilisation - limit,
+        // Nothing can be done with no capacity at all, so it outranks any percentage.
+        weight: utilisation === null ? Number.MAX_SAFE_INTEGER : utilisation - limit,
       });
     }
-    const simultaneous = simultaneousWorkItems(snapshot.allocations, person.id, window);
+    const simultaneous = simultaneousWorkItems(counted, person.id, window);
     if (simultaneous.length > settings.maxSimultaneousPriorities) {
       add({
         key: `person:${person.id}`,
@@ -214,6 +218,7 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
 
 function riskItems(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): AttentionItem[] {
   return snapshot.risks.flatMap((risk): AttentionItem[] => {
+    if (!isOnCurrentWork(snapshot, risk)) return [];
     const isCritical = isCriticalRisk(risk, settings.criticalRiskScore);
     const isLate = isPastReview(risk, today);
     if (!isCritical && !isLate) return [];

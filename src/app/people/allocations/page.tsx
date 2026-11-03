@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { capacityUnitLabel, mfteInDisplayUnit } from "@/app/_panels/person-panels";
 import type { CalendarDate } from "@/domain/calendar-date";
-import { effectiveCapacityOnDay } from "@/domain/utilisation";
-import { isCurrentWork } from "@/domain/portfolio";
+import { effectiveCapacityOnDay, isOverCapacity } from "@/domain/utilisation";
+import { allocationsOnCurrentWork, isCurrentWork } from "@/domain/portfolio";
 import { utilisationPercent } from "@/domain/capacity";
 import { getPageData } from "@/server/queries/page-data";
 import { PageHeader } from "@/ui/PageHeader";
@@ -14,7 +14,6 @@ function covers(range: { start: CalendarDate; end: CalendarDate | null }, day: C
 
 export default function AllocationsPage() {
   const { snapshot, settings, today } = getPageData();
-  const limit = 100 + settings.overAllocationTolerancePercent;
   const inUnit = (mfte: number) => mfteInDisplayUnit(mfte, settings);
 
   const items = snapshot.workItems.filter(isCurrentWork).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
@@ -24,8 +23,9 @@ export default function AllocationsPage() {
     return { id: item.id, name: item.name, kind: item.kind, total: inUnit(allocated), required: required > 0 ? inUnit(required) : null };
   });
 
+  const counted = allocationsOnCurrentWork(snapshot);
   const rows: GridRow[] = snapshot.people.map((person) => {
-    const own = snapshot.allocations.filter((row) => row.personId === person.id && covers(row, today));
+    const own = counted.filter((row) => row.personId === person.id && covers(row, today));
     const allocated = own.reduce((total, row) => total + row.mfte, 0);
     const effective = effectiveCapacityOnDay(
       person.capacityMfte,
@@ -37,7 +37,7 @@ export default function AllocationsPage() {
       id: person.id,
       name: person.name,
       utilisation,
-      isOver: utilisation !== null && utilisation > limit,
+      isOver: isOverCapacity({ allocatedMfte: allocated, utilisationPercent: utilisation }, settings.overAllocationTolerancePercent),
       cells: Object.fromEntries(items.map((item) => [item.id, inUnit(own.filter((row) => row.workItemId === item.id).reduce((total, row) => total + row.mfte, 0))])),
     };
   });

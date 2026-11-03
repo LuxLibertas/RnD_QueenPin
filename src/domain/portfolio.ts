@@ -130,6 +130,11 @@ export function isOnCurrentWork(snapshot: Pick<PortfolioSnapshot, "workItems">, 
   return parent === undefined || isCurrentWork(parent);
 }
 
+/** What counts towards a person's load. Time still booked on work that has finished or stopped isn't being spent. */
+export function allocationsOnCurrentWork(snapshot: Pick<PortfolioSnapshot, "allocations" | "workItems">): PortfolioSnapshot["allocations"] {
+  return snapshot.allocations.filter((allocation) => isOnCurrentWork(snapshot, allocation));
+}
+
 export function latestSignal(signals: readonly SignalFacts[], workItemId: string): SignalFacts | null {
   return signals
     .filter((signal) => signal.workItemId === workItemId)
@@ -248,12 +253,13 @@ export function buildPortfolioRows(
 
 export function personLoads(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): Map<string, PersonLoad> {
   const window = nextDaysWindow(today, settings.utilisationWindowDays);
+  const counted = allocationsOnCurrentWork(snapshot);
   return new Map(
     snapshot.people.map((person) => [
       person.id,
       personLoad(
         person.capacityMfte,
-        snapshot.allocations.filter((allocation) => allocation.personId === person.id),
+        counted.filter((allocation) => allocation.personId === person.id),
         snapshot.unavailability.filter((range) => range.personId === person.id),
         window,
       ),

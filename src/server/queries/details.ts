@@ -1,6 +1,7 @@
 // Read models for the detail pages. Unlike the portfolio snapshot these include archived records,
 // because archived work and its history must stay reachable.
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { isCurrentWork, type WorkItemFacts } from "@/domain/portfolio";
 import type { SearchEntry } from "@/domain/search";
 import type { ConditionStatus, DecisionCategory, EvidenceKind, GateOutcome, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
@@ -366,6 +367,8 @@ export interface AllocationRow {
   workItemId: string;
   workItemName: string;
   workItemKind: WorkItemRef["kind"];
+  /** False once the work has finished, stopped or been archived, when the time no longer counts towards load. */
+  isOnCurrentWork: boolean;
   startDate: string;
   endDate: string | null;
   mfte: number;
@@ -373,20 +376,21 @@ export interface AllocationRow {
 
 function loadAllocations(db: Db, where: ReturnType<typeof eq>): AllocationRow[] {
   return db
-    .select({ row: allocation, personName: person.name, workItemName: workItem.name, workItemKind: workItem.kind })
+    .select({ row: allocation, personName: person.name, workItemName: workItem.name, workItemKind: workItem.kind, workItemStatus: workItem.status, workItemArchivedAt: workItem.archivedAt })
     .from(allocation)
     .innerJoin(person, eq(person.id, allocation.personId))
     .innerJoin(workItem, eq(workItem.id, allocation.workItemId))
     .where(and(where, isNull(allocation.scenarioId)))
     .orderBy(asc(allocation.startDate))
     .all()
-    .map(({ row, personName: name, workItemName, workItemKind }) => ({
+    .map(({ row, personName: name, workItemName, workItemKind, workItemStatus, workItemArchivedAt }) => ({
       id: row.id,
       personId: row.personId,
       personName: name,
       workItemId: row.workItemId,
       workItemName,
       workItemKind: workItemKind as WorkItemRef["kind"],
+      isOnCurrentWork: workItemArchivedAt === null && isCurrentWork({ status: workItemStatus as WorkItemFacts["status"] }),
       startDate: row.startDate,
       endDate: row.endDate,
       mfte: row.mfte,

@@ -78,6 +78,11 @@ export function personLoad(
   };
 }
 
+/** Work with no capacity at all to do it in counts as over, however much work it is. */
+export function isOverCapacity(load: Pick<PersonLoad, "allocatedMfte" | "utilisationPercent">, tolerancePercent: number): boolean {
+  return load.utilisationPercent === null ? load.allocatedMfte > 0 : load.utilisationPercent > 100 + tolerancePercent;
+}
+
 export function teamUtilisationPercent(loads: readonly PersonLoad[]): number | null {
   const allocated = loads.reduce((total, load) => total + load.allocatedMfte, 0);
   const effective = loads.reduce((total, load) => total + load.effectiveCapacityMfte, 0);

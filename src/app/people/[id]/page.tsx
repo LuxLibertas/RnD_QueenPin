@@ -4,7 +4,7 @@ import { EditPersonPanel, UnavailabilityPanel } from "@/app/_panels/person-panel
 import { ArchivePanel } from "@/app/_panels/shared-panels";
 import { archivePersonAction, removeUnavailabilityAction, unarchivePersonAction } from "@/app/people/actions";
 import { localCalendarDate } from "@/domain/calendar-date";
-import { nextDaysWindow, personLoad } from "@/domain/utilisation";
+import { isOverCapacity, nextDaysWindow, personLoad } from "@/domain/utilisation";
 import { getConnection } from "@/server/db/client";
 import { getPersonDetail } from "@/server/queries/details";
 import { getSettings } from "@/server/queries/settings";
@@ -29,15 +29,17 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const display = (mfte: number) => formatCapacity(mfte, settings.capacityDisplay, settings.standardHoursPerWeek);
   const isActive = person.archivedAt === null;
 
+  const counted = person.allocations.filter((row) => row.isOnCurrentWork);
+  const stopped = person.allocations.filter((row) => !row.isOnCurrentWork);
   const load = personLoad(
     person.capacityMfte,
-    person.allocations.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte })),
+    counted.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte })),
     person.unavailability.map((row) => ({ start: row.startDate, end: row.endDate, capacityLostPermille: row.capacityLostPermille })),
     nextDaysWindow(today, settings.utilisationWindowDays),
   );
-  const isOver = load.utilisationPercent !== null && load.utilisationPercent > 100 + settings.overAllocationTolerancePercent;
-  const current = person.allocations.filter((row) => row.startDate <= today && (row.endDate === null || row.endDate >= today));
-  const past = person.allocations.filter((row) => !current.includes(row)).sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const isOver = isOverCapacity(load, settings.overAllocationTolerancePercent);
+  const current = counted.filter((row) => row.startDate <= today && (row.endDate === null || row.endDate >= today));
+  const past = counted.filter((row) => !current.includes(row)).sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   return (
     <>
@@ -108,6 +110,18 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <summary>Earlier and later allocations ({past.length})</summary>
                 <ul className={styles.list}>
                   {past.map((row) => (
+                    <li key={row.id}>
+                      {row.workItemName}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {stopped.length > 0 ? (
+              <details className={styles.small}>
+                <summary>On finished, stopped or archived work, not counted in load ({stopped.length})</summary>
+                <ul className={styles.list}>
+                  {stopped.map((row) => (
                     <li key={row.id}>
                       {row.workItemName}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
                     </li>
