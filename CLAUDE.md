@@ -89,12 +89,12 @@ Decisions and their reasoning are in `docs/decisions/`.
 - **Capacity:** absolute integer mFTE (1000 = 1.0 FTE). Convert only for display.
 - **Scenarios:** overlays on the real plan. A scenario row wins, and 0 mFTE means removed.
 - **History:** triggers enforce append-only tables, no-delete tables, the baseline guard
-  and the post-hoc guard, even against direct SQL. Correct a record by adding a row with
+  and the post-hoc guard, even against direct SQL, including `OR REPLACE`. Correct a record by adding a row with
   `supersedes_id`. Milestone "Delayed" is derived, never stored.
 - **Flags and dates:** the app warns about knock-ons and never moves a date itself. A drag
   saves at once, with Undo, and `refusalFor` in `src/domain/timeline.ts` is the one rule for
-  what can move, checked by the server too. Stopped work raises no flags or KPIs and holds
-  nothing up, but warns whatever still waits on it.
+  what can move, checked by the server too. Stopped work raises no flags or KPIs, holds nothing up and leaves all load figures
+  (`allocationsOnCurrentWork`), but warns whatever still waits on it unless it had already done its part.
 
 | Path | Responsibility |
 |---|---|
@@ -109,7 +109,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
 | `data/` | Real database and backups (gitignored) |
 
-**When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
+**When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
 
 **When changing the schema:**
 - Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.
@@ -117,6 +117,7 @@ Decisions and their reasoning are in `docs/decisions/`.
   migration (`npx drizzle-kit generate --custom --name=...`). The invariant test fails if
   any is missing.
 - Add a new rule's trigger to `invariants.ts`, and give it a negative test using direct SQL.
+- A new append-only or no-delete table also needs its keys in `REPLACE_GUARDED_KEYS`, and `_no_replace` guards in its migration.
 - Export and import find tables from the database, so new tables need no code there.
   Extend the seed so the round-trip test covers them.
 

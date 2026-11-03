@@ -11,6 +11,7 @@ Triggers enforce these rules, so they hold even against direct SQL:
 - **No delete, archive instead:** `work_item`, `objective`, `project`, `milestone`, `gate`, `person`, `hypothesis`, `risk`, `evidence`.
 - **Baseline guard:** once set, a baseline can change only if the newest `rebaseline` row for that subject and field records exactly that old and new date.
 - **Post-hoc guard:** a gate criterion created after the lock must have `is_post_hoc = 1`. The check compares timestamps, so re-importing history in any order still passes.
+- **Replace guards** (added in migration 0003): `INSERT OR REPLACE` and `UPDATE OR REPLACE` remove a row without firing delete triggers unless `recursive_triggers` is on, and that setting only covers connections that turn it on. So each protected table refuses an insert whose key already exists, and the key of a no-delete table can't change. This covers any connection, not just the app's.
 
 All foreign keys use `ON DELETE RESTRICT`. There are no cascades.
 
