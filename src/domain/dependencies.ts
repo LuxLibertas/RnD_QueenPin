@@ -1,6 +1,6 @@
 import { daysBetween, type CalendarDate } from "./calendar-date";
 import { daysLate, effectiveDate } from "./milestone-status";
-import type { DependencyType } from "./vocabulary";
+import type { DependencyType, MilestoneStatus } from "./vocabulary";
 import { isCurrentWork, type MilestoneFacts, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 
 export interface DependencyEnd {
@@ -62,6 +62,21 @@ function stoppedStatus(item: WorkItemFacts | undefined): "cancelled" | "abandone
   return item?.status === "cancelled" || item?.status === "abandoned" ? item.status : null;
 }
 
+/** Blocked says nothing about whether it ever began, so it doesn't meet a dependency on its start: better a warning than silence. */
+export function milestoneHasStarted(status: MilestoneStatus): boolean {
+  return status === "in_progress" || status === "completed";
+}
+
+/** Work whose status says it delivered, as opposed to work that stopped without delivering. */
+export function isDeliveredStatus(status: string): boolean {
+  return status === "completed" || status === "achieved";
+}
+
+/** Whether a blocker had already done what was asked of it when it was archived, which makes archiving it only tidying. */
+export function wasMetBeforeArchiving(type: DependencyType, blocker: { hasDelivered: boolean; hasStarted: boolean }): boolean {
+  return blocker.hasDelivered || (type === "requires_start" && blocker.hasStarted);
+}
+
 function milestoneState(milestone: MilestoneFacts, parent: WorkItemFacts | undefined, today: CalendarDate): NodeState {
   const isDone = milestone.status === "completed";
   const date = effectiveDate(milestone);
@@ -70,7 +85,7 @@ function milestoneState(milestone: MilestoneFacts, parent: WorkItemFacts | undef
     finish: date,
     start: date,
     isFinished: isDone || (parent !== undefined && !isCurrentWork(parent)),
-    isStarted: milestone.status !== "not_started",
+    isStarted: milestoneHasStarted(milestone.status),
     ownDate: milestone.forecastDate ?? milestone.baselineDate,
     slipDays: daysLate(milestone, today),
     stoppedAs: isDone ? null : stoppedStatus(parent),
@@ -78,7 +93,7 @@ function milestoneState(milestone: MilestoneFacts, parent: WorkItemFacts | undef
   };
 }
 
-function workItemState(item: WorkItemFacts): NodeState {
+function workItemState(item: WorkItemFacts, today: CalendarDate): NodeState {
   if (item.kind === "objective") {
     return { name: item.name, finish: item.targetDate, start: null, isFinished: !isCurrentWork(item), isStarted: true, ownDate: item.targetDate, slipDays: 0, stoppedAs: stoppedStatus(item), stoppedParentName: null };
   }
@@ -86,9 +101,8 @@ function workItemState(item: WorkItemFacts): NodeState {
   const start = item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate;
   const isStarted = item.actualStartDate !== null;
   const isFinished = item.actualEndDate !== null || !isCurrentWork(item);
-  const planned = item.forecastEndDate;
-  const baseline = item.baselineEndDate;
-  const slipDays = !isFinished && planned !== null && baseline !== null ? Math.max(0, daysBetween(baseline, planned)) : 0;
+  // The same rule as a milestone, so a forecast end already past counts as late however it got there.
+  const slipDays = daysLate({ status: isFinished ? "completed" : "in_progress", baselineDate: item.baselineEndDate, forecastDate: item.forecastEndDate, actualDate: null }, today);
   return { name: item.name, finish, start, isFinished, isStarted, ownDate: isStarted ? finish : (item.forecastStartDate ?? item.baselineStartDate), slipDays, stoppedAs: stoppedStatus(item), stoppedParentName: null };
 }
 
@@ -134,7 +148,7 @@ export interface KnockOn {
 export function analyseDependencies(snapshot: Pick<PortfolioSnapshot, "dependencies" | "milestones" | "workItems">, today: CalendarDate): Map<string, KnockOn> {
   const states = new Map<string, NodeState>();
   for (const milestone of snapshot.milestones) states.set(keyOf({ kind: "milestone", id: milestone.id }), milestoneState(milestone, snapshot.workItems.find((item) => item.id === milestone.workItemId), today));
-  for (const item of snapshot.workItems) states.set(keyOf({ kind: "workItem", id: item.id }), workItemState(item));
+  for (const item of snapshot.workItems) states.set(keyOf({ kind: "workItem", id: item.id }), workItemState(item, today));
 
   const realistic = (date: CalendarDate | null): CalendarDate | null => (date === null ? null : date < today ? today : date);
   const memo = new Map<string, CalendarDate | null>();

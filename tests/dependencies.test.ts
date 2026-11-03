@@ -6,7 +6,7 @@ import { changeEvent, dependency } from "@/server/db/schema";
 import { getPortfolioSnapshot } from "@/server/queries/portfolio";
 import { seedDatabase } from "@/server/seed/seed";
 import { DomainError } from "@/server/services/context";
-import { archiveMilestone, createMilestone } from "@/server/services/milestones";
+import { archiveMilestone, completeMilestone, createMilestone, setMilestoneStatus } from "@/server/services/milestones";
 import { createDependency, removeDependency } from "@/server/services/register";
 import { archiveWorkItem, createProject, setWorkItemStatus } from "@/server/services/work-items";
 import { createTestDatabase } from "./helpers";
@@ -153,5 +153,71 @@ describe("stopped blockers on the dashboard", () => {
     const link = getPortfolioSnapshot(db).dependencies.find((row) => row.blocker.id === stability?.id);
     removeDependency(ctx, link?.id as string);
     expect(schedule().find((item) => item.title === "Draft kit protocol")?.reasons.join(" ")).not.toContain("Waiting on");
+  });
+});
+
+describe("an archived blocker that had already done its part", () => {
+  function archived() {
+    const test = setup();
+    const schedule = () => buildAttention(getPortfolioSnapshot(test.db), ANCHOR, DEFAULT_SETTINGS).schedule;
+    const waiting = test.milestone("Waiting", "2027-03-01");
+    const blocked = { milestoneId: waiting };
+    return { ...test, schedule, blocked };
+  }
+  const mentionsArchive = (rows: ReturnType<ReturnType<typeof archived>["schedule"]>) => rows.flatMap((row) => row.reasons).filter((reason) => reason.includes("archived"));
+
+  it("raises no alarm when a finished milestone is tidied away", () => {
+    const { ctx, milestone, blocked, schedule } = archived();
+    const done = milestone("Done");
+    createDependency(ctx, { type: "requires_completion", blocker: { milestoneId: done }, blocked });
+    completeMilestone(ctx, done, "2026-10-01");
+    archiveMilestone(ctx, done, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual([]);
+  });
+
+  it("raises no alarm when a completed project is tidied away", () => {
+    const { ctx, project, blocked, schedule } = archived();
+    const done = project("Done");
+    createDependency(ctx, { type: "requires_completion", blocker: { workItemId: done }, blocked });
+    setWorkItemStatus(ctx, done, "completed", "Finished");
+    archiveWorkItem(ctx, done, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual([]);
+  });
+
+  it("raises no alarm when a milestone leaves with its completed project", () => {
+    const { ctx, project, blocked, schedule } = archived();
+    const done = project("Done");
+    const open = createMilestone(ctx, { workItemId: done, name: "Never ticked off", ownerId: null, baselineDate: "2026-10-01" });
+    createDependency(ctx, { type: "requires_completion", blocker: { milestoneId: open }, blocked });
+    setWorkItemStatus(ctx, done, "completed", "Finished");
+    archiveWorkItem(ctx, done, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual([]);
+  });
+
+  it("raises no alarm when something only had to start, and did", () => {
+    const { ctx, milestone, blocked, schedule } = archived();
+    const started = milestone("Started");
+    createDependency(ctx, { type: "requires_start", blocker: { milestoneId: started }, blocked });
+    setMilestoneStatus(ctx, started, "in_progress", "Begun");
+    archiveMilestone(ctx, started, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual([]);
+  });
+
+  it("still warns when it started but had to finish", () => {
+    const { ctx, milestone, blocked, schedule } = archived();
+    const started = milestone("Started");
+    createDependency(ctx, { type: "requires_completion", blocker: { milestoneId: started }, blocked });
+    setMilestoneStatus(ctx, started, "in_progress", "Begun");
+    archiveMilestone(ctx, started, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual(['Waiting on "Started", which was archived']);
+  });
+
+  it("still warns when a cancelled project is archived, whatever it reported", () => {
+    const { ctx, project, blocked, schedule } = archived();
+    const stopped = project("Stopped");
+    createDependency(ctx, { type: "requires_completion", blocker: { workItemId: stopped }, blocked });
+    setWorkItemStatus(ctx, stopped, "cancelled", "Stopped");
+    archiveWorkItem(ctx, stopped, "Tidy");
+    expect(mentionsArchive(schedule())).toEqual(['Waiting on "Stopped", which was archived']);
   });
 });

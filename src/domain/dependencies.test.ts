@@ -310,3 +310,48 @@ describe("describeLinks", () => {
     expect(stateOf([link], [milestone("a", null), milestone("b", null)])).toEqual(["pending"]);
   });
 });
+
+describe("what counts as started, and as slipping", () => {
+  const TODAY = "2026-11-03";
+  const start = { id: "d", type: "requires_start", blocker: { kind: "milestone", id: "a" }, blocked: { kind: "milestone", id: "b" }, note: "", blockerArchivedName: null } as const;
+  const milestoneFact = (id: string, baselineDate: string, status: MilestoneFacts["status"] = "not_started"): MilestoneFacts => ({ id, workItemId: "none", name: id, ownerId: null, isCritical: false, status, baselineDate, forecastDate: baselineDate, actualDate: null });
+
+  it("a milestone blocked before it began hasn't met a dependency on its start", () => {
+    const analysis = analyseDependencies({ dependencies: [start], milestones: [milestoneFact("a", "2027-03-01", "blocked"), milestoneFact("b", "2027-01-01")], workItems: [] }, TODAY);
+    expect(analysis.get("milestone:b")?.couldSlipTo).toBe("2027-03-01");
+  });
+
+  it("a milestone under way has", () => {
+    const analysis = analyseDependencies({ dependencies: [start], milestones: [milestoneFact("a", "2027-03-01", "in_progress"), milestoneFact("b", "2027-01-01")], workItems: [] }, TODAY);
+    expect(analysis.get("milestone:b")?.blockers).toEqual([]);
+  });
+
+  function projectFact(id: string, end: { baseline: string | null; forecast: string | null; actual?: string }): ProjectFacts {
+    return { id, kind: "project", name: id, ownerId: null, priority: "high", strategicImportance: "high", isCritical: false, createdAt: "2026-01-01T00:00:00.000Z", lastUpdatedAt: null, status: "active", baselineStartDate: null, baselineEndDate: end.baseline, forecastStartDate: null, forecastEndDate: end.forecast, actualStartDate: null, actualEndDate: end.actual ?? null };
+  }
+  const slipping = (blocker: ProjectFacts) =>
+    analyseDependencies(
+      {
+        dependencies: [{ id: "d", type: "requires_completion", blocker: { kind: "workItem", id: blocker.id }, blocked: { kind: "workItem", id: "waits" }, note: "", blockerArchivedName: null }],
+        milestones: [],
+        workItems: [blocker, projectFact("waits", { baseline: "2027-06-01", forecast: "2027-06-01" })],
+      },
+      TODAY,
+    ).get("workItem:waits")?.slippingBlockers;
+
+  it("a project past an unchanged forecast end is as late as a milestone would be", () => {
+    expect(slipping(projectFact("late", { baseline: "2026-09-01", forecast: "2026-09-01" }))?.map((row) => [row.name, row.slipDays])).toEqual([["late", 63]]);
+  });
+
+  it("a project with a later forecast slips by the difference", () => {
+    expect(slipping(projectFact("moved", { baseline: "2026-12-01", forecast: "2026-12-11" }))?.map((row) => row.slipDays)).toEqual([10]);
+  });
+
+  it("a project on its baseline isn't slipping", () => {
+    expect(slipping(projectFact("fine", { baseline: "2026-12-01", forecast: "2026-12-01" }))).toEqual([]);
+  });
+
+  it("a project with no dates isn't slipping", () => {
+    expect(slipping(projectFact("undated", { baseline: null, forecast: null }))).toEqual([]);
+  });
+});

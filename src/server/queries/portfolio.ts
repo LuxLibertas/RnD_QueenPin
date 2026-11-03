@@ -1,7 +1,7 @@
 import { asc, eq, isNull, max } from "drizzle-orm";
 import type { ConditionStatus, ConfidenceRating, DependencyType, GateOutcome, HealthRating, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, RiskStatus, StrategicImportance } from "@/domain/vocabulary";
 import type { ApproachFacts } from "@/domain/approach-evidence";
-import type { DependencyEnd } from "@/domain/dependencies";
+import { isDeliveredStatus, milestoneHasStarted, wasMetBeforeArchiving, type DependencyEnd } from "@/domain/dependencies";
 import type { CriterionFacts } from "@/domain/objective-progress";
 import type { GateFacts, MilestoneFacts, PortfolioSnapshot, SignalFacts, WorkItemFacts } from "@/domain/portfolio";
 import type { Db } from "@/server/db/client";
@@ -249,14 +249,30 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
   };
 }
 
-/** The blocker's name when it's left the portfolio, so what waits on it can be told rather than quietly released. */
-function archivedBlockerName(db: Db, row: { blockerWorkItemId: string | null; blockerMilestoneId: string | null }, activeWorkItemIds: ReadonlySet<string>, activeMilestoneIds: ReadonlySet<string>): string | null {
+/**
+ * The blocker's name when it left the portfolio before doing what was asked of it, so what waits on it can be
+ * told rather than quietly released. A blocker that had already done its part is only being tidied away.
+ */
+function archivedBlockerName(db: Db, row: { type: string; blockerWorkItemId: string | null; blockerMilestoneId: string | null }, activeWorkItemIds: ReadonlySet<string>, activeMilestoneIds: ReadonlySet<string>): string | null {
+  const type = row.type as DependencyType;
   if (row.blockerWorkItemId !== null) {
     if (activeWorkItemIds.has(row.blockerWorkItemId)) return null;
-    return db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, row.blockerWorkItemId)).get()?.name ?? null;
+    const item = db.select({ name: workItem.name, kind: workItem.kind, status: workItem.status }).from(workItem).where(eq(workItem.id, row.blockerWorkItemId)).get();
+    if (!item) return null;
+    const dates = db.select({ start: project.actualStartDate }).from(project).where(eq(project.workItemId, row.blockerWorkItemId)).get();
+    const isMet = wasMetBeforeArchiving(type, { hasDelivered: isDeliveredStatus(item.status), hasStarted: item.kind === "objective" || (dates?.start ?? null) !== null });
+    return isMet ? null : item.name;
   }
   if (row.blockerMilestoneId === null || activeMilestoneIds.has(row.blockerMilestoneId)) return null;
-  return db.select({ name: milestone.name }).from(milestone).where(eq(milestone.id, row.blockerMilestoneId)).get()?.name ?? null;
+  const blocker = db
+    .select({ name: milestone.name, status: milestone.status, parentStatus: workItem.status })
+    .from(milestone)
+    .innerJoin(workItem, eq(workItem.id, milestone.workItemId))
+    .where(eq(milestone.id, row.blockerMilestoneId))
+    .get();
+  if (!blocker) return null;
+  const isMet = wasMetBeforeArchiving(type, { hasDelivered: blocker.status === "completed" || isDeliveredStatus(blocker.parentStatus), hasStarted: milestoneHasStarted(blocker.status as MilestoneStatus) });
+  return isMet ? null : blocker.name;
 }
 
 function dependencyEnd(workItemId: string | null, milestoneId: string | null): DependencyEnd {
