@@ -29,6 +29,9 @@
   --work-objective: #0072b2;
   --work-project: #5b4a8a;
 
+  /* One hue for trend lines. --accent is too muted to read as data: it fails the palette validator's chroma floor. */
+  --chart-series: #00779e;
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

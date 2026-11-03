@@ -16,6 +16,8 @@ export interface AppSettings {
   hotspotWindowDays: number;
   /** How far ahead the allocation view and scenario comparisons look. */
   planningHorizonMonths: number;
+  /** A trend snapshot is taken when the app is opened and the last one is at least this old. */
+  snapshotIntervalDays: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -32,4 +34,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hotspotMinEvents: 3,
   hotspotWindowDays: 7,
   planningHorizonMonths: 6,
+  snapshotIntervalDays: 7,
 };

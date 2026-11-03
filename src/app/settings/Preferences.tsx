@@ -25,6 +25,7 @@ export function Preferences({ settings }: { settings: AppSettings }) {
     ["Critical risks score at least", String(settings.criticalRiskScore)],
     ["Decision congestion means", `${settings.hotspotMinEvents} or more within ${settings.hotspotWindowDays} days`],
     ["Planning looks ahead", `${settings.planningHorizonMonths} months`],
+    ["Trend snapshots are taken every", `${settings.snapshotIntervalDays} days, when the app is opened`],
     ["Backups are saved to", settings.backupDir ?? "The default folder, beside the database"],
   ];
 
@@ -55,6 +56,7 @@ export function Preferences({ settings }: { settings: AppSettings }) {
             <NumberField label="Hotspot: at least this many gates or critical milestones" name="hotspotMinEvents" required min={2} step={1} defaultValue={settings.hotspotMinEvents} />
             <NumberField label="Hotspot: within this many days" name="hotspotWindowDays" required min={1} step={1} defaultValue={settings.hotspotWindowDays} />
             <NumberField label="Planning horizon (months)" name="planningHorizonMonths" required min={1} max={24} step={1} defaultValue={settings.planningHorizonMonths} />
+            <NumberField label="Days between trend snapshots" name="snapshotIntervalDays" required min={1} step={1} defaultValue={settings.snapshotIntervalDays} />
             <TextField label="Backup folder" name="backupDir" hint="Leave empty for the default folder beside the database." defaultValue={settings.backupDir} />
           </SidePanel>
         </div>

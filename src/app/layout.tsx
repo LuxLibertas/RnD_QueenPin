@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { localCalendarDate } from "@/domain/calendar-date";
+import { getConnection } from "@/server/db/client";
+import { isTrendSnapshotDue } from "@/server/queries/trends";
 import { Sidebar } from "@/ui/Sidebar";
+import { SnapshotOnOpen } from "@/ui/SnapshotOnOpen";
 import "./globals.css";
 
 // Every screen reads live data from the local database, so nothing is prerendered at build time.
@@ -30,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-GB" className={`${jost.variable} ${cormorant.variable}`}>
       <body>
+        {isTrendSnapshotDue(getConnection().db, localCalendarDate(new Date())) ? <SnapshotOnOpen /> : null}
         <a href="#main" className="skip-link">
           Skip to content
         </a>

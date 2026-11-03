@@ -76,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Executive Dashboard" />
+      <PageHeader title="Executive Dashboard" actions={<Link href="/trends">Trends</Link>} />
       {guide}
 
       <section aria-label="Key figures" className={styles.kpis}>

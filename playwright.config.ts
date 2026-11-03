@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { PORTS } from "./tests/e2e/ports";
 
 // One production server per kind of database. Specs choose theirs through baseURL. Mutating specs have their own.
-function server(name: keyof typeof PORTS, mode: "seed" | "empty") {
+function server(name: keyof typeof PORTS, mode: "seed" | "seed-old" | "empty") {
   return {
     command: `node tests/e2e/start-server.mjs ${name} ${PORTS[name]} ${mode}`,
     url: `http://127.0.0.1:${PORTS[name]}`,
@@ -30,5 +30,5 @@ export default defineConfig({
     acceptDownloads: true,
     trace: "off",
   },
-  webServer: [server("seeded", "seed"), server("empty", "empty"), server("mutable", "seed"), server("fresh", "empty"), server("attention", "seed"), server("register", "seed"), server("dependencies", "seed"), server("timeline", "seed"), server("planning", "seed")],
+  webServer: [server("seeded", "seed"), server("empty", "empty"), server("mutable", "seed"), server("fresh", "empty"), server("attention", "seed"), server("register", "seed"), server("dependencies", "seed"), server("timeline", "seed"), server("planning", "seed"), server("snapshots", "seed-old")],
 });

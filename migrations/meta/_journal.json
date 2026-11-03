@@ -57,6 +57,20 @@
       "when": 1793706713283,
       "tag": "0007_actual_consumption_history",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793707190389,
+      "tag": "0008_trend_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1793707192012,
+      "tag": "0009_trend_snapshot_history",
+      "breakpoints": true
     }
   ]
 }

@@ -144,6 +144,54 @@ test.describe("planned against actual", () => {
   });
 });
 
+test.describe("trends", () => {
+  test("show how things moved, with every figure in a table, and no serious accessibility problems", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Trends" }).click();
+    await expect(page.locator("h1")).toHaveText("Trends");
+    await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toContainText("Executive Dashboard");
+    await expect(page.getByText("6 snapshots")).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Team utilisation: / })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Take snapshot now" })).toHaveCount(0);
+
+    await page.getByText("Every figure, snapshot by snapshot").click();
+    await expect(page.getByRole("region", { name: "Every figure, snapshot by snapshot" }).getByRole("row")).toHaveCount(7);
+    expect(await accessibilityViolations(page)).toEqual([]);
+  });
+
+  test("the crosshair works by keyboard as well as by hover", async ({ page }) => {
+    await page.goto("/trends");
+    const chart = page.getByRole("img", { name: /^Team utilisation: / });
+    await chart.focus();
+    const figure = page.locator("figure").filter({ has: chart });
+    const tooltipDate = figure.locator("strong + span");
+    await expect(figure.locator("strong")).toHaveText(/%$/);
+    const newest = await tooltipDate.textContent();
+    await page.keyboard.press("ArrowLeft");
+    await expect(tooltipDate).not.toHaveText(newest ?? "");
+    await chart.blur();
+    await expect(figure.locator("strong")).toHaveCount(0);
+    await chart.hover();
+    await expect(figure.locator("strong")).toBeVisible();
+  });
+});
+
+test.describe("the snapshot on opening the app", () => {
+  test.use({ baseURL: baseUrl("snapshots") });
+
+  test("is taken when one is due, once, and shows on the next look", async ({ page }) => {
+    await page.goto("/trends");
+    await expect(page.getByText("6 snapshots")).toBeVisible();
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByText("7 snapshots")).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+    await expect(page.getByText(/\(today\)/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("7 snapshots")).toBeVisible();
+  });
+});
+
 test.describe("the plan over time", () => {
   test("shows the months ahead, and has no serious accessibility problems", async ({ page }) => {
     await page.goto("/people/allocations?view=time");

@@ -12,6 +12,7 @@ export const APPEND_ONLY_TABLES = [
   "objective_version",
   "progress_signal",
   "rebaseline",
+  "trend_snapshot",
 ] as const;
 
 export const NO_DELETE_TABLES = [
@@ -51,6 +52,7 @@ export const REPLACE_GUARDED_KEYS: Readonly<Record<(typeof APPEND_ONLY_TABLES)[n
   rebaseline: [["id"]],
   risk: [["id"]],
   scenario: [["id"]],
+  trend_snapshot: [["id"], ["taken_on"]],
   work_item: [["id"]],
 };
 
@@ -86,4 +88,5 @@ export const EXPECTED_UNIQUE_INDEXES = [
   "evidence_link_hypothesis_unique",
   "evidence_link_milestone_unique",
   "evidence_link_work_item_unique",
+  "trend_snapshot_taken_on_unique",
 ] as const;

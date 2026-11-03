@@ -47,6 +47,7 @@ export async function savePreferences(_previous: ActionResult, formData: FormDat
       hotspotMinEvents: z.coerce.number().int().min(2, "A hotspot needs at least two events."),
       hotspotWindowDays: z.coerce.number().int().min(1, "The hotspot window needs at least one day."),
       planningHorizonMonths: z.coerce.number().int().min(1, "The planning horizon must be between 1 and 24 months.").max(24, "The planning horizon must be between 1 and 24 months."),
+      snapshotIntervalDays: z.coerce.number().int().min(1, "Snapshots need to be at least a day apart."),
       backupDir: fields.optionalText,
     }),
     formData,

@@ -831,6 +831,27 @@ export const changeEvent = sqliteTable(
   ],
 );
 
+/**
+ * The portfolio's figures as they stood on one day, for trends. A JSON payload, because it's a frozen record of derived
+ * figures and names: nothing queries inside it, and a later schema change mustn't rewrite it (ADR 0007).
+ */
+export const trendSnapshot = sqliteTable(
+  "trend_snapshot",
+  {
+    id: text("id").primaryKey(),
+    takenOn: text("taken_on").notNull(),
+    metricsVersion: integer("metrics_version").notNull(),
+    payload: text("payload").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    isCalendarDate("trend_snapshot", "taken_on"),
+    check("trend_snapshot_version_positive", sql.raw(`"metrics_version" >= 1`)),
+    check("trend_snapshot_payload_is_json", sql.raw(`json_valid("payload")`)),
+    uniqueIndex("trend_snapshot_taken_on_unique").on(t.takenOn),
+  ],
+);
+
 /** Single row with typed columns. Absent until first saved; DEFAULT_SETTINGS applies until then. */
 export const settings = sqliteTable(
   "settings",
@@ -849,6 +870,7 @@ export const settings = sqliteTable(
     hotspotMinEvents: integer("hotspot_min_events").notNull().default(3),
     hotspotWindowDays: integer("hotspot_window_days").notNull().default(7),
     planningHorizonMonths: integer("planning_horizon_months").notNull().default(6),
+    snapshotIntervalDays: integer("snapshot_interval_days").notNull().default(7),
   },
   () => [
     check("settings_single_row", sql.raw(`"id" = 1`)),
