@@ -13,7 +13,8 @@ export interface DecisionNeeded {
   gateName: string;
   workItemId: string;
   workItemName: string;
-  date: CalendarDate;
+  /** Null only for a condition recorded without a due date. */
+  date: CalendarDate | null;
   isOverdue: boolean;
   /** One line saying why this is here. Every automatic flag explains itself (brief section 7). */
   why: string;
@@ -30,7 +31,10 @@ function whenText(date: CalendarDate, today: CalendarDate): string {
   return `due in ${days(distance)}`;
 }
 
-/** Decisions the lead owes: gates overdue or inside the look-ahead, and tracked conditions likewise. */
+/**
+ * Decisions the lead owes: gates overdue or inside the look-ahead, and tracked conditions likewise.
+ * An open condition with no due date always shows, because no date could ever bring it into view.
+ */
 export function decisionsNeeded(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): DecisionNeeded[] {
   const items: DecisionNeeded[] = [];
   const nameOf = (workItemId: string) => snapshot.workItems.find((item) => item.id === workItemId)?.name ?? "Unknown";
@@ -53,17 +57,18 @@ export function decisionsNeeded(snapshot: PortfolioSnapshot, today: CalendarDate
     }
 
     for (const condition of openConditions(gate.decisions, gate.conditions)) {
-      if (condition.dueDate === null || daysBetween(today, condition.dueDate) > settings.gateLookaheadDays) continue;
+      const { dueDate } = condition;
+      if (dueDate !== null && daysBetween(today, dueDate) > settings.gateLookaheadDays) continue;
       items.push({
         ...base,
         kind: "condition",
         title: condition.description,
-        date: condition.dueDate,
-        isOverdue: condition.dueDate < today,
-        why: `Condition on the CONDITIONAL GO at "${gate.name}", ${whenText(condition.dueDate, today)}`,
+        date: dueDate,
+        isOverdue: dueDate !== null && dueDate < today,
+        why: `Condition on the CONDITIONAL GO at "${gate.name}", ${dueDate === null ? "with no due date" : whenText(dueDate, today)}`,
       });
     }
   }
 
-  return items.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  return items.sort((a, b) => Number(a.date === null) - Number(b.date === null) || (a.date ?? "").localeCompare(b.date ?? "") || a.title.localeCompare(b.title));
 }

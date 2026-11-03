@@ -117,7 +117,6 @@ describe("decisionsNeeded", () => {
       conditions: [
         { id: "c1", decisionId: "d", description: "Second supplier", status: "open", dueDate: "2026-10-30" },
         { id: "c2", decisionId: "d", description: "Already met", status: "met", dueDate: "2026-10-30" },
-        { id: "c3", decisionId: "d", description: "No date", status: "open", dueDate: null },
         { id: "c4", decisionId: "d", description: "Far off", status: "open", dueDate: "2027-06-01" },
       ],
     });
@@ -125,6 +124,25 @@ describe("decisionsNeeded", () => {
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ kind: "condition", title: "Second supplier", gateId: "g", isOverdue: true });
     expect(items[0]?.why).toBe(`Condition on the CONDITIONAL GO at "Gate", overdue by 3 days`);
+  });
+
+  it("always lists an open condition with no due date, after the dated ones, and says it has none", () => {
+    const decided = gate({
+      decisions: [decision({ id: "d", outcome: "conditional_go" })],
+      conditions: [
+        { id: "c1", decisionId: "d", description: "Undated", status: "open", dueDate: null },
+        { id: "c2", decisionId: "d", description: "Dated", status: "open", dueDate: "2026-11-20" },
+        { id: "c3", decisionId: "d", description: "Undated but met", status: "met", dueDate: null },
+      ],
+    });
+    const items = decisionsNeeded(snapshot({ gates: [decided] }), TODAY, DEFAULT_SETTINGS);
+    expect(items.map((item) => item.title)).toEqual(["Dated", "Undated"]);
+    expect(items[1]).toMatchObject({ kind: "condition", date: null, isOverdue: false, why: `Condition on the CONDITIONAL GO at "Gate", with no due date` });
+  });
+
+  it("shows an undated condition whatever the look-ahead", () => {
+    const decided = gate({ decisions: [decision({ id: "d", outcome: "conditional_go" })], conditions: [{ id: "c1", decisionId: "d", description: "Undated", status: "open", dueDate: null }] });
+    expect(decisionsNeeded(snapshot({ gates: [decided] }), TODAY, { ...DEFAULT_SETTINGS, gateLookaheadDays: 0 }).map((item) => item.title)).toEqual(["Undated"]);
   });
 
   it("puts the most overdue first", () => {

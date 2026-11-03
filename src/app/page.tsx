@@ -34,8 +34,8 @@ function DecisionRow({ item }: { item: DecisionNeeded }) {
   return (
     <li className={styles.decision}>
       <div className={styles.decisionDate}>
-        {item.isOverdue ? <Badge tone="danger">Overdue</Badge> : <Badge tone="neutral">Upcoming</Badge>}
-        <div>{formatDate(item.date)}</div>
+        {item.isOverdue ? <Badge tone="danger">Overdue</Badge> : <Badge tone="neutral">{item.date === null ? "No due date" : "Upcoming"}</Badge>}
+        {item.date === null ? null : <div>{formatDate(item.date)}</div>}
       </div>
       <div>
         <div className={styles.decisionTitle}>

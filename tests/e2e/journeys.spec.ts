@@ -289,6 +289,28 @@ test.describe("a gate's decisions", () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
   });
 
+  test("a condition entered here reaches Decisions needed, and says it has no due date", async ({ page }) => {
+    // Its own gate, because the tests around this one need theirs undecided.
+    await page.goto("/projects");
+    await page.getByRole("link", { name: "Enzymatic capping route", exact: true }).click();
+    await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Milestones & Gates" }).click();
+    const newGate = await openPanel(page, "Add a gate");
+    await newGate.getByLabel("Name").fill(uniqueName("Conditional gate"));
+    await newGate.getByLabel("Decision date").fill(daysFromNow(10));
+    await newGate.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.locator("h1")).toContainText("Conditional gate");
+
+    const dialog = await openPanel(page, "Record decision");
+    await dialog.getByLabel("Outcome").selectOption({ label: "CONDITIONAL GO" });
+    await dialog.getByLabel("Rationale").fill("Good enough to go on, with one repeat");
+    await dialog.getByLabel("Conditions").fill("Repeat the assay on a second batch");
+    await savePanel(page, "Record decision");
+    await page.goto("/");
+    const row = page.getByRole("region", { name: "Decisions needed" }).getByRole("listitem").filter({ hasText: "Repeat the assay on a second batch" });
+    await expect(row).toContainText("with no due date");
+    await expect(row).toContainText("No due date");
+  });
+
   test("a DEFER keeps it awaiting a decision, on its review date", async ({ page }) => {
     await openGate(page);
     const dialog = await openPanel(page, "Record decision");
