@@ -209,16 +209,37 @@ export function setRequirementFromToday(ctx: ServiceContext, input: { workItemId
 /** The follow-up to a NO-GO or PIVOT: everyone's time comes off this item from today. Returns how many people. */
 export function releaseAllocations(ctx: ServiceContext, workItemId: string, today: string): number {
   return inTransaction(ctx, (tx) => {
+    const what = tx.db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, workItemId)).get();
+    if (!what) throw new DomainError(`Work item ${workItemId} not found`);
     const realPlan = and(eq(allocation.workItemId, workItemId), isNull(allocation.scenarioId));
     const people = new Set(tx.db.select({ personId: allocation.personId }).from(allocation).where(realPlan).all().map((row) => row.personId));
-    tx.db.delete(allocation).where(and(realPlan, gt(allocation.startDate, today))).run();
-    let released = 0;
+    const released = new Set<string>();
+
+    // Time that hasn't started yet goes altogether, so this is the only record there'll be of it.
+    const planned = tx.db
+      .select({ row: allocation, name: person.name })
+      .from(allocation)
+      .innerJoin(person, eq(person.id, allocation.personId))
+      .where(and(realPlan, gt(allocation.startDate, today)))
+      .all();
+    for (const { row, name } of planned) {
+      tx.db.delete(allocation).where(eq(allocation.id, row.id)).run();
+      logChange(tx, {
+        entityType: "allocation",
+        entityId: row.personId,
+        workItemId,
+        action: "released",
+        summary: `Released ${name} from "${what.name}": ${formatFte(row.mfte)} planned from ${day(row.startDate)} removed`,
+      });
+      released.add(row.personId);
+    }
+
     for (const personId of people) {
       const rows = tx.db.select().from(allocation).where(and(realPlan, eq(allocation.personId, personId))).all();
       if (planChangeFromToday(rows, 0, today).length === 0) continue;
       setAllocationFromToday(tx, { personId, workItemId, mfte: 0, today });
-      released += 1;
+      released.add(personId);
     }
-    return released;
+    return released.size;
   });
 }

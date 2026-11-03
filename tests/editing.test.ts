@@ -287,7 +287,8 @@ describe("releaseAllocations", () => {
     createAllocation(ctx, { personId: c, workItemId: projectId, startDate: "2027-01-01", endDate: null, mfte: 500 });
     createAllocation(ctx, { personId: a, workItemId: other, startDate: "2026-01-01", endDate: null, mfte: 200 });
 
-    expect(releaseAllocations(ctx, projectId, TODAY)).toBe(1);
+    // A's current time and C's future time both came off. B's was already over.
+    expect(releaseAllocations(ctx, projectId, TODAY)).toBe(2);
 
     const rows = db.select().from(allocation).all();
     expect(rows.find((row) => row.personId === a && row.workItemId === projectId)?.endDate).toBe("2026-11-01");

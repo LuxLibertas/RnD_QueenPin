@@ -265,12 +265,12 @@ export type EvidenceTarget =
   | { gateId: string }
   | { hypothesisId: string };
 
-/** The objective a target belongs to, if any, so evidence can note which version it was gathered against. */
-function objectiveOfTarget(ctx: ServiceContext, target: EvidenceTarget): string | null {
+/** The objective or project a target belongs to: where the evidence counts as an update, and which version it was gathered against. */
+function workItemOfTarget(ctx: ServiceContext, target: EvidenceTarget): { id: string; kind: string } {
   if ("hypothesisId" in target) {
     const row = ctx.db.select({ objectiveId: hypothesis.objectiveId }).from(hypothesis).where(eq(hypothesis.id, target.hypothesisId)).get();
     if (!row) throw new DomainError(`Hypothesis ${target.hypothesisId} not found`);
-    return row.objectiveId;
+    return { id: row.objectiveId, kind: "objective" };
   }
   let workItemId: string;
   if ("workItemId" in target) {
@@ -286,7 +286,7 @@ function objectiveOfTarget(ctx: ServiceContext, target: EvidenceTarget): string 
   }
   const item = ctx.db.select({ kind: workItem.kind }).from(workItem).where(eq(workItem.id, workItemId)).get();
   if (!item) throw new DomainError(`Work item ${workItemId} not found`);
-  return item.kind === "objective" ? workItemId : null;
+  return { id: workItemId, kind: item.kind };
 }
 
 /**
@@ -306,8 +306,8 @@ export function addEvidence(
 ): string {
   if (input.targets.length === 0) throw new DomainError("Evidence must support something: link it to at least one item");
   return inTransaction(ctx, (tx) => {
-    const objectiveIds = input.targets.map((target) => objectiveOfTarget(tx, target)).filter((id) => id !== null);
-    const firstObjectiveId = objectiveIds[0];
+    const owners = input.targets.map((target) => workItemOfTarget(tx, target));
+    const firstObjectiveId = owners.find((owner) => owner.kind === "objective")?.id;
     const version = firstObjectiveId === undefined ? undefined : currentObjectiveVersion(tx, firstObjectiveId);
 
     const id = tx.newId();
@@ -340,13 +340,16 @@ export function addEvidence(
       if ("gateId" in target) lockGateCriteria(tx, target.gateId, "evidence collection began");
     }
 
-    logChange(tx, {
-      entityType: "evidence",
-      entityId: id,
-      workItemId: firstObjectiveId ?? null,
-      action: "created",
-      summary: `Added evidence: ${input.title}`,
-    });
+    // Once per work item it supports, so each one's history shows it and each one counts as updated.
+    for (const workItemId of new Set(owners.map((owner) => owner.id))) {
+      logChange(tx, {
+        entityType: "evidence",
+        entityId: id,
+        workItemId,
+        action: "created",
+        summary: `Added evidence: ${input.title}`,
+      });
+    }
     return id;
   });
 }

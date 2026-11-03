@@ -293,6 +293,8 @@ export function commitProjectBaseline(ctx: ServiceContext, projectId: string, da
       .set({
         baselineStartDate: current.baselineStartDate ?? dates.startDate,
         baselineEndDate: current.baselineEndDate ?? dates.endDate,
+        forecastStartDate: current.forecastStartDate ?? current.baselineStartDate ?? dates.startDate,
+        forecastEndDate: current.forecastEndDate ?? current.baselineEndDate ?? dates.endDate,
       })
       .where(eq(project.workItemId, projectId))
       .run();
@@ -378,6 +380,22 @@ export function updateWorkItem(ctx: ServiceContext, workItemId: string, edit: Wo
     if (current.strategicImportance !== edit.strategicImportance) log("importance_changed", `Strategic importance changed from ${IMPORTANCE_LABELS[current.strategicImportance as StrategicImportance]} to ${IMPORTANCE_LABELS[edit.strategicImportance]}`);
     if (current.status !== edit.status) log("status_changed", `Status changed from ${STATUS_LABELS[current.status as ObjectiveStatus | ProjectStatus]} to ${STATUS_LABELS[edit.status]}`);
     if ((current.isCritical === 1) !== edit.isCritical) log("criticality_changed", edit.isCritical ? "Marked as critical" : "No longer marked as critical");
+  });
+}
+
+/** The project panel's save. All of it or none of it, so a refused date can't leave a half-saved edit in permanent history. */
+export function saveProject(ctx: ServiceContext, projectId: string, edit: WorkItemEdit & ProjectEdit): void {
+  inTransaction(ctx, (tx) => {
+    updateWorkItem(tx, projectId, edit);
+    updateProject(tx, projectId, edit);
+  });
+}
+
+/** The objective panel's save, on the same terms. */
+export function saveObjective(ctx: ServiceContext, objectiveId: string, edit: WorkItemEdit & { targetDate: string | null; reviewDate: string | null }): void {
+  inTransaction(ctx, (tx) => {
+    updateWorkItem(tx, objectiveId, edit);
+    updateObjectiveDates(tx, objectiveId, { targetDate: edit.targetDate, reviewDate: edit.reviewDate });
   });
 }
 

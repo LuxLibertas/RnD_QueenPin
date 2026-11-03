@@ -12,11 +12,10 @@ import {
   recordMeasurement,
   recordProgressSignal,
   reviseObjective,
+  saveObjective,
   setHypothesisStatus,
   unarchiveWorkItem,
   unlinkProjectFromObjective,
-  updateObjectiveDates,
-  updateWorkItem,
   type CriterionInput,
 } from "@/server/services/work-items";
 import type { ActionResult } from "@/ui/action-result";
@@ -75,8 +74,7 @@ export async function createObjectiveAction(_previous: ActionResult, formData: F
 
 export async function updateObjectiveAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   return runAction(z.object({ id: z.string(), ...details, status: z.enum(OBJECTIVE_STATUSES) }), formData, (input, { ctx }) => {
-    updateWorkItem(ctx, input.id, input);
-    updateObjectiveDates(ctx, input.id, { targetDate: input.targetDate, reviewDate: input.reviewDate });
+    saveObjective(ctx, input.id, input);
     return { message: "Objective updated." };
   });
 }

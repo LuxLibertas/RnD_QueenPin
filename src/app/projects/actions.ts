@@ -4,7 +4,7 @@ import { z } from "zod";
 import { HEALTH_RATINGS, PRIORITIES, PROJECT_STATUSES, STRATEGIC_IMPORTANCE } from "@/domain/vocabulary";
 import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
 import { setRequirementFromToday } from "@/server/services/resources";
-import { commitProjectBaseline, createProject, rebaselineProject, recordProgressSignal, updateProject, updateWorkItem } from "@/server/services/work-items";
+import { commitProjectBaseline, createProject, rebaselineProject, recordProgressSignal, saveProject } from "@/server/services/work-items";
 import type { ActionResult } from "@/ui/action-result";
 
 const identity = {
@@ -46,8 +46,7 @@ export async function updateProjectAction(_previous: ActionResult, formData: For
     }),
     formData,
     (input, { ctx }) => {
-      updateWorkItem(ctx, input.id, input);
-      updateProject(ctx, input.id, input);
+      saveProject(ctx, input.id, input);
       return { message: "Project updated." };
     },
   );
