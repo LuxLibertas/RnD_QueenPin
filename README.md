@@ -17,7 +17,7 @@ It runs on your own computer, keeps everything in one SQLite file, and makes no 
 - [Testing](#testing)
 - [Privacy and security](#privacy-and-security)
 - [Status and roadmap](#status-and-roadmap)
-- [Known issues](#known-issues)
+- [Known limits](#known-limits)
 - [Troubleshooting](#troubleshooting)
 
 ## Getting started
@@ -159,7 +159,9 @@ These rules shape how the app behaves:
 - **Planned, forecast and actual dates are separate.** Only an explicit, logged re-baseline changes a baseline.
 - **Locked criteria stay honest.** A locked gate's criteria can still change, but each change is recorded and marked as post-hoc.
 - **The app warns, and only people change dates.** If something late affects what waits on it, the app says what could slip and why. It never moves a date itself. Dependency loops are refused.
-- **Stopped work holds nothing up.** Finished or cancelled work doesn't delay anything by date, but whatever still waits on a cancelled, abandoned or archived blocker is told, at Act severity.
+- **Stopped work holds nothing up.** Finished or cancelled work raises no flags and doesn't delay anything by date, and time booked on it leaves everyone's load. Whatever still waits on a blocker that stopped or was archived before doing its part is told, at Act severity.
+- **Work with no capacity is over capacity.** If leave removes all of someone's capacity for the utilisation window, any work they hold flags them, ahead of everyone else.
+- **Open conditions never drop out of sight.** A CONDITIONAL GO condition with no due date always appears in Decisions needed, after the dated ones.
 - **Progress is never "% of milestones completed".** Projects show their schedule position and a health rating. Objectives show progress against success criteria, confidence and their approaches.
 - **"Delayed" is worked out from dates**, not stored as a status.
 
@@ -172,7 +174,7 @@ Every automatic flag reads its threshold from Settings, under **Preferences and 
 | Show capacity as | FTE % | Display only: FTE percentage or hours per week |
 | Standard hours per week | 40 | Converts FTE to hours for display |
 | Milestone look-ahead | 30 days | How far ahead milestones count as coming up |
-| Gate look-ahead | 30 days | How far ahead gates and conditions reach Decisions needed |
+| Gate look-ahead | 30 days | How far ahead gates and dated conditions reach Decisions needed |
 | Stale after | 30 days | When an item with no meaningful update is flagged |
 | Utilisation window | 28 days | The period utilisation is averaged over |
 | Over-allocation tolerance | 0% | How far above 100% someone can go before being flagged |
@@ -255,7 +257,7 @@ Key design points:
 
 - **One parent type.** Objectives and projects share a `work_item` supertype, so a milestone, gate or risk has one parent column whichever kind it belongs to.
 - **Capacity is absolute.** It's stored as integer mFTE (1000 = 1.0 FTE) and converted only for display.
-- **The database enforces the rules.** Foreign keys, CHECK constraints and triggers guard relationships, append-only history, baselines and locked criteria, not just the app code. See [Known issues](#known-issues) for one gap.
+- **The database enforces the rules.** Foreign keys, CHECK constraints and triggers guard relationships, append-only history, baselines and locked criteria, not just the app code. They hold against direct SQL too, including `INSERT OR REPLACE`.
 - **Calendar dates are not timestamps.** Date-only values are stored as `YYYY-MM-DD`.
 
 The reasoning is recorded in `docs/decisions/`:
@@ -305,35 +307,15 @@ A change is done when types, lint and tests pass, the seed still loads, the expo
 
 Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
 
-## Known issues
+## Known limits
 
-Found in a code review on 2026-11-03, and not yet fixed. Each was reproduced against the real services unless marked otherwise.
-
-**Wrong or missing on screen**
-
-- **Allocations on stopped work still count.** Someone allocated to a cancelled or finished item can show as over capacity, and the item still counts towards their priorities and team utilisation. The allocation grid hides that item's column but still includes it in the utilisation figure.
-- **Nobody flags a person with work and no capacity.** If leave removes all of someone's capacity for the utilisation window, Needs attention says nothing, though People & Resources marks them as over capacity.
-- **Conditions entered in the app never reach Decisions needed.** The decision form has no due date for a condition, and only dated conditions appear there. They do show on the gate's own page, so check there. The demo data hides this because its conditions have dates.
-- **Risks on stopped work still raise flags.**
-- **False alarm for an archived blocker that had already finished.** It reads "Waiting on … which was archived", at Act severity, even though the dependency was already met.
-- **A person's page can disagree with the rest of the app.** Its utilisation includes allocations to archived work, which every other view leaves out.
-- **Evidence doesn't count as an update on a project.** Evidence added to a project, or to its gates or milestones, isn't attributed to it, so the project can stay flagged as stale and the entry is missing from its history.
-
-**Data and history**
-
-- **Saving a project can half-succeed.** Identity fields and dates save separately. If the dates are refused, for example a forecast end before its start, the panel says "Not saved", but changes to name, status and similar fields have already been saved and logged.
-- **Releasing allocations can leave no record.** After a NO-GO or PIVOT, **Release allocations** removes allocations that haven't started yet. Someone with only future allocations loses them with no history entry, and isn't included in the count.
-- **History triggers don't stop `INSERT OR REPLACE`.** Direct SQL can use it to rewrite a history row. The app itself never does this, so the risk is limited to someone editing the file by hand.
-
-**Minor**
-
-- Committing a baseline on a project with no dates doesn't set its forecast, so its schedule position reads as not set until a forecast is entered.
-- A milestone marked Blocked that never began counts as started, which satisfies dependencies waiting on its start.
-- A project past an unchanged forecast end isn't listed as a slipping blocker, though a milestone in the same position is.
-- Not reproduced, from reading the code: dragging a started project's end to before its forecast start can be refused with a data-rule message.
-- Not reproduced, from reading the code: restore swaps the file in before migrating it, so a failed migration would leave the app unable to open that file. The automatic safety backup still holds the previous database.
-
-**Not tested:** real screen-reader use and touch screens.
+- **Not tested:** real screen-reader use and touch screens.
+- **Undo on the timeline** covers only the latest move and is lost on reload.
+- **Dragging** needs a pointer. Each marker also links to a page with **Move forecast**.
+- **Dependencies** can be added and removed on project and milestone pages. Objective pages show them read-only.
+- **A milestone's own history** doesn't show its dependency changes. They appear in the project's history and in Activity.
+- **Time booked on stopped work** stays on record but raises no prompt. It's listed on the person's page, not counted in load, and doesn't appear in the allocation grid.
+- **History recorded before an upgrade** isn't rewritten. Evidence added to a project before this was fixed still isn't attributed to it.
 
 ## Troubleshooting
 
