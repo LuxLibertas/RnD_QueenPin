@@ -296,6 +296,21 @@ A change is done when types, lint and tests pass, the seed still loads, the expo
 - **There's no login.** Anything running on your computer can reach the app while it's running.
 - **The database isn't encrypted.** Anyone who can read the file or a backup can read the data, so treat backups accordingly.
 
+### Dependency audit
+
+Check with `npm audit --omit=dev`, which covers what the running app uses. It should report 0 vulnerabilities, and anything it does report needs looking at.
+
+A plain `npm audit` reported 20 moderate findings on 2026-11-03. They come from two advisories in development tools:
+
+| Advisory | Comes in through | Why it doesn't affect the app |
+|---|---|---|
+| esbuild 0.24.2 or earlier: a website can read responses from esbuild's development server | `drizzle-kit` | Needs esbuild's server running, and no call to it was found in `drizzle-kit` or its loader. `drizzle-kit` only runs when generating a migration |
+| minimatch before 11.0.1: denial of service from crafted file patterns | ESLint and its plugins | ESLint reads patterns from this repo's own config, and only runs when linting. The worst realistic case is a slow lint |
+
+**Don't run `npm audit fix --force`.** It proposes downgrades to very old versions, such as `eslint@4.0.0` and `drizzle-kit@0.18.1`, which would be likely to break linting and migrations. Normal upgrades don't clear these findings either.
+
+Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it reports a high or critical finding.
+
 ## Status and roadmap
 
 | Phase | Scope | Status |
