@@ -22,6 +22,7 @@ export const NO_DELETE_TABLES = [
   "person",
   "project",
   "risk",
+  "scenario",
   "work_item",
 ] as const;
 
@@ -47,18 +48,24 @@ export const REPLACE_GUARDED_KEYS: Readonly<Record<(typeof APPEND_ONLY_TABLES)[n
   project: [["work_item_id"]],
   rebaseline: [["id"]],
   risk: [["id"]],
+  scenario: [["id"]],
   work_item: [["id"]],
 };
 
 export const GUARD_TRIGGERS = [
   "allocation_no_overlap_insert",
   "allocation_no_overlap_update",
+  "allocation_scenario_frozen_delete",
+  "allocation_scenario_frozen_insert",
+  "allocation_scenario_frozen_update",
   "gate_baseline_guard",
   "gate_criteria_lock_guard",
   "gate_criterion_post_hoc_guard",
   "milestone_baseline_guard",
   "project_baseline_end_guard",
   "project_baseline_start_guard",
+  "scenario_resolution_is_dated",
+  "scenario_resolution_is_final",
 ] as const;
 
 export const EXPECTED_TRIGGERS: readonly string[] = [

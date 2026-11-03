@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { paintPeriod, planChangeFromToday } from "@/domain/allocation-change";
+import { paintPeriod, planChangeFromToday, type RowChange } from "@/domain/allocation-change";
 import { formatCalendarDate as day } from "@/domain/calendar-date";
 import { formatFte } from "@/domain/capacity";
 import { allocation, person, requirement, scenario, workItem } from "@/server/db/schema";
@@ -23,6 +23,9 @@ export function createAllocation(ctx: ServiceContext, input: CreateAllocationInp
     if (!who) throw new DomainError(`Person ${input.personId} not found`);
     if (!what) throw new DomainError(`Work item ${input.workItemId} not found`);
 
+    const scenarioName = input.scenarioId ? tx.db.select({ name: scenario.name }).from(scenario).where(eq(scenario.id, input.scenarioId)).get()?.name : undefined;
+    if (input.scenarioId && scenarioName === undefined) throw new DomainError(`Scenario ${input.scenarioId} not found`);
+
     const id = tx.newId();
     tx.db
       .insert(allocation)
@@ -38,12 +41,14 @@ export function createAllocation(ctx: ServiceContext, input: CreateAllocationInp
         createdAt: tx.now(),
       })
       .run();
+    const allocated = `${who.name} to "${what.name}" at ${formatFte(input.mfte)} from ${day(input.startDate)}`;
     logChange(tx, {
       entityType: "allocation",
       entityId: id,
       workItemId: input.workItemId,
       action: "created",
-      summary: `Allocated ${who.name} to "${what.name}" at ${formatFte(input.mfte)} from ${day(input.startDate)}`,
+      // What-if rows mustn't read like the real plan in an item's history.
+      summary: scenarioName === undefined ? `Allocated ${allocated}` : `In scenario "${scenarioName}": allocated ${allocated}`,
       isSignificant: input.scenarioId === undefined || input.scenarioId === null,
     });
     return id;
@@ -167,12 +172,43 @@ export function setAllocationFromToday(ctx: ServiceContext, input: { personId: s
   });
 }
 
-function requireFromToday(startDate: string, endDate: string | null, today: string): void {
+/** Saves a plan worked out from `rows`, for one person, work item and scenario or the real plan. */
+export function applyAllocationChanges(ctx: ServiceContext, changes: readonly RowChange[], rows: readonly (typeof allocation.$inferSelect)[], target: { personId: string; workItemId: string; scenarioId: string | null }): void {
+  for (const change of changes) {
+    switch (change.type) {
+      case "end":
+        ctx.db.update(allocation).set({ endDate: change.endDate }).where(eq(allocation.id, change.id)).run();
+        break;
+      case "update":
+        ctx.db.update(allocation).set({ mfte: change.mfte }).where(eq(allocation.id, change.id)).run();
+        break;
+      case "delete":
+        ctx.db.delete(allocation).where(eq(allocation.id, change.id)).run();
+        break;
+      case "create":
+        ctx.db
+          .insert(allocation)
+          .values({
+            id: ctx.newId(),
+            ...target,
+            startDate: change.startDate,
+            endDate: change.endDate,
+            mfte: change.mfte,
+            note: rows.find((row) => row.id === change.fromId)?.note ?? "",
+            createdAt: ctx.now(),
+          })
+          .run();
+        break;
+    }
+  }
+}
+
+export function requireFromToday(startDate: string, endDate: string | null, today: string): void {
   if (startDate < today) throw new DomainError(`A change can't start before today, ${day(today)}. Earlier dates stay as the plan stood.`);
   if (endDate !== null && endDate < startDate) throw new DomainError("The period ends before it starts.");
 }
 
-function periodWords(startDate: string, endDate: string | null): string {
+export function periodWords(startDate: string, endDate: string | null): string {
   return endDate === null ? `from ${day(startDate)}` : `from ${day(startDate)} to ${day(endDate)}`;
 }
 
@@ -194,34 +230,7 @@ export function setAllocationPeriod(ctx: ServiceContext, input: { personId: stri
       .all();
     const changes = paintPeriod(rows, input);
     if (changes.length === 0) return;
-    for (const change of changes) {
-      switch (change.type) {
-        case "end":
-          tx.db.update(allocation).set({ endDate: change.endDate }).where(eq(allocation.id, change.id)).run();
-          break;
-        case "update":
-          tx.db.update(allocation).set({ mfte: change.mfte }).where(eq(allocation.id, change.id)).run();
-          break;
-        case "delete":
-          tx.db.delete(allocation).where(eq(allocation.id, change.id)).run();
-          break;
-        case "create":
-          tx.db
-            .insert(allocation)
-            .values({
-              id: tx.newId(),
-              personId: input.personId,
-              workItemId: input.workItemId,
-              startDate: change.startDate,
-              endDate: change.endDate,
-              mfte: change.mfte,
-              note: rows.find((row) => row.id === change.fromId)?.note ?? "",
-              createdAt: tx.now(),
-            })
-            .run();
-          break;
-      }
-    }
+    applyAllocationChanges(tx, changes, rows, { personId: input.personId, workItemId: input.workItemId, scenarioId: null });
     logChange(tx, {
       entityType: "allocation",
       entityId: input.personId,

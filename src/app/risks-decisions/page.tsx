@@ -45,6 +45,8 @@ function entityHref(entityType: string, entityId: string): string | null {
       return `/gates/${entityId}`;
     case "person":
       return `/people/${entityId}`;
+    case "scenario":
+      return `/people/scenarios/${entityId}`;
     default:
       return null;
   }

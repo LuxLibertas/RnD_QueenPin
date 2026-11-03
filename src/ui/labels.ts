@@ -11,9 +11,16 @@ import type {
   MilestoneStatus,
   Priority,
   RiskStatus,
+  ScenarioStatus,
   StrategicImportance,
   UnavailabilityKind,
 } from "@/domain/vocabulary";
+
+export const SCENARIO_STATUS_LABELS: Readonly<Record<ScenarioStatus, string>> = {
+  open: "Open",
+  promoted: "Promoted",
+  discarded: "Discarded",
+};
 
 export const DEPENDENCY_TYPE_LABELS: Readonly<Record<DependencyType, string>> = {
   requires_completion: "Until it finishes",

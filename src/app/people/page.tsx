@@ -37,6 +37,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         intro={`Averages over the next ${settings.utilisationWindowDays} days, weekdays only. Leave reduces the capacity available.`}
         actions={
           <>
+            <Link href="/people/scenarios">What-if scenarios</Link>
             <Link href="/people/allocations">Edit allocations</Link>
             <NewPersonPanel settings={settings} defaultOpen={params.new === "1"} />
           </>

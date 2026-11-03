@@ -22,6 +22,7 @@ import {
 import { addUnavailability, createPerson } from "@/server/services/people";
 import { addEvidence, createDependency, createRisk, recordDecision } from "@/server/services/register";
 import { createAllocation, createRequirement, createScenario, endAllocation, setAllocationPeriod, setRequirementPeriod } from "@/server/services/resources";
+import { discardScenario } from "@/server/services/scenarios";
 import {
   createHypothesis,
   createObjective,
@@ -553,6 +554,12 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     createAllocation(c, { personId: anika, workItemId: dna.id, scenarioId: whatIf, startDate: day(1), endDate: day(90), mfte: 800 });
     createAllocation(c, { personId: anika, workItemId: kit, scenarioId: whatIf, startDate: day(1), endDate: day(90), mfte: 100 });
     createAllocation(c, { personId: chiara, workItemId: kit, scenarioId: whatIf, startDate: day(1), endDate: day(90), mfte: 0, note: "Removed in this scenario." });
+
+    on(-12);
+    const rejected = createScenario(c, { name: "Pull Ben onto the kit", description: "Tried while the kit was short of people." });
+    createAllocation(c, { personId: ben, workItemId: kit, scenarioId: rejected, startDate: day(-11), endDate: day(60), mfte: 300 });
+    on(-10);
+    discardScenario(c, { scenarioId: rejected, reason: "It would put Ben well over capacity, and the mRNA work can't spare him." });
 
     return {
       anchor,

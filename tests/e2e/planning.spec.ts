@@ -16,6 +16,109 @@ function firstOfMonthAhead(months: number): { date: string; label: string } {
   return { date, label: first.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) };
 }
 
+const SEEDED_SCENARIO = "Move Anika 20% to the difficult-DNA objective";
+
+function tableRow(page: Page, region: string, name: string): Locator {
+  return page.getByRole("region", { name: region }).getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
+}
+
+test.describe("planning with an empty database", () => {
+  test.use({ baseURL: baseUrl("empty") });
+
+  test("scenarios explain what they need first", async ({ page }) => {
+    await page.goto("/people/scenarios");
+    await expect(page.getByText("npm run seed")).toBeVisible();
+    expect(await accessibilityViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("what-if scenarios", () => {
+  test("a discarded scenario is kept on record, with no comparison and no way to act on it", async ({ page }) => {
+    await page.goto("/people/scenarios");
+    await page.getByRole("link", { name: "Pull Ben onto the kit" }).click();
+    await expect(page.getByText(/^Discarded on /)).toBeVisible();
+    await expect(page.getByText(/Ben Hartley on GC-rich assembly kit/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Promote to plan" })).toHaveCount(0);
+    expect(await accessibilityViolations(page)).toEqual([]);
+  });
+
+  test("a new scenario models a move, refuses one too big, and leaves the plan alone", async ({ page }) => {
+    await page.goto("/people");
+    const before = (await page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Daniel Osei/ }) }).first().textContent()) ?? "";
+
+    await page.getByRole("link", { name: "What-if scenarios" }).click();
+    const create = await openPanel(page, "New scenario");
+    await create.getByLabel("Name").fill("Daniel helps the kit");
+    await create.getByRole("button", { name: "Create scenario" }).click();
+    await expect(page.locator("h1")).toHaveText("Daniel helps the kit");
+    await expect(page.getByText("Nothing yet. Add a move")).toBeVisible();
+
+    const dialog = await openPanel(page, "Add a move");
+    const fill = async (amount: string) => {
+      await dialog.getByLabel("Who moves").selectOption({ label: "Daniel Osei" });
+      await dialog.getByLabel("From", { exact: true }).selectOption({ label: "LNP formulation optimisation" });
+      await dialog.getByLabel("To", { exact: true }).selectOption({ label: "GC-rich assembly kit" });
+      await dialog.getByLabel(/^Amount/).fill(amount);
+      await dialog.getByRole("button", { name: "Add move" }).click();
+    };
+    await fill("500");
+    await expect(dialog.getByRole("alert")).toContainText('less than the 5 FTE to move');
+    await fill("30");
+    await expect(dialog).toBeHidden();
+
+    await expect(tableRow(page, "What this scenario changes", "Daniel Osei")).toHaveCount(2);
+    await expect(tableRow(page, "Work this scenario changes", "GC-rich assembly kit").first()).toContainText("50 to 80 of 150");
+    await expect(page.getByText(/can't show what happens to delivery dates/)).toBeVisible();
+    expect(await accessibilityViolations(page)).toEqual([]);
+
+    await page.goto("/people");
+    await expect(page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Daniel Osei/ }) }).first()).toHaveText(before);
+
+    // Taking one side out brings that line back to the real plan.
+    await page.goBack();
+    await page.getByRole("button", { name: "Remove Daniel Osei on GC-rich assembly kit from this scenario" }).click();
+    await expect(tableRow(page, "What this scenario changes", "Daniel Osei")).toHaveCount(1);
+  });
+
+  test("question 8: see a move's impact, then commit it and find it in the plan and the decision log", async ({ page }) => {
+    await page.goto("/people/scenarios");
+    await page.getByRole("link", { name: SEEDED_SCENARIO }).click();
+    await expect(page.locator("h1")).toHaveText(SEEDED_SCENARIO);
+
+    // The impact on capacity, and on other work, before committing.
+    await expect(tableRow(page, "People this scenario changes", "Chiara Conti")).toContainText("130% to 110%");
+    await expect(tableRow(page, "Work this scenario changes", "GC-rich assembly kit")).toContainText("50 to 10 of 150");
+    await expect(tableRow(page, "Work this scenario changes", "Improve yield in difficult DNA constructs")).toContainText("80 to 100 of 80");
+    await expect(page.getByRole("link", { name: "Chiara Conti" }).first()).toBeVisible();
+    await expect(page.getByText(/^Under-resourced: .* allocated of .* required$/).first()).toBeVisible();
+
+    const planCell = () => page.getByRole("row").filter({ has: page.getByRole("button", { name: "Change Anika Rao on Improve yield in difficult DNA constructs" }) }).getByRole("cell");
+    const scenarioUrl = page.url();
+    await page.goto("/people/allocations?view=time");
+    await expect(planCell().nth(1)).toHaveText("60");
+    await page.goto(scenarioUrl);
+
+    const dialog = await openPanel(page, "Promote to plan");
+    await expect(dialog.getByText(/Anika Rao on Improve yield in difficult DNA constructs: 80% FTE/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Promote", exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Why").fill("The kit is blocked anyway, and the DNA work needs the time.");
+    await dialog.getByLabel("Decided by").selectOption({ label: "Michal" });
+    await dialog.getByRole("button", { name: "Promote", exact: true }).click();
+    await expect(page.getByText(/^Promoted on /)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a move" })).toHaveCount(0);
+
+    await page.goto("/people/allocations?view=time");
+    await expect(planCell().nth(1)).toHaveText("80");
+
+    await page.goto("/risks-decisions?tab=decisions");
+    const decision = page.locator("main li").filter({ hasText: `Promoted scenario "${SEEDED_SCENARIO}"` });
+    await expect(decision).toContainText("The kit is blocked anyway");
+    await page.goto("/risks-decisions?tab=activity");
+    await expect(page.getByRole("link", { name: `Promoted scenario "${SEEDED_SCENARIO}" to the plan` })).toBeVisible();
+  });
+});
+
 test.describe("the plan over time", () => {
   test("shows the months ahead, and has no serious accessibility problems", async ({ page }) => {
     await page.goto("/people/allocations?view=time");
@@ -28,23 +131,23 @@ test.describe("the plan over time", () => {
   test("a change later on shows in that month, and leaves earlier months alone", async ({ page }) => {
     await page.goto("/people/allocations?view=time");
     const ahead = firstOfMonthAhead(3);
-    const dialog = await openPanel(page, "Change Anika Rao on GC-rich assembly kit");
+    const dialog = await openPanel(page, "Change Farid Nasser on Enzymatic capping route");
     await dialog.getByLabel("From").fill(ahead.date);
     await dialog.getByLabel(/^Amount/).fill("70");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    const cells = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Change Anika Rao on GC-rich assembly kit" }) }).getByRole("cell");
-    await expect(cells.nth(0)).toHaveText("30");
+    const cells = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Change Farid Nasser on Enzymatic capping route" }) }).getByRole("cell");
+    await expect(cells.nth(0)).toHaveText("60");
     await expect(cells.nth(3)).toHaveText("70");
 
     await page.goto("/risks-decisions?tab=activity");
-    await expect(page.getByText(/Anika Rao on "GC-rich assembly kit" set to 0\.7 FTE from /)).toBeVisible();
+    await expect(page.getByText(/Farid Nasser on "Enzymatic capping route" set to 0\.7 FTE from /)).toBeVisible();
   });
 
   test("a date before today is refused, and says why", async ({ page }) => {
     await page.goto("/people/allocations?view=time");
-    const dialog = await openPanel(page, "Change Anika Rao on GC-rich assembly kit");
+    const dialog = await openPanel(page, "Change Farid Nasser on Enzymatic capping route");
     await dialog.getByLabel("From").fill("2020-01-01");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog.getByRole("alert")).toContainText("can't start before today");
