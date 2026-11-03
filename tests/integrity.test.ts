@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openSqlite } from "@/server/db/client";
-import { APPEND_ONLY_TABLES, EXPECTED_TRIGGERS, EXPECTED_UNIQUE_INDEXES, NO_DELETE_TABLES } from "@/server/db/invariants";
+import { APPEND_ONLY_TABLES, EXPECTED_TRIGGERS, EXPECTED_UNIQUE_INDEXES, NO_DELETE_TABLES, REPLACE_GUARDED_KEYS } from "@/server/db/invariants";
 import { applyMigrations } from "@/server/db/migrate";
 import { seedDatabase } from "@/server/seed/seed";
 import { closeAfterTest, createTempDir, createTestDatabase, MIGRATIONS_DIR } from "./helpers";
@@ -232,6 +232,42 @@ describe("history is never lost", () => {
   it.each(NO_DELETE_TABLES)("%s can't be deleted", (table) => {
     const { sqlite } = seeded();
     expect(() => sqlite.prepare(`DELETE FROM "${table}"`).run()).toThrow(/cannot be deleted/);
+  });
+
+  describe("replacing a row", () => {
+    const quoted = (columns: readonly string[]) => columns.map((column) => `"${column}"`).join(", ");
+    const params = (columns: readonly string[]) => columns.map((column) => `@${column}`).join(", ");
+
+    it.each([...APPEND_ONLY_TABLES, ...NO_DELETE_TABLES])("%s refuses INSERT OR REPLACE, and keeps the row", (table) => {
+      const { sqlite } = seeded();
+      const row = sqlite.prepare(`SELECT * FROM "${table}" LIMIT 1`).get() as Record<string, unknown>;
+      const columns = Object.keys(row);
+      const before = JSON.stringify(sqlite.prepare(`SELECT * FROM "${table}"`).all());
+      expect(() => sqlite.prepare(`INSERT OR REPLACE INTO "${table}" (${quoted(columns)}) VALUES (${params(columns)})`).run(row)).toThrow(/cannot be replaced/);
+      expect(JSON.stringify(sqlite.prepare(`SELECT * FROM "${table}"`).all())).toBe(before);
+    });
+
+    it("objective_version refuses a replace through its unique version number", () => {
+      const { sqlite } = seeded();
+      const row = sqlite.prepare(`SELECT * FROM objective_version LIMIT 1`).get() as Record<string, unknown>;
+      const columns = Object.keys(row);
+      const clash = { ...row, id: "a-new-id" };
+      expect(() => sqlite.prepare(`INSERT OR REPLACE INTO objective_version (${quoted(columns)}) VALUES (${params(columns)})`).run(clash)).toThrow(/cannot be replaced/);
+    });
+
+    it.each(NO_DELETE_TABLES)("%s refuses UPDATE OR REPLACE onto another row's key", (table) => {
+      const { sqlite } = seeded();
+      const key = REPLACE_GUARDED_KEYS[table][0]?.[0] as string;
+      const rows = sqlite.prepare(`SELECT "${key}" AS key FROM "${table}" LIMIT 2`).all() as { key: string }[];
+      expect(rows.length).toBe(2);
+      expect(() => sqlite.prepare(`UPDATE OR REPLACE "${table}" SET "${key}" = ? WHERE "${key}" = ?`).run(rows[0]?.key, rows[1]?.key)).toThrow(/cannot be replaced/);
+    });
+
+    it("still lets the ordinary edits through", () => {
+      const { sqlite } = seeded();
+      expect(() => sqlite.prepare(`UPDATE person SET name = name`).run()).not.toThrow();
+      expect(() => sqlite.prepare(`UPDATE work_item SET name = name`).run()).not.toThrow();
+    });
   });
 
   it("keeps a gate and its decisions when the gate's parent is restructured", () => {

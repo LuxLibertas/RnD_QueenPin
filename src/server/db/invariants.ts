@@ -25,6 +25,31 @@ export const NO_DELETE_TABLES = [
   "work_item",
 ] as const;
 
+/**
+ * What identifies a row in each table whose rows must never be replaced. INSERT OR REPLACE and UPDATE OR REPLACE
+ * remove a row without firing delete triggers, so these get their own guards. A unique index counts too.
+ */
+export const REPLACE_GUARDED_KEYS: Readonly<Record<(typeof APPEND_ONLY_TABLES)[number] | (typeof NO_DELETE_TABLES)[number], readonly (readonly string[])[]>> = {
+  change_event: [["id"]],
+  criterion_measurement: [["id"]],
+  criterion_version: [["objective_version_id", "criterion_id"]],
+  decision_log: [["id"]],
+  evidence: [["id"]],
+  gate: [["id"]],
+  gate_criterion: [["id"]],
+  gate_decision: [["id"]],
+  hypothesis: [["id"]],
+  milestone: [["id"]],
+  objective: [["work_item_id"]],
+  objective_version: [["id"], ["objective_id", "version_no"]],
+  person: [["id"]],
+  progress_signal: [["id"]],
+  project: [["work_item_id"]],
+  rebaseline: [["id"]],
+  risk: [["id"]],
+  work_item: [["id"]],
+};
+
 export const GUARD_TRIGGERS = [
   "allocation_no_overlap_insert",
   "allocation_no_overlap_update",
@@ -39,6 +64,8 @@ export const GUARD_TRIGGERS = [
 export const EXPECTED_TRIGGERS: readonly string[] = [
   ...APPEND_ONLY_TABLES.flatMap((table) => [`${table}_no_update`, `${table}_no_delete`]),
   ...NO_DELETE_TABLES.map((table) => `${table}_no_delete`),
+  ...APPEND_ONLY_TABLES.map((table) => `${table}_no_replace`),
+  ...NO_DELETE_TABLES.flatMap((table) => [`${table}_no_replace`, `${table}_key_is_fixed`]),
   ...GUARD_TRIGGERS,
 ].sort();
 

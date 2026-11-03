@@ -1,0 +1,3710 @@
+{
+  "id": "b9dffc10-42ed-49f3-ab33-dcfda3d19b6a",
+  "prevId": "0e481fd9-282d-4400-8eda-dd7c304edbd9",
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "allocation": {
+      "name": "allocation",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "scenario_id": {
+          "name": "scenario_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mfte": {
+          "name": "mfte",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "allocation_real_plan_unique": {
+          "name": "allocation_real_plan_unique",
+          "columns": [
+            "person_id",
+            "work_item_id",
+            "start_date"
+          ],
+          "where": "\"scenario_id\" IS NULL",
+          "isUnique": true
+        },
+        "allocation_scenario_unique": {
+          "name": "allocation_scenario_unique",
+          "columns": [
+            "person_id",
+            "work_item_id",
+            "scenario_id",
+            "start_date"
+          ],
+          "where": "\"scenario_id\" IS NOT NULL",
+          "isUnique": true
+        },
+        "allocation_work_item_idx": {
+          "name": "allocation_work_item_idx",
+          "columns": [
+            "work_item_id",
+            "start_date"
+          ],
+          "isUnique": false
+        },
+        "allocation_scenario_idx": {
+          "name": "allocation_scenario_idx",
+          "columns": [
+            "scenario_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "allocation_person_id_person_id_fk": {
+          "name": "allocation_person_id_person_id_fk",
+          "tableFrom": "allocation",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "allocation_work_item_id_work_item_id_fk": {
+          "name": "allocation_work_item_id_work_item_id_fk",
+          "tableFrom": "allocation",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "allocation_scenario_id_scenario_id_fk": {
+          "name": "allocation_scenario_id_scenario_id_fk",
+          "tableFrom": "allocation",
+          "columnsFrom": [
+            "scenario_id"
+          ],
+          "tableTo": "scenario",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "allocation_start_date_is_date": {
+          "name": "allocation_start_date_is_date",
+          "value": "date(\"start_date\") IS \"start_date\""
+        },
+        "allocation_end_date_is_date": {
+          "name": "allocation_end_date_is_date",
+          "value": "date(\"end_date\") IS \"end_date\""
+        },
+        "allocation_start_date_before_end_date": {
+          "name": "allocation_start_date_before_end_date",
+          "value": "\"end_date\" IS NULL OR \"start_date\" IS NULL OR \"start_date\" <= \"end_date\""
+        },
+        "allocation_mfte_valid": {
+          "name": "allocation_mfte_valid",
+          "value": "\"mfte\" > 0 OR (\"mfte\" = 0 AND \"scenario_id\" IS NOT NULL)"
+        }
+      }
+    },
+    "change_event": {
+      "name": "change_event",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "is_significant": {
+          "name": "is_significant",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "change_event_work_item_idx": {
+          "name": "change_event_work_item_idx",
+          "columns": [
+            "work_item_id",
+            "occurred_at"
+          ],
+          "isUnique": false
+        },
+        "change_event_entity_idx": {
+          "name": "change_event_entity_idx",
+          "columns": [
+            "entity_type",
+            "entity_id"
+          ],
+          "isUnique": false
+        },
+        "change_event_occurred_idx": {
+          "name": "change_event_occurred_idx",
+          "columns": [
+            "occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "change_event_work_item_id_work_item_id_fk": {
+          "name": "change_event_work_item_id_work_item_id_fk",
+          "tableFrom": "change_event",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "change_event_entity_type_valid": {
+          "name": "change_event_entity_type_valid",
+          "value": "\"entity_type\" IN ('objective', 'project', 'hypothesis', 'milestone', 'gate', 'person', 'allocation', 'requirement', 'unavailability', 'dependency', 'risk', 'decision', 'evidence', 'scenario', 'settings')"
+        },
+        "change_event_is_significant_is_boolean": {
+          "name": "change_event_is_significant_is_boolean",
+          "value": "\"is_significant\" IN (0, 1)"
+        }
+      }
+    },
+    "criterion_measurement": {
+      "name": "criterion_measurement",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criterion_id": {
+          "name": "criterion_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "measured_on": {
+          "name": "measured_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "criterion_measurement_criterion_idx": {
+          "name": "criterion_measurement_criterion_idx",
+          "columns": [
+            "criterion_id",
+            "measured_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "criterion_measurement_criterion_id_success_criterion_id_fk": {
+          "name": "criterion_measurement_criterion_id_success_criterion_id_fk",
+          "tableFrom": "criterion_measurement",
+          "columnsFrom": [
+            "criterion_id"
+          ],
+          "tableTo": "success_criterion",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "criterion_measurement_measured_on_is_date": {
+          "name": "criterion_measurement_measured_on_is_date",
+          "value": "date(\"measured_on\") IS \"measured_on\""
+        }
+      }
+    },
+    "criterion_version": {
+      "name": "criterion_version",
+      "columns": {
+        "objective_version_id": {
+          "name": "objective_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criterion_id": {
+          "name": "criterion_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "metric": {
+          "name": "metric",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unit": {
+          "name": "unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "baseline_value": {
+          "name": "baseline_value",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "target_value": {
+          "name": "target_value",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "criterion_version_criterion_idx": {
+          "name": "criterion_version_criterion_idx",
+          "columns": [
+            "criterion_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "criterion_version_objective_version_id_objective_version_id_fk": {
+          "name": "criterion_version_objective_version_id_objective_version_id_fk",
+          "tableFrom": "criterion_version",
+          "columnsFrom": [
+            "objective_version_id"
+          ],
+          "tableTo": "objective_version",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "criterion_version_criterion_id_success_criterion_id_fk": {
+          "name": "criterion_version_criterion_id_success_criterion_id_fk",
+          "tableFrom": "criterion_version",
+          "columnsFrom": [
+            "criterion_id"
+          ],
+          "tableTo": "success_criterion",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "criterion_version_objective_version_id_criterion_id_pk": {
+          "columns": [
+            "objective_version_id",
+            "criterion_id"
+          ],
+          "name": "criterion_version_objective_version_id_criterion_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "decision_log": {
+      "name": "decision_log",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rationale": {
+          "name": "rationale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decided_by_id": {
+          "name": "decided_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decided_on": {
+          "name": "decided_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supersedes_id": {
+          "name": "supersedes_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "correction_reason": {
+          "name": "correction_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "decision_log_work_item_idx": {
+          "name": "decision_log_work_item_idx",
+          "columns": [
+            "work_item_id",
+            "decided_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "decision_log_work_item_id_work_item_id_fk": {
+          "name": "decision_log_work_item_id_work_item_id_fk",
+          "tableFrom": "decision_log",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "decision_log_decided_by_id_person_id_fk": {
+          "name": "decision_log_decided_by_id_person_id_fk",
+          "tableFrom": "decision_log",
+          "columnsFrom": [
+            "decided_by_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "decision_log_supersedes_id_decision_log_id_fk": {
+          "name": "decision_log_supersedes_id_decision_log_id_fk",
+          "tableFrom": "decision_log",
+          "columnsFrom": [
+            "supersedes_id"
+          ],
+          "tableTo": "decision_log",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "decision_log_category_valid": {
+          "name": "decision_log_category_valid",
+          "value": "\"category\" IN ('approach', 'scope', 'priority', 'resources', 'termination', 'other')"
+        },
+        "decision_log_decided_on_is_date": {
+          "name": "decision_log_decided_on_is_date",
+          "value": "date(\"decided_on\") IS \"decided_on\""
+        },
+        "decision_log_correction_has_reason": {
+          "name": "decision_log_correction_has_reason",
+          "value": "\"supersedes_id\" IS NULL OR \"correction_reason\" IS NOT NULL"
+        }
+      }
+    },
+    "dependency": {
+      "name": "dependency",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "blocker_work_item_id": {
+          "name": "blocker_work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "blocker_milestone_id": {
+          "name": "blocker_milestone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "blocked_work_item_id": {
+          "name": "blocked_work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "blocked_milestone_id": {
+          "name": "blocked_milestone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "dependency_blocker_item_idx": {
+          "name": "dependency_blocker_item_idx",
+          "columns": [
+            "blocker_work_item_id"
+          ],
+          "isUnique": false
+        },
+        "dependency_blocker_milestone_idx": {
+          "name": "dependency_blocker_milestone_idx",
+          "columns": [
+            "blocker_milestone_id"
+          ],
+          "isUnique": false
+        },
+        "dependency_blocked_item_idx": {
+          "name": "dependency_blocked_item_idx",
+          "columns": [
+            "blocked_work_item_id"
+          ],
+          "isUnique": false
+        },
+        "dependency_blocked_milestone_idx": {
+          "name": "dependency_blocked_milestone_idx",
+          "columns": [
+            "blocked_milestone_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "dependency_blocker_work_item_id_work_item_id_fk": {
+          "name": "dependency_blocker_work_item_id_work_item_id_fk",
+          "tableFrom": "dependency",
+          "columnsFrom": [
+            "blocker_work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "dependency_blocker_milestone_id_milestone_id_fk": {
+          "name": "dependency_blocker_milestone_id_milestone_id_fk",
+          "tableFrom": "dependency",
+          "columnsFrom": [
+            "blocker_milestone_id"
+          ],
+          "tableTo": "milestone",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "dependency_blocked_work_item_id_work_item_id_fk": {
+          "name": "dependency_blocked_work_item_id_work_item_id_fk",
+          "tableFrom": "dependency",
+          "columnsFrom": [
+            "blocked_work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "dependency_blocked_milestone_id_milestone_id_fk": {
+          "name": "dependency_blocked_milestone_id_milestone_id_fk",
+          "tableFrom": "dependency",
+          "columnsFrom": [
+            "blocked_milestone_id"
+          ],
+          "tableTo": "milestone",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "dependency_type_valid": {
+          "name": "dependency_type_valid",
+          "value": "\"type\" IN ('requires_completion', 'requires_start')"
+        },
+        "dependency_one_blocker": {
+          "name": "dependency_one_blocker",
+          "value": "(\"blocker_work_item_id\" IS NOT NULL) + (\"blocker_milestone_id\" IS NOT NULL) = 1"
+        },
+        "dependency_one_blocked": {
+          "name": "dependency_one_blocked",
+          "value": "(\"blocked_work_item_id\" IS NOT NULL) + (\"blocked_milestone_id\" IS NOT NULL) = 1"
+        },
+        "dependency_not_self": {
+          "name": "dependency_not_self",
+          "value": "\"blocker_work_item_id\" IS NOT \"blocked_work_item_id\" OR \"blocker_work_item_id\" IS NULL"
+        },
+        "dependency_milestone_not_self": {
+          "name": "dependency_milestone_not_self",
+          "value": "\"blocker_milestone_id\" IS NOT \"blocked_milestone_id\" OR \"blocker_milestone_id\" IS NULL"
+        }
+      }
+    },
+    "evidence": {
+      "name": "evidence",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "uri": {
+          "name": "uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "recorded_on": {
+          "name": "recorded_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_version_id": {
+          "name": "objective_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "evidence_objective_version_id_objective_version_id_fk": {
+          "name": "evidence_objective_version_id_objective_version_id_fk",
+          "tableFrom": "evidence",
+          "columnsFrom": [
+            "objective_version_id"
+          ],
+          "tableTo": "objective_version",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "evidence_kind_valid": {
+          "name": "evidence_kind_valid",
+          "value": "\"kind\" IN ('link', 'file', 'summary')"
+        },
+        "evidence_recorded_on_is_date": {
+          "name": "evidence_recorded_on_is_date",
+          "value": "date(\"recorded_on\") IS \"recorded_on\""
+        }
+      }
+    },
+    "evidence_link": {
+      "name": "evidence_link",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "evidence_id": {
+          "name": "evidence_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "milestone_id": {
+          "name": "milestone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hypothesis_id": {
+          "name": "hypothesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "evidence_link_work_item_unique": {
+          "name": "evidence_link_work_item_unique",
+          "columns": [
+            "evidence_id",
+            "work_item_id"
+          ],
+          "where": "\"work_item_id\" IS NOT NULL",
+          "isUnique": true
+        },
+        "evidence_link_milestone_unique": {
+          "name": "evidence_link_milestone_unique",
+          "columns": [
+            "evidence_id",
+            "milestone_id"
+          ],
+          "where": "\"milestone_id\" IS NOT NULL",
+          "isUnique": true
+        },
+        "evidence_link_gate_unique": {
+          "name": "evidence_link_gate_unique",
+          "columns": [
+            "evidence_id",
+            "gate_id"
+          ],
+          "where": "\"gate_id\" IS NOT NULL",
+          "isUnique": true
+        },
+        "evidence_link_hypothesis_unique": {
+          "name": "evidence_link_hypothesis_unique",
+          "columns": [
+            "evidence_id",
+            "hypothesis_id"
+          ],
+          "where": "\"hypothesis_id\" IS NOT NULL",
+          "isUnique": true
+        },
+        "evidence_link_gate_idx": {
+          "name": "evidence_link_gate_idx",
+          "columns": [
+            "gate_id"
+          ],
+          "isUnique": false
+        },
+        "evidence_link_hypothesis_idx": {
+          "name": "evidence_link_hypothesis_idx",
+          "columns": [
+            "hypothesis_id"
+          ],
+          "isUnique": false
+        },
+        "evidence_link_milestone_idx": {
+          "name": "evidence_link_milestone_idx",
+          "columns": [
+            "milestone_id"
+          ],
+          "isUnique": false
+        },
+        "evidence_link_work_item_idx": {
+          "name": "evidence_link_work_item_idx",
+          "columns": [
+            "work_item_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "evidence_link_evidence_id_evidence_id_fk": {
+          "name": "evidence_link_evidence_id_evidence_id_fk",
+          "tableFrom": "evidence_link",
+          "columnsFrom": [
+            "evidence_id"
+          ],
+          "tableTo": "evidence",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "evidence_link_work_item_id_work_item_id_fk": {
+          "name": "evidence_link_work_item_id_work_item_id_fk",
+          "tableFrom": "evidence_link",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "evidence_link_milestone_id_milestone_id_fk": {
+          "name": "evidence_link_milestone_id_milestone_id_fk",
+          "tableFrom": "evidence_link",
+          "columnsFrom": [
+            "milestone_id"
+          ],
+          "tableTo": "milestone",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "evidence_link_gate_id_gate_id_fk": {
+          "name": "evidence_link_gate_id_gate_id_fk",
+          "tableFrom": "evidence_link",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "evidence_link_hypothesis_id_hypothesis_id_fk": {
+          "name": "evidence_link_hypothesis_id_hypothesis_id_fk",
+          "tableFrom": "evidence_link",
+          "columnsFrom": [
+            "hypothesis_id"
+          ],
+          "tableTo": "hypothesis",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "evidence_link_one_target": {
+          "name": "evidence_link_one_target",
+          "value": "(\"work_item_id\" IS NOT NULL) + (\"milestone_id\" IS NOT NULL) + (\"gate_id\" IS NOT NULL) + (\"hypothesis_id\" IS NOT NULL) = 1"
+        }
+      }
+    },
+    "gate": {
+      "name": "gate",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_version_id": {
+          "name": "objective_version_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decision_owner_id": {
+          "name": "decision_owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "baseline_date": {
+          "name": "baseline_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "forecast_date": {
+          "name": "forecast_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "scientific_question": {
+          "name": "scientific_question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "original_hypothesis": {
+          "name": "original_hypothesis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "evidence_required": {
+          "name": "evidence_required",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "key_uncertainties": {
+          "name": "key_uncertainties",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "owner_recommendation": {
+          "name": "owner_recommendation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "criteria_locked_at": {
+          "name": "criteria_locked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "gate_work_item_idx": {
+          "name": "gate_work_item_idx",
+          "columns": [
+            "work_item_id"
+          ],
+          "isUnique": false
+        },
+        "gate_forecast_idx": {
+          "name": "gate_forecast_idx",
+          "columns": [
+            "forecast_date"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gate_work_item_id_work_item_id_fk": {
+          "name": "gate_work_item_id_work_item_id_fk",
+          "tableFrom": "gate",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "gate_objective_version_id_objective_version_id_fk": {
+          "name": "gate_objective_version_id_objective_version_id_fk",
+          "tableFrom": "gate",
+          "columnsFrom": [
+            "objective_version_id"
+          ],
+          "tableTo": "objective_version",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "gate_decision_owner_id_person_id_fk": {
+          "name": "gate_decision_owner_id_person_id_fk",
+          "tableFrom": "gate",
+          "columnsFrom": [
+            "decision_owner_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gate_baseline_date_is_date": {
+          "name": "gate_baseline_date_is_date",
+          "value": "date(\"baseline_date\") IS \"baseline_date\""
+        },
+        "gate_forecast_date_is_date": {
+          "name": "gate_forecast_date_is_date",
+          "value": "date(\"forecast_date\") IS \"forecast_date\""
+        }
+      }
+    },
+    "gate_condition": {
+      "name": "gate_condition",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "decision_id": {
+          "name": "decision_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "due_date": {
+          "name": "due_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolved_on": {
+          "name": "resolved_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "gate_condition_decision_idx": {
+          "name": "gate_condition_decision_idx",
+          "columns": [
+            "decision_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gate_condition_decision_id_gate_decision_id_fk": {
+          "name": "gate_condition_decision_id_gate_decision_id_fk",
+          "tableFrom": "gate_condition",
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "tableTo": "gate_decision",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gate_condition_status_valid": {
+          "name": "gate_condition_status_valid",
+          "value": "\"status\" IN ('open', 'met', 'waived')"
+        },
+        "gate_condition_due_date_is_date": {
+          "name": "gate_condition_due_date_is_date",
+          "value": "date(\"due_date\") IS \"due_date\""
+        },
+        "gate_condition_resolved_on_is_date": {
+          "name": "gate_condition_resolved_on_is_date",
+          "value": "date(\"resolved_on\") IS \"resolved_on\""
+        },
+        "gate_condition_resolved_has_date": {
+          "name": "gate_condition_resolved_has_date",
+          "value": "(\"status\" = 'open') = (\"resolved_on\" IS NULL)"
+        }
+      }
+    },
+    "gate_criterion": {
+      "name": "gate_criterion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supersedes_id": {
+          "name": "supersedes_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_withdrawn": {
+          "name": "is_withdrawn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "is_post_hoc": {
+          "name": "is_post_hoc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "post_hoc_reason": {
+          "name": "post_hoc_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "gate_criterion_gate_idx": {
+          "name": "gate_criterion_gate_idx",
+          "columns": [
+            "gate_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gate_criterion_gate_id_gate_id_fk": {
+          "name": "gate_criterion_gate_id_gate_id_fk",
+          "tableFrom": "gate_criterion",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "gate_criterion_supersedes_id_gate_criterion_id_fk": {
+          "name": "gate_criterion_supersedes_id_gate_criterion_id_fk",
+          "tableFrom": "gate_criterion",
+          "columnsFrom": [
+            "supersedes_id"
+          ],
+          "tableTo": "gate_criterion",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gate_criterion_is_withdrawn_is_boolean": {
+          "name": "gate_criterion_is_withdrawn_is_boolean",
+          "value": "\"is_withdrawn\" IN (0, 1)"
+        },
+        "gate_criterion_is_post_hoc_is_boolean": {
+          "name": "gate_criterion_is_post_hoc_is_boolean",
+          "value": "\"is_post_hoc\" IN (0, 1)"
+        },
+        "gate_criterion_post_hoc_has_reason": {
+          "name": "gate_criterion_post_hoc_has_reason",
+          "value": "\"is_post_hoc\" = 0 OR \"post_hoc_reason\" IS NOT NULL"
+        }
+      }
+    },
+    "gate_decision": {
+      "name": "gate_decision",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rationale": {
+          "name": "rationale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resources_authorised": {
+          "name": "resources_authorised",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "next_review_date": {
+          "name": "next_review_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decided_by_id": {
+          "name": "decided_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decided_on": {
+          "name": "decided_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "supersedes_id": {
+          "name": "supersedes_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "correction_reason": {
+          "name": "correction_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "gate_decision_gate_idx": {
+          "name": "gate_decision_gate_idx",
+          "columns": [
+            "gate_id",
+            "decided_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gate_decision_gate_id_gate_id_fk": {
+          "name": "gate_decision_gate_id_gate_id_fk",
+          "tableFrom": "gate_decision",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "gate_decision_decided_by_id_person_id_fk": {
+          "name": "gate_decision_decided_by_id_person_id_fk",
+          "tableFrom": "gate_decision",
+          "columnsFrom": [
+            "decided_by_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "gate_decision_supersedes_id_gate_decision_id_fk": {
+          "name": "gate_decision_supersedes_id_gate_decision_id_fk",
+          "tableFrom": "gate_decision",
+          "columnsFrom": [
+            "supersedes_id"
+          ],
+          "tableTo": "gate_decision",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "gate_decision_outcome_valid": {
+          "name": "gate_decision_outcome_valid",
+          "value": "\"outcome\" IN ('go', 'conditional_go', 'pivot', 'no_go', 'defer')"
+        },
+        "gate_decision_next_review_date_is_date": {
+          "name": "gate_decision_next_review_date_is_date",
+          "value": "date(\"next_review_date\") IS \"next_review_date\""
+        },
+        "gate_decision_decided_on_is_date": {
+          "name": "gate_decision_decided_on_is_date",
+          "value": "date(\"decided_on\") IS \"decided_on\""
+        },
+        "gate_decision_correction_has_reason": {
+          "name": "gate_decision_correction_has_reason",
+          "value": "\"supersedes_id\" IS NULL OR \"correction_reason\" IS NOT NULL"
+        }
+      }
+    },
+    "hypothesis": {
+      "name": "hypothesis",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_id": {
+          "name": "objective_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "statement": {
+          "name": "statement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "status_reason": {
+          "name": "status_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "hypothesis_objective_idx": {
+          "name": "hypothesis_objective_idx",
+          "columns": [
+            "objective_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "hypothesis_objective_id_objective_work_item_id_fk": {
+          "name": "hypothesis_objective_id_objective_work_item_id_fk",
+          "tableFrom": "hypothesis",
+          "columnsFrom": [
+            "objective_id"
+          ],
+          "tableTo": "objective",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "hypothesis_status_valid": {
+          "name": "hypothesis_status_valid",
+          "value": "\"status\" IN ('open', 'supported', 'refuted', 'abandoned')"
+        }
+      }
+    },
+    "hypothesis_gate": {
+      "name": "hypothesis_gate",
+      "columns": {
+        "hypothesis_id": {
+          "name": "hypothesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "hypothesis_gate_gate_idx": {
+          "name": "hypothesis_gate_gate_idx",
+          "columns": [
+            "gate_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "hypothesis_gate_hypothesis_id_hypothesis_id_fk": {
+          "name": "hypothesis_gate_hypothesis_id_hypothesis_id_fk",
+          "tableFrom": "hypothesis_gate",
+          "columnsFrom": [
+            "hypothesis_id"
+          ],
+          "tableTo": "hypothesis",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "hypothesis_gate_gate_id_gate_id_fk": {
+          "name": "hypothesis_gate_gate_id_gate_id_fk",
+          "tableFrom": "hypothesis_gate",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "hypothesis_gate_hypothesis_id_gate_id_pk": {
+          "columns": [
+            "hypothesis_id",
+            "gate_id"
+          ],
+          "name": "hypothesis_gate_hypothesis_id_gate_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "hypothesis_project": {
+      "name": "hypothesis_project",
+      "columns": {
+        "hypothesis_id": {
+          "name": "hypothesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "hypothesis_project_project_idx": {
+          "name": "hypothesis_project_project_idx",
+          "columns": [
+            "project_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "hypothesis_project_hypothesis_id_hypothesis_id_fk": {
+          "name": "hypothesis_project_hypothesis_id_hypothesis_id_fk",
+          "tableFrom": "hypothesis_project",
+          "columnsFrom": [
+            "hypothesis_id"
+          ],
+          "tableTo": "hypothesis",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "hypothesis_project_project_id_project_work_item_id_fk": {
+          "name": "hypothesis_project_project_id_project_work_item_id_fk",
+          "tableFrom": "hypothesis_project",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "tableTo": "project",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "hypothesis_project_hypothesis_id_project_id_pk": {
+          "columns": [
+            "hypothesis_id",
+            "project_id"
+          ],
+          "name": "hypothesis_project_hypothesis_id_project_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "milestone": {
+      "name": "milestone",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "baseline_date": {
+          "name": "baseline_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "forecast_date": {
+          "name": "forecast_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "actual_date": {
+          "name": "actual_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'not_started'"
+        },
+        "is_critical": {
+          "name": "is_critical",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "milestone_work_item_idx": {
+          "name": "milestone_work_item_idx",
+          "columns": [
+            "work_item_id"
+          ],
+          "isUnique": false
+        },
+        "milestone_forecast_idx": {
+          "name": "milestone_forecast_idx",
+          "columns": [
+            "forecast_date"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "milestone_work_item_id_work_item_id_fk": {
+          "name": "milestone_work_item_id_work_item_id_fk",
+          "tableFrom": "milestone",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "milestone_owner_id_person_id_fk": {
+          "name": "milestone_owner_id_person_id_fk",
+          "tableFrom": "milestone",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "milestone_status_valid": {
+          "name": "milestone_status_valid",
+          "value": "\"status\" IN ('not_started', 'in_progress', 'completed', 'blocked')"
+        },
+        "milestone_baseline_date_is_date": {
+          "name": "milestone_baseline_date_is_date",
+          "value": "date(\"baseline_date\") IS \"baseline_date\""
+        },
+        "milestone_forecast_date_is_date": {
+          "name": "milestone_forecast_date_is_date",
+          "value": "date(\"forecast_date\") IS \"forecast_date\""
+        },
+        "milestone_actual_date_is_date": {
+          "name": "milestone_actual_date_is_date",
+          "value": "date(\"actual_date\") IS \"actual_date\""
+        },
+        "milestone_is_critical_is_boolean": {
+          "name": "milestone_is_critical_is_boolean",
+          "value": "\"is_critical\" IN (0, 1)"
+        },
+        "milestone_completed_has_actual": {
+          "name": "milestone_completed_has_actual",
+          "value": "(\"status\" = 'completed') = (\"actual_date\" IS NOT NULL)"
+        }
+      }
+    },
+    "milestone_gate": {
+      "name": "milestone_gate",
+      "columns": {
+        "milestone_id": {
+          "name": "milestone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "milestone_gate_gate_idx": {
+          "name": "milestone_gate_gate_idx",
+          "columns": [
+            "gate_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "milestone_gate_milestone_id_milestone_id_fk": {
+          "name": "milestone_gate_milestone_id_milestone_id_fk",
+          "tableFrom": "milestone_gate",
+          "columnsFrom": [
+            "milestone_id"
+          ],
+          "tableTo": "milestone",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "milestone_gate_gate_id_gate_id_fk": {
+          "name": "milestone_gate_gate_id_gate_id_fk",
+          "tableFrom": "milestone_gate",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "milestone_gate_milestone_id_gate_id_pk": {
+          "columns": [
+            "milestone_id",
+            "gate_id"
+          ],
+          "name": "milestone_gate_milestone_id_gate_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "objective": {
+      "name": "objective",
+      "columns": {
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'objective'"
+        },
+        "target_date": {
+          "name": "target_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "review_date": {
+          "name": "review_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "objective_work_item_id_kind_work_item_id_kind_fk": {
+          "name": "objective_work_item_id_kind_work_item_id_kind_fk",
+          "tableFrom": "objective",
+          "columnsFrom": [
+            "work_item_id",
+            "kind"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id",
+            "kind"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "objective_kind_fixed": {
+          "name": "objective_kind_fixed",
+          "value": "\"kind\" = 'objective'"
+        },
+        "objective_target_date_is_date": {
+          "name": "objective_target_date_is_date",
+          "value": "date(\"target_date\") IS \"target_date\""
+        },
+        "objective_review_date_is_date": {
+          "name": "objective_review_date_is_date",
+          "value": "date(\"review_date\") IS \"review_date\""
+        }
+      }
+    },
+    "objective_version": {
+      "name": "objective_version",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_id": {
+          "name": "objective_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version_no": {
+          "name": "version_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "rationale": {
+          "name": "rationale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "target_outcome": {
+          "name": "target_outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "objective_version_no_unique": {
+          "name": "objective_version_no_unique",
+          "columns": [
+            "objective_id",
+            "version_no"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "objective_version_objective_id_objective_work_item_id_fk": {
+          "name": "objective_version_objective_id_objective_work_item_id_fk",
+          "tableFrom": "objective_version",
+          "columnsFrom": [
+            "objective_id"
+          ],
+          "tableTo": "objective",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "objective_version_no_positive": {
+          "name": "objective_version_no_positive",
+          "value": "\"version_no\" >= 1"
+        }
+      }
+    },
+    "person": {
+      "name": "person",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "capacity_mfte": {
+          "name": "capacity_mfte",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "person_capacity_range": {
+          "name": "person_capacity_range",
+          "value": "\"capacity_mfte\" BETWEEN 0 AND 1000"
+        }
+      }
+    },
+    "person_skill": {
+      "name": "person_skill",
+      "columns": {
+        "person_id": {
+          "name": "person_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill_id": {
+          "name": "skill_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "person_skill_skill_idx": {
+          "name": "person_skill_skill_idx",
+          "columns": [
+            "skill_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "person_skill_person_id_person_id_fk": {
+          "name": "person_skill_person_id_person_id_fk",
+          "tableFrom": "person_skill",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "person_skill_skill_id_skill_id_fk": {
+          "name": "person_skill_skill_id_skill_id_fk",
+          "tableFrom": "person_skill",
+          "columnsFrom": [
+            "skill_id"
+          ],
+          "tableTo": "skill",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "person_skill_person_id_skill_id_pk": {
+          "columns": [
+            "person_id",
+            "skill_id"
+          ],
+          "name": "person_skill_person_id_skill_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "progress_signal": {
+      "name": "progress_signal",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_kind": {
+          "name": "work_item_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rating": {
+          "name": "rating",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "signal_on": {
+          "name": "signal_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "progress_signal_item_idx": {
+          "name": "progress_signal_item_idx",
+          "columns": [
+            "work_item_id",
+            "signal_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "progress_signal_work_item_id_work_item_kind_work_item_id_kind_fk": {
+          "name": "progress_signal_work_item_id_work_item_kind_work_item_id_kind_fk",
+          "tableFrom": "progress_signal",
+          "columnsFrom": [
+            "work_item_id",
+            "work_item_kind"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id",
+            "kind"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "progress_signal_signal_on_is_date": {
+          "name": "progress_signal_signal_on_is_date",
+          "value": "date(\"signal_on\") IS \"signal_on\""
+        },
+        "progress_signal_rating_valid_for_kind": {
+          "name": "progress_signal_rating_valid_for_kind",
+          "value": "(\"work_item_kind\" = 'project' AND \"rating\" IN ('on_track', 'at_risk', 'off_track')) OR (\"work_item_kind\" = 'objective' AND \"rating\" IN ('low', 'medium', 'high'))"
+        }
+      }
+    },
+    "project": {
+      "name": "project",
+      "columns": {
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'project'"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "deliverables": {
+          "name": "deliverables",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "baseline_start_date": {
+          "name": "baseline_start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "baseline_end_date": {
+          "name": "baseline_end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "forecast_start_date": {
+          "name": "forecast_start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "forecast_end_date": {
+          "name": "forecast_end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "actual_start_date": {
+          "name": "actual_start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "actual_end_date": {
+          "name": "actual_end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_work_item_id_kind_work_item_id_kind_fk": {
+          "name": "project_work_item_id_kind_work_item_id_kind_fk",
+          "tableFrom": "project",
+          "columnsFrom": [
+            "work_item_id",
+            "kind"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id",
+            "kind"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "project_kind_fixed": {
+          "name": "project_kind_fixed",
+          "value": "\"kind\" = 'project'"
+        },
+        "project_baseline_start_date_is_date": {
+          "name": "project_baseline_start_date_is_date",
+          "value": "date(\"baseline_start_date\") IS \"baseline_start_date\""
+        },
+        "project_baseline_end_date_is_date": {
+          "name": "project_baseline_end_date_is_date",
+          "value": "date(\"baseline_end_date\") IS \"baseline_end_date\""
+        },
+        "project_forecast_start_date_is_date": {
+          "name": "project_forecast_start_date_is_date",
+          "value": "date(\"forecast_start_date\") IS \"forecast_start_date\""
+        },
+        "project_forecast_end_date_is_date": {
+          "name": "project_forecast_end_date_is_date",
+          "value": "date(\"forecast_end_date\") IS \"forecast_end_date\""
+        },
+        "project_actual_start_date_is_date": {
+          "name": "project_actual_start_date_is_date",
+          "value": "date(\"actual_start_date\") IS \"actual_start_date\""
+        },
+        "project_actual_end_date_is_date": {
+          "name": "project_actual_end_date_is_date",
+          "value": "date(\"actual_end_date\") IS \"actual_end_date\""
+        },
+        "project_baseline_start_date_before_baseline_end_date": {
+          "name": "project_baseline_start_date_before_baseline_end_date",
+          "value": "\"baseline_end_date\" IS NULL OR \"baseline_start_date\" IS NULL OR \"baseline_start_date\" <= \"baseline_end_date\""
+        },
+        "project_forecast_start_date_before_forecast_end_date": {
+          "name": "project_forecast_start_date_before_forecast_end_date",
+          "value": "\"forecast_end_date\" IS NULL OR \"forecast_start_date\" IS NULL OR \"forecast_start_date\" <= \"forecast_end_date\""
+        },
+        "project_actual_start_date_before_actual_end_date": {
+          "name": "project_actual_start_date_before_actual_end_date",
+          "value": "\"actual_end_date\" IS NULL OR \"actual_start_date\" IS NULL OR \"actual_start_date\" <= \"actual_end_date\""
+        }
+      }
+    },
+    "project_objective": {
+      "name": "project_objective",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_id": {
+          "name": "objective_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "project_objective_objective_idx": {
+          "name": "project_objective_objective_idx",
+          "columns": [
+            "objective_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "project_objective_project_id_project_work_item_id_fk": {
+          "name": "project_objective_project_id_project_work_item_id_fk",
+          "tableFrom": "project_objective",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "tableTo": "project",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "project_objective_objective_id_objective_work_item_id_fk": {
+          "name": "project_objective_objective_id_objective_work_item_id_fk",
+          "tableFrom": "project_objective",
+          "columnsFrom": [
+            "objective_id"
+          ],
+          "tableTo": "objective",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_objective_project_id_objective_id_pk": {
+          "columns": [
+            "project_id",
+            "objective_id"
+          ],
+          "name": "project_objective_project_id_objective_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "rebaseline": {
+      "name": "rebaseline",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "milestone_id": {
+          "name": "milestone_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "field": {
+          "name": "field",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "old_date": {
+          "name": "old_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "new_date": {
+          "name": "new_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "rebaseline_project_idx": {
+          "name": "rebaseline_project_idx",
+          "columns": [
+            "project_id"
+          ],
+          "isUnique": false
+        },
+        "rebaseline_milestone_idx": {
+          "name": "rebaseline_milestone_idx",
+          "columns": [
+            "milestone_id"
+          ],
+          "isUnique": false
+        },
+        "rebaseline_gate_idx": {
+          "name": "rebaseline_gate_idx",
+          "columns": [
+            "gate_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "rebaseline_project_id_project_work_item_id_fk": {
+          "name": "rebaseline_project_id_project_work_item_id_fk",
+          "tableFrom": "rebaseline",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "tableTo": "project",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "rebaseline_milestone_id_milestone_id_fk": {
+          "name": "rebaseline_milestone_id_milestone_id_fk",
+          "tableFrom": "rebaseline",
+          "columnsFrom": [
+            "milestone_id"
+          ],
+          "tableTo": "milestone",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "rebaseline_gate_id_gate_id_fk": {
+          "name": "rebaseline_gate_id_gate_id_fk",
+          "tableFrom": "rebaseline",
+          "columnsFrom": [
+            "gate_id"
+          ],
+          "tableTo": "gate",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "rebaseline_one_subject": {
+          "name": "rebaseline_one_subject",
+          "value": "(\"project_id\" IS NOT NULL) + (\"milestone_id\" IS NOT NULL) + (\"gate_id\" IS NOT NULL) = 1"
+        },
+        "rebaseline_field_valid": {
+          "name": "rebaseline_field_valid",
+          "value": "\"field\" IN ('date', 'start', 'end')"
+        },
+        "rebaseline_old_date_is_date": {
+          "name": "rebaseline_old_date_is_date",
+          "value": "date(\"old_date\") IS \"old_date\""
+        },
+        "rebaseline_new_date_is_date": {
+          "name": "rebaseline_new_date_is_date",
+          "value": "date(\"new_date\") IS \"new_date\""
+        },
+        "rebaseline_reason_present": {
+          "name": "rebaseline_reason_present",
+          "value": "length(trim(\"reason\")) > 0"
+        },
+        "rebaseline_dates_differ": {
+          "name": "rebaseline_dates_differ",
+          "value": "\"old_date\" <> \"new_date\""
+        },
+        "rebaseline_field_matches_subject": {
+          "name": "rebaseline_field_matches_subject",
+          "value": "(\"project_id\" IS NOT NULL AND \"field\" IN ('start', 'end')) OR (\"project_id\" IS NULL AND \"field\" = 'date')"
+        }
+      }
+    },
+    "requirement": {
+      "name": "requirement",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill_id": {
+          "name": "skill_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mfte": {
+          "name": "mfte",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "requirement_work_item_idx": {
+          "name": "requirement_work_item_idx",
+          "columns": [
+            "work_item_id",
+            "start_date"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "requirement_work_item_id_work_item_id_fk": {
+          "name": "requirement_work_item_id_work_item_id_fk",
+          "tableFrom": "requirement",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "requirement_skill_id_skill_id_fk": {
+          "name": "requirement_skill_id_skill_id_fk",
+          "tableFrom": "requirement",
+          "columnsFrom": [
+            "skill_id"
+          ],
+          "tableTo": "skill",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "requirement_start_date_is_date": {
+          "name": "requirement_start_date_is_date",
+          "value": "date(\"start_date\") IS \"start_date\""
+        },
+        "requirement_end_date_is_date": {
+          "name": "requirement_end_date_is_date",
+          "value": "date(\"end_date\") IS \"end_date\""
+        },
+        "requirement_start_date_before_end_date": {
+          "name": "requirement_start_date_before_end_date",
+          "value": "\"end_date\" IS NULL OR \"start_date\" IS NULL OR \"start_date\" <= \"end_date\""
+        },
+        "requirement_mfte_positive": {
+          "name": "requirement_mfte_positive",
+          "value": "\"mfte\" > 0"
+        }
+      }
+    },
+    "risk": {
+      "name": "risk",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "probability": {
+          "name": "probability",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "impact": {
+          "name": "impact",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mitigation": {
+          "name": "mitigation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "review_date": {
+          "name": "review_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "risk_work_item_idx": {
+          "name": "risk_work_item_idx",
+          "columns": [
+            "work_item_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "risk_work_item_id_work_item_id_fk": {
+          "name": "risk_work_item_id_work_item_id_fk",
+          "tableFrom": "risk",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "risk_owner_id_person_id_fk": {
+          "name": "risk_owner_id_person_id_fk",
+          "tableFrom": "risk",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "risk_probability_range": {
+          "name": "risk_probability_range",
+          "value": "\"probability\" BETWEEN 1 AND 5"
+        },
+        "risk_impact_range": {
+          "name": "risk_impact_range",
+          "value": "\"impact\" BETWEEN 1 AND 5"
+        },
+        "risk_status_valid": {
+          "name": "risk_status_valid",
+          "value": "\"status\" IN ('open', 'mitigating', 'accepted', 'closed')"
+        },
+        "risk_review_date_is_date": {
+          "name": "risk_review_date_is_date",
+          "value": "date(\"review_date\") IS \"review_date\""
+        }
+      }
+    },
+    "scenario": {
+      "name": "scenario",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "scenario_status_valid": {
+          "name": "scenario_status_valid",
+          "value": "\"status\" IN ('open', 'promoted', 'discarded')"
+        }
+      }
+    },
+    "settings": {
+      "name": "settings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capacity_display": {
+          "name": "capacity_display",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "standard_hours_per_week": {
+          "name": "standard_hours_per_week",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "milestone_lookahead_days": {
+          "name": "milestone_lookahead_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gate_lookahead_days": {
+          "name": "gate_lookahead_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "stale_after_days": {
+          "name": "stale_after_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "max_simultaneous_priorities": {
+          "name": "max_simultaneous_priorities",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "over_allocation_tolerance_percent": {
+          "name": "over_allocation_tolerance_percent",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "critical_risk_score": {
+          "name": "critical_risk_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "backup_dir": {
+          "name": "backup_dir",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "utilisation_window_days": {
+          "name": "utilisation_window_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 28
+        },
+        "hotspot_min_events": {
+          "name": "hotspot_min_events",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 3
+        },
+        "hotspot_window_days": {
+          "name": "hotspot_window_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 7
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "settings_single_row": {
+          "name": "settings_single_row",
+          "value": "\"id\" = 1"
+        },
+        "settings_capacity_display_valid": {
+          "name": "settings_capacity_display_valid",
+          "value": "\"capacity_display\" IN ('fte_percent', 'hours_per_week')"
+        },
+        "settings_hours_positive": {
+          "name": "settings_hours_positive",
+          "value": "\"standard_hours_per_week\" > 0"
+        },
+        "settings_lookahead_non_negative": {
+          "name": "settings_lookahead_non_negative",
+          "value": "\"milestone_lookahead_days\" >= 0 AND \"gate_lookahead_days\" >= 0"
+        },
+        "settings_stale_positive": {
+          "name": "settings_stale_positive",
+          "value": "\"stale_after_days\" > 0"
+        },
+        "settings_priorities_positive": {
+          "name": "settings_priorities_positive",
+          "value": "\"max_simultaneous_priorities\" > 0"
+        },
+        "settings_tolerance_non_negative": {
+          "name": "settings_tolerance_non_negative",
+          "value": "\"over_allocation_tolerance_percent\" >= 0"
+        },
+        "settings_critical_risk_range": {
+          "name": "settings_critical_risk_range",
+          "value": "\"critical_risk_score\" BETWEEN 1 AND 25"
+        }
+      }
+    },
+    "skill": {
+      "name": "skill",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "skill_name_unique": {
+          "name": "skill_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "success_criterion": {
+      "name": "success_criterion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "objective_id": {
+          "name": "objective_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "success_criterion_objective_idx": {
+          "name": "success_criterion_objective_idx",
+          "columns": [
+            "objective_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "success_criterion_objective_id_objective_work_item_id_fk": {
+          "name": "success_criterion_objective_id_objective_work_item_id_fk",
+          "tableFrom": "success_criterion",
+          "columnsFrom": [
+            "objective_id"
+          ],
+          "tableTo": "objective",
+          "columnsTo": [
+            "work_item_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "unavailability": {
+      "name": "unavailability",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "capacity_lost_permille": {
+          "name": "capacity_lost_permille",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1000
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "unavailability_person_idx": {
+          "name": "unavailability_person_idx",
+          "columns": [
+            "person_id",
+            "start_date"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "unavailability_person_id_person_id_fk": {
+          "name": "unavailability_person_id_person_id_fk",
+          "tableFrom": "unavailability",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "unavailability_kind_valid": {
+          "name": "unavailability_kind_valid",
+          "value": "\"kind\" IN ('leave', 'conference', 'working_pattern', 'other')"
+        },
+        "unavailability_start_date_is_date": {
+          "name": "unavailability_start_date_is_date",
+          "value": "date(\"start_date\") IS \"start_date\""
+        },
+        "unavailability_end_date_is_date": {
+          "name": "unavailability_end_date_is_date",
+          "value": "date(\"end_date\") IS \"end_date\""
+        },
+        "unavailability_start_date_before_end_date": {
+          "name": "unavailability_start_date_before_end_date",
+          "value": "\"end_date\" IS NULL OR \"start_date\" IS NULL OR \"start_date\" <= \"end_date\""
+        },
+        "unavailability_lost_range": {
+          "name": "unavailability_lost_range",
+          "value": "\"capacity_lost_permille\" BETWEEN 1 AND 1000"
+        }
+      }
+    },
+    "work_item": {
+      "name": "work_item",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "priority": {
+          "name": "priority",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "strategic_importance": {
+          "name": "strategic_importance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "is_critical": {
+          "name": "is_critical",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "work_item_owner_idx": {
+          "name": "work_item_owner_idx",
+          "columns": [
+            "owner_id"
+          ],
+          "isUnique": false
+        },
+        "work_item_id_kind_unique": {
+          "name": "work_item_id_kind_unique",
+          "columns": [
+            "id",
+            "kind"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "work_item_owner_id_person_id_fk": {
+          "name": "work_item_owner_id_person_id_fk",
+          "tableFrom": "work_item",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "tableTo": "person",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "work_item_kind_valid": {
+          "name": "work_item_kind_valid",
+          "value": "\"kind\" IN ('objective', 'project')"
+        },
+        "work_item_priority_valid": {
+          "name": "work_item_priority_valid",
+          "value": "\"priority\" IN ('critical', 'high', 'medium', 'low')"
+        },
+        "work_item_strategic_importance_valid": {
+          "name": "work_item_strategic_importance_valid",
+          "value": "\"strategic_importance\" IN ('high', 'medium', 'low')"
+        },
+        "work_item_is_critical_is_boolean": {
+          "name": "work_item_is_critical_is_boolean",
+          "value": "\"is_critical\" IN (0, 1)"
+        },
+        "work_item_status_valid_for_kind": {
+          "name": "work_item_status_valid_for_kind",
+          "value": "(\"kind\" = 'objective' AND \"status\" IN ('proposed', 'active', 'on_hold', 'achieved', 'abandoned')) OR (\"kind\" = 'project' AND \"status\" IN ('planned', 'active', 'on_hold', 'blocked', 'completed', 'cancelled'))"
+        }
+      }
+    },
+    "work_item_skill": {
+      "name": "work_item_skill",
+      "columns": {
+        "work_item_id": {
+          "name": "work_item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill_id": {
+          "name": "skill_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "work_item_skill_skill_idx": {
+          "name": "work_item_skill_skill_idx",
+          "columns": [
+            "skill_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "work_item_skill_work_item_id_work_item_id_fk": {
+          "name": "work_item_skill_work_item_id_work_item_id_fk",
+          "tableFrom": "work_item_skill",
+          "columnsFrom": [
+            "work_item_id"
+          ],
+          "tableTo": "work_item",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "work_item_skill_skill_id_skill_id_fk": {
+          "name": "work_item_skill_skill_id_skill_id_fk",
+          "tableFrom": "work_item_skill",
+          "columnsFrom": [
+            "skill_id"
+          ],
+          "tableTo": "skill",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {
+        "work_item_skill_work_item_id_skill_id_pk": {
+          "columns": [
+            "work_item_id",
+            "skill_id"
+          ],
+          "name": "work_item_skill_work_item_id_skill_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
