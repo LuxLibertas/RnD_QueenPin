@@ -347,3 +347,50 @@
 .arrowKnockOn {
   fill: var(--status-danger);
 }
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2rem;
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+}
+
+.noticeError {
+  color: var(--status-danger);
+  font-weight: 500;
+}
+
+.undo {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.draggable:active {
+  cursor: grabbing;
+}
+
+/* Wider than it looks, so the end of a bar is easy to catch. */
+.barEnd {
+  fill: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.barEnd:hover {
+  fill: var(--ink);
+  fill-opacity: 0.25;
+}

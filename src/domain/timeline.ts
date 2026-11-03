@@ -4,7 +4,7 @@ import { gateState, latestDecision } from "./gate-status";
 import { effectiveDate, isOverdue } from "./milestone-status";
 import type { PortfolioEvent } from "./next-event";
 import { isCurrentWork, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
-import type { GateOutcome, MilestoneStatus } from "./vocabulary";
+import { PRIORITIES, WORK_ITEM_KINDS, type GateOutcome, type MilestoneStatus, type Priority, type WorkItemKind } from "./vocabulary";
 
 export type Zoom = "month" | "quarter" | "year";
 
@@ -136,6 +136,10 @@ export interface TimelineMarker {
   outcome: GateOutcome | null;
   /** Where late blockers could push it. Null when nothing is. */
   couldSlipTo: CalendarDate | null;
+  /** Whether it can be dragged: open milestones, and gates waiting on a decision that isn't deferred. */
+  canMove: boolean;
+  /** The baseline, whether or not it differs, so a drag can redraw the ghost. */
+  baseline: CalendarDate | null;
 }
 
 export interface TimelineRow {
@@ -150,6 +154,12 @@ export interface TimelineRow {
   ghostStart: CalendarDate | null;
   ghostEnd: CalendarDate | null;
   markers: TimelineMarker[];
+  baselineStart: CalendarDate | null;
+  baselineEnd: CalendarDate | null;
+  /** Dragging the body moves both dates, so only a project that hasn't started can. */
+  canMoveBar: boolean;
+  /** Dragging the right edge moves the end, for any project that hasn't finished. */
+  canMoveEnd: boolean;
 }
 
 function barOf(item: WorkItemFacts): Pick<TimelineRow, "barStart" | "barEnd" | "isOpenEnded" | "ghostStart" | "ghostEnd"> {
@@ -175,7 +185,37 @@ function barOf(item: WorkItemFacts): Pick<TimelineRow, "barStart" | "barEnd" | "
 const PRIORITY_ORDER: Readonly<Record<WorkItemFacts["priority"], number>> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 /** Current work in timeline order: objectives then projects, most important first. */
-export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDate): TimelineRow[] {
+export interface TimelineFilters {
+  ownerId: string | null;
+  priority: Priority | null;
+  kind: WorkItemKind | null;
+  status: WorkItemFacts["status"] | null;
+}
+
+export const NO_FILTERS: TimelineFilters = { ownerId: null, priority: null, kind: null, status: null };
+
+export const FILTERABLE_STATUSES: readonly WorkItemFacts["status"][] = ["proposed", "planned", "active", "on_hold", "blocked"];
+
+/** Filters from the URL. Anything that isn't a real value is ignored, so a bad link shows everything rather than nothing. */
+export function parseTimelineFilters(params: { owner?: string; priority?: string; kind?: string; status?: string }): TimelineFilters {
+  return {
+    ownerId: params.owner ? params.owner : null,
+    priority: PRIORITIES.find((value) => value === params.priority) ?? null,
+    kind: WORK_ITEM_KINDS.find((value) => value === params.kind) ?? null,
+    status: FILTERABLE_STATUSES.find((value) => value === params.status) ?? null,
+  };
+}
+
+function matchesFilters(item: WorkItemFacts, filters: TimelineFilters): boolean {
+  return (
+    (filters.ownerId === null || item.ownerId === filters.ownerId) &&
+    (filters.priority === null || item.priority === filters.priority) &&
+    (filters.kind === null || item.kind === filters.kind) &&
+    (filters.status === null || item.status === filters.status)
+  );
+}
+
+export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDate, filters: TimelineFilters = NO_FILTERS): TimelineRow[] {
   const analysis = analyseDependencies(snapshot, today);
   const rowFor = (item: WorkItemFacts): TimelineRow => {
     const markers: TimelineMarker[] = [];
@@ -194,6 +234,8 @@ export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDa
         milestoneStatus: milestone.status,
         outcome: null,
         couldSlipTo: knockOnFor(analysis, { kind: "milestone", id: milestone.id })?.couldSlipTo ?? null,
+        canMove: milestone.status !== "completed",
+        baseline: milestone.baselineDate,
       });
     }
     for (const gate of snapshot.gates) {
@@ -214,13 +256,28 @@ export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDa
         milestoneStatus: null,
         outcome: state.latest?.outcome ?? null,
         couldSlipTo: null,
+        // A deferred gate's date comes from its DEFER's review date, so a forecast here wouldn't move it.
+        canMove: state.isAwaitingDecision && !state.isDeferred,
+        baseline: gate.baselineDate,
       });
     }
     markers.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-    return { id: item.id, kind: item.kind, name: item.name, status: item.status, ...barOf(item), markers };
+    const isProject = item.kind === "project";
+    return {
+      id: item.id,
+      kind: item.kind,
+      name: item.name,
+      status: item.status,
+      ...barOf(item),
+      markers,
+      baselineStart: isProject ? item.baselineStartDate : null,
+      baselineEnd: isProject ? item.baselineEndDate : null,
+      canMoveBar: isProject && item.actualStartDate === null && item.actualEndDate === null,
+      canMoveEnd: isProject && item.actualEndDate === null,
+    };
   };
 
-  const current = snapshot.workItems.filter(isCurrentWork);
+  const current = snapshot.workItems.filter((item) => isCurrentWork(item) && matchesFilters(item, filters));
   const ordered = (kind: WorkItemFacts["kind"]) =>
     current.filter((item) => item.kind === kind).sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.name.localeCompare(b.name));
   return [...ordered("objective"), ...ordered("project")].map(rowFor);
@@ -299,4 +356,62 @@ export function buildConnectors(rows: readonly TimelineRow[], expanded: Readonly
 /** The full height of the rows, so an overlay covers exactly them. */
 export function rowsHeight(rows: readonly TimelineRow[], expanded: ReadonlySet<string>, heights: RowHeights): number {
   return rows.reduce((total, row) => total + heights.row + (expanded.has(row.id) ? row.markers.length * heights.child : 0), 0);
+}
+
+export type TimelineMove = { target: "milestone" | "gate"; id: string; date: CalendarDate } | { target: "project"; id: string; start: CalendarDate; end: CalendarDate };
+
+function shiftDate(date: CalendarDate, dx: number, scale: TimeScale): CalendarDate {
+  return addDays(date, Math.round(dx / scale.pxPerDay));
+}
+
+export function moveOfMarker(marker: TimelineMarker, dx = 0, scale?: TimeScale): TimelineMove {
+  return { target: marker.kind, id: marker.id, date: scale ? shiftDate(marker.date, dx, scale) : marker.date };
+}
+
+/** Dragging the body keeps a bar's length. Dragging its end can't take it past its start. */
+export function moveOfBar(row: TimelineRow, part: "body" | "end", dx = 0, scale?: TimeScale): TimelineMove | null {
+  if (row.barStart === null || row.barEnd === null) return null;
+  if (!scale) return { target: "project", id: row.id, start: row.barStart, end: row.barEnd };
+  const end = shiftDate(row.barEnd, dx, scale);
+  if (part === "body") return { target: "project", id: row.id, start: shiftDate(row.barStart, dx, scale), end };
+  return { target: "project", id: row.id, start: row.barStart, end: end < row.barStart ? row.barStart : end };
+}
+
+/** How the rows look with a move applied, so a drag shows its result before anything is saved. */
+export function applyMove(rows: readonly TimelineRow[], move: TimelineMove | null): readonly TimelineRow[] {
+  if (move === null) return rows;
+  return rows.map((row) => {
+    if (move.target === "project") {
+      if (row.id !== move.id) return row;
+      const hasMoved = row.baselineStart !== null && row.baselineEnd !== null && (row.baselineStart !== move.start || row.baselineEnd !== move.end);
+      return { ...row, barStart: move.start, barEnd: move.end, ghostStart: hasMoved ? row.baselineStart : null, ghostEnd: hasMoved ? row.baselineEnd : null };
+    }
+    if (!row.markers.some((marker) => marker.id === move.id)) return row;
+    return { ...row, markers: row.markers.map((marker) => (marker.id === move.id ? { ...marker, date: move.date, baselineDate: marker.baseline !== move.date ? marker.baseline : null } : marker)) };
+  });
+}
+
+/** Whether a move would change anything. A drag that lands back where it began isn't worth a line of history. */
+export function isChange(rows: readonly TimelineRow[], move: TimelineMove): boolean {
+  if (move.target === "project") {
+    const row = rows.find((candidate) => candidate.id === move.id);
+    return row?.barStart !== move.start || row?.barEnd !== move.end;
+  }
+  return rows.flatMap((row) => row.markers).find((marker) => marker.id === move.id)?.date !== move.date;
+}
+
+/** Why a move isn't allowed, or null if it is. The chart won't offer these, and the server checks them regardless. */
+export function refusalFor(rows: readonly TimelineRow[], move: TimelineMove): string | null {
+  if (move.target === "project") {
+    const row = rows.find((candidate) => candidate.id === move.id && candidate.kind === "project");
+    if (!row) return "That project isn't on the timeline.";
+    if (move.end < move.start) return "A project can't end before it starts.";
+    if (move.start !== row.barStart && !row.canMoveBar) return "This project has started, so its start date is on record. Only its end can move.";
+    if (!row.canMoveEnd) return "This project has finished, so its dates are on record.";
+    return null;
+  }
+  const marker = rows.flatMap((row) => row.markers).find((candidate) => candidate.id === move.id && candidate.kind === move.target);
+  if (!marker) return "That isn't on the timeline.";
+  if (marker.canMove) return null;
+  return marker.kind === "gate" ? "This gate has been decided or deferred, so its date can't be dragged." : "This milestone is finished, so its date is on record.";
 }

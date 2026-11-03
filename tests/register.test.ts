@@ -151,7 +151,7 @@ describe("getDecisionLog", () => {
 describe("getActivity", () => {
   it("gives the newest first, up to the limit, and says how many there are", () => {
     const { ctx, db, riskId } = setup();
-    closeRisk(ctx, riskId, "Done");
+    closeRisk({ ...ctx, now: () => "2099-01-01T00:00:00.000Z" }, riskId, "Done");
     const page = getActivity(db, 1);
     expect(page.entries).toHaveLength(1);
     expect(page.total).toBeGreaterThan(1);

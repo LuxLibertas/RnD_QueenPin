@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { moveOnTimelineAction } from "@/app/timeline/actions";
 import type { LinkFacts } from "@/domain/dependencies";
-import { buildConnectors, buildScale, buildTicks, rowsHeight, timelineDates, xOf, ZOOMS, type Hotspot, type TimelineMarker, type TimelineRow, type TimeScale, type Zoom } from "@/domain/timeline";
+import { applyMove, buildConnectors, buildScale, buildTicks, isChange, moveOfBar, moveOfMarker, rowsHeight, timelineDates, xOf, ZOOMS, type Hotspot, type TimelineMarker, type TimelineMove, type TimelineRow, type TimeScale, type Zoom } from "@/domain/timeline";
+import { IDLE_RESULT } from "@/ui/action-result";
 import { formatDate } from "@/ui/format";
 import { OUTCOME_LABELS, MILESTONE_STATUS_LABELS } from "@/ui/labels";
 import { WorkTypeMark } from "@/ui/Marks";
@@ -37,11 +39,25 @@ function MarkerShape({ marker, x, y, size }: { marker: TimelineMarker; x: number
   );
 }
 
-function MarkerLink({ marker, scale, y, size }: { marker: TimelineMarker; scale: TimeScale; y: number; size: number }) {
+type DragTarget = { kind: "marker"; marker: TimelineMarker } | { kind: "bar"; row: TimelineRow; part: "body" | "end" };
+
+/** Only given to what can move, so anything else simply has nothing to grab. Pointer only: every marker stays a link. */
+type BeginDrag = (event: React.PointerEvent, target: DragTarget) => void;
+
+function MarkerLink({ marker, scale, y, size, beginDrag }: { marker: TimelineMarker; scale: TimeScale; y: number; size: number; beginDrag?: BeginDrag }) {
   const x = xOf(scale, marker.date);
   const label = markerLabel(marker);
+  const isDraggable = beginDrag !== undefined && marker.canMove;
   return (
-    <a href={markerHref(marker)} aria-label={label} className={styles.markerLink}>
+    <a
+      href={markerHref(marker)}
+      aria-label={label}
+      className={`${styles.markerLink} ${isDraggable ? styles.draggable : ""}`}
+      data-draggable={isDraggable ? "true" : undefined}
+      onPointerDown={isDraggable ? (event) => beginDrag(event, { kind: "marker", marker }) : undefined}
+      // A link would otherwise start the browser's own drag, which ends the pointer events.
+      onDragStart={isDraggable ? (event) => event.preventDefault() : undefined}
+    >
       <title>{label}</title>
       {/* An invisible, larger target, because the shape alone is hard to click. */}
       <circle cx={x} cy={y} r={size + 5} className={styles.hitArea} />
@@ -50,7 +66,7 @@ function MarkerLink({ marker, scale, y, size }: { marker: TimelineMarker; scale:
   );
 }
 
-function RowChart({ row, scale }: { row: TimelineRow; scale: TimeScale }) {
+function RowChart({ row, scale, beginDrag }: { row: TimelineRow; scale: TimeScale; beginDrag?: BeginDrag }) {
   const middle = ROW_HEIGHT / 2;
   const collapsedMarkers = row.markers.filter((marker) => marker.kind === "gate" || marker.isCritical);
   const barEnd = row.barEnd ?? (row.isOpenEnded ? scale.end : null);
@@ -71,19 +87,27 @@ function RowChart({ row, scale }: { row: TimelineRow; scale: TimeScale }) {
           width={barWidth}
           height={12}
           rx={row.kind === "objective" ? 6 : 2}
-          className={`${row.kind === "objective" ? styles.objectiveBar : styles.projectBar} ${row.isOpenEnded ? styles.openEnded : ""}`}
+          className={`${row.kind === "objective" ? styles.objectiveBar : styles.projectBar} ${row.isOpenEnded ? styles.openEnded : ""} ${beginDrag && row.canMoveBar ? styles.draggable : ""}`}
+          data-bar={row.id}
+          data-draggable={beginDrag && row.canMoveBar ? "true" : undefined}
+          onPointerDown={beginDrag && row.canMoveBar ? (event) => beginDrag(event, { kind: "bar", row, part: "body" }) : undefined}
         >
           <title>{row.isOpenEnded ? `${row.name}: no target date set` : `${row.name}: ${formatDate(row.barStart)} to ${formatDate(barEnd)}`}</title>
         </rect>
       ) : null}
+      {beginDrag && row.canMoveEnd && barX !== null && barWidth !== null ? (
+        <rect x={barX + barWidth - 4} y={middle - 10} width={8} height={20} className={styles.barEnd} data-bar-end={row.id} onPointerDown={(event) => beginDrag(event, { kind: "bar", row, part: "end" })}>
+          <title>{`Drag to move the end of ${row.name}`}</title>
+        </rect>
+      ) : null}
       {collapsedMarkers.map((marker) => (
-        <MarkerLink key={marker.id} marker={marker} scale={scale} y={middle} size={7} />
+        <MarkerLink key={marker.id} marker={marker} scale={scale} y={middle} size={7} beginDrag={beginDrag} />
       ))}
     </svg>
   );
 }
 
-function ChildChart({ marker, scale }: { marker: TimelineMarker; scale: TimeScale }) {
+function ChildChart({ marker, scale, beginDrag }: { marker: TimelineMarker; scale: TimeScale; beginDrag?: BeginDrag }) {
   const middle = CHILD_HEIGHT / 2;
   const x = xOf(scale, marker.date);
   return (
@@ -96,18 +120,62 @@ function ChildChart({ marker, scale }: { marker: TimelineMarker; scale: TimeScal
           </circle>
         </>
       ) : null}
-      <MarkerLink marker={marker} scale={scale} y={middle} size={6} />
+      <MarkerLink marker={marker} scale={scale} y={middle} size={6} beginDrag={beginDrag} />
     </svg>
   );
 }
 
-export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpanded = false }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string; links?: readonly LinkFacts[]; initiallyExpanded?: boolean }) {
+function asFormData(move: TimelineMove, isUndo: boolean): FormData {
+  const formData = new FormData();
+  formData.set("target", move.target);
+  formData.set("id", move.id);
+  if (move.target === "project") {
+    formData.set("start", move.start);
+    formData.set("end", move.end);
+  } else {
+    formData.set("date", move.date);
+  }
+  if (isUndo) formData.set("isUndo", "on");
+  return formData;
+}
+
+function describeMove(move: TimelineMove): string {
+  return move.target === "project" ? `${formatDate(move.start)} to ${formatDate(move.end)}` : formatDate(move.date);
+}
+
+interface Notice {
+  message: string;
+  undo: TimelineMove | null;
+  isError: boolean;
+}
+
+export function TimelineChart({
+  rows: savedRows,
+  hotspots,
+  today,
+  links = [],
+  initiallyExpanded = false,
+  canDrag = false,
+}: {
+  rows: readonly TimelineRow[];
+  hotspots: readonly Hotspot[];
+  today: string;
+  links?: readonly LinkFacts[];
+  initiallyExpanded?: boolean;
+  canDrag?: boolean;
+}) {
+  const [activeMove, setActiveMove] = useState<TimelineMove | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [isSaving, startSaving] = useTransition();
+  const swallowClick = useRef(false);
+  const rows = useMemo(() => applyMove(savedRows, activeMove), [savedRows, activeMove]);
   const [zoom, setZoom] = useState<Zoom>("quarter");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(initiallyExpanded ? rows.map((row) => row.id) : []));
   const [showLinks, setShowLinks] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const scale = useMemo(() => buildScale(timelineDates(rows), today, zoom), [rows, today, zoom]);
+  // Worked out from what's saved, so the axis holds still under a drag.
+  const scale = useMemo(() => buildScale(timelineDates(savedRows), today, zoom), [savedRows, today, zoom]);
   const ticks = useMemo(() => buildTicks(scale), [scale]);
   const todayX = xOf(scale, today);
   const connectors = useMemo(() => (showLinks ? buildConnectors(rows, expanded, links, scale, HEIGHTS) : []), [showLinks, rows, expanded, links, scale]);
@@ -117,6 +185,81 @@ export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpa
     const container = scrollRef.current;
     if (container) container.scrollLeft = Math.max(0, todayX - container.clientWidth * 0.3);
   }, [todayX]);
+
+  function save(name: string, before: TimelineMove, after: TimelineMove, isUndo: boolean) {
+    startSaving(async () => {
+      const result = await moveOnTimelineAction(IDLE_RESULT, asFormData(after, isUndo));
+      setActiveMove(null);
+      if (result.status === "error") setNotice({ message: result.message ?? "That couldn't be moved.", undo: null, isError: true });
+      else if (isUndo) setNotice({ message: `${name} is back at ${describeMove(after)}.`, undo: null, isError: false });
+      else setNotice({ message: `${name} moved to ${describeMove(after)}. The baseline hasn't changed.`, undo: before, isError: false });
+    });
+  }
+
+  const beginDrag: BeginDrag = (event, target) => {
+    if (event.button !== 0 || isSaving) return;
+    const startX = event.clientX;
+    const name = target.kind === "marker" ? target.marker.name : target.row.name;
+    const before = target.kind === "marker" ? moveOfMarker(target.marker) : moveOfBar(target.row, target.part);
+    if (before === null) return;
+    let hasMoved = false;
+    let latest: TimelineMove | null = null;
+
+    const moveTo = (dx: number): TimelineMove | null => (target.kind === "marker" ? moveOfMarker(target.marker, dx, scale) : moveOfBar(target.row, target.part, dx, scale));
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const dx = moveEvent.clientX - startX;
+      // A shaky click isn't a drag.
+      if (!hasMoved && Math.abs(dx) < 4) return;
+      hasMoved = true;
+      latest = moveTo(dx);
+      setActiveMove(latest);
+      if (latest) setNotice({ message: `${name}: ${describeMove(latest)}`, undo: null, isError: false });
+    };
+
+    const stop = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+    };
+
+    const endDragClick = () => {
+      if (!hasMoved) return;
+      // The click that follows a drag isn't a request to open the link. The timer clears it if no click comes.
+      swallowClick.current = true;
+      window.setTimeout(() => {
+        swallowClick.current = false;
+      }, 100);
+    };
+
+    const onUp = () => {
+      stop();
+      endDragClick();
+      if (latest && isChange(savedRows, latest)) {
+        save(name, before, latest, false);
+      } else {
+        setActiveMove(null);
+        if (hasMoved) setNotice(null);
+      }
+    };
+
+    const onCancel = () => {
+      stop();
+      endDragClick();
+      setActiveMove(null);
+      setNotice(null);
+    };
+
+    const onKey = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key === "Escape") onCancel();
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+  };
 
   function toggle(id: string) {
     setExpanded((current) => {
@@ -149,8 +292,39 @@ export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpa
         </div>
       </div>
 
+      {canDrag ? (
+        <div className={`${styles.notice} ${notice?.isError ? styles.noticeError : ""}`} role="status" aria-live="polite">
+          <span>{notice?.message ?? "Drag a marker or a project bar to move its forecast. Baselines never move, and every move is logged."}</span>
+          {notice?.undo ? (
+            <button
+              type="button"
+              className={styles.undo}
+              disabled={isSaving}
+              onClick={() => {
+                const target = notice.undo;
+                if (target) save(notice.message.split(" moved to ")[0] ?? "That", target, target, true);
+              }}
+            >
+              Undo
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Scrollable, so it must be reachable by keyboard too. */}
-      <div ref={scrollRef} className={styles.scroll} tabIndex={0} role="region" aria-label="Portfolio timeline chart">
+      <div
+        ref={scrollRef}
+        className={styles.scroll}
+        tabIndex={0}
+        role="region"
+        aria-label="Portfolio timeline chart"
+        onClickCapture={(event) => {
+          if (!swallowClick.current) return;
+          swallowClick.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
         <div className={styles.canvas} style={{ width: `calc(var(--timeline-label-width) + ${scale.width}px)` }}>
           <div className={styles.backdrop} style={{ width: scale.width }} aria-hidden="true">
             {ticks.map((tick) => (
@@ -202,7 +376,7 @@ export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpa
                       {row.name}
                     </a>
                   </div>
-                  <RowChart row={row} scale={scale} />
+                  <RowChart row={row} scale={scale} beginDrag={canDrag ? beginDrag : undefined} />
                 </div>
                 {isExpanded
                   ? row.markers.map((marker) => (
@@ -212,7 +386,7 @@ export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpa
                             {marker.name}
                           </a>
                         </div>
-                        <ChildChart marker={marker} scale={scale} />
+                        <ChildChart marker={marker} scale={scale} beginDrag={canDrag ? beginDrag : undefined} />
                       </div>
                     ))
                   : null}

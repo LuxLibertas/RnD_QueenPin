@@ -3,7 +3,7 @@ import { waitingReasons } from "@/domain/attention";
 import { daysBetween } from "@/domain/calendar-date";
 import { analyseDependencies, describeLinks, knockOnFor } from "@/domain/dependencies";
 import { openEvents } from "@/domain/next-event";
-import { buildTimelineRows, findHotspots } from "@/domain/timeline";
+import { buildTimelineRows, findHotspots, NO_FILTERS, parseTimelineFilters } from "@/domain/timeline";
 import { getPageData } from "@/server/queries/page-data";
 import { Badge } from "@/ui/Badge";
 import { formatDate, pluralise } from "@/ui/format";
@@ -11,12 +11,22 @@ import { EventMark, WorkTypeMark } from "@/ui/Marks";
 import { PageHeader } from "@/ui/PageHeader";
 import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
 import { TimelineChart } from "./TimelineChart";
+import { TimelineFilterBar } from "./TimelineFilterBar";
 import styles from "./page.module.css";
 
-export default function TimelinePage() {
+function firstOf(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function TimelinePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const filters = parseTimelineFilters({ owner: firstOf(params.owner), priority: firstOf(params.priority), kind: firstOf(params.kind), status: firstOf(params.status) });
   const { snapshot, settings, today } = getPageData();
-  const rows = buildTimelineRows(snapshot, today);
-  const events = openEvents(snapshot.milestones, snapshot.gates, today);
+  const rows = buildTimelineRows(snapshot, today, filters);
+  const hasAnyWork = buildTimelineRows(snapshot, today, NO_FILTERS).length > 0;
+  // Hotspots and the list count only what's showing, and stopped work has no rows to count.
+  const showing = new Set(rows.map((row) => row.id));
+  const events = openEvents(snapshot.milestones, snapshot.gates, today).filter((event) => showing.has(event.workItemId));
   const hotspots = findHotspots(events, settings.hotspotMinEvents, settings.hotspotWindowDays);
   const parentOf = (workItemId: string) => snapshot.workItems.find((item) => item.id === workItemId);
   const analysis = analyseDependencies(snapshot, today);
@@ -29,11 +39,12 @@ export default function TimelinePage() {
   return (
     <>
       <PageHeader title="Portfolio Timeline" intro="Where objectives, projects, milestones and gates fall, and where decisions pile up." />
-      {rows.length === 0 ? (
+      {!hasAnyWork ? (
         <EmptyPortfolio />
       ) : (
         <>
-          <TimelineChart rows={rows} hotspots={hotspots} today={today} links={links} />
+          <TimelineFilterBar filters={filters} people={snapshot.people.map((person) => ({ id: person.id, name: person.name }))} />
+          {rows.length === 0 ? <p className={styles.nothing}>Nothing matches these filters.</p> : <TimelineChart rows={rows} hotspots={hotspots} today={today} links={links} canDrag />}
 
           <ul className={styles.legend} aria-label="Legend">
             <li>

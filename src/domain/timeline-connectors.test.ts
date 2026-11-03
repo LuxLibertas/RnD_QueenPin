@@ -6,11 +6,11 @@ const SCALE: TimeScale = { zoom: "month", start: "2026-11-01", end: "2027-01-01"
 const HEIGHTS = { row: 30, child: 20 };
 
 function marker(id: string, date: string, kind: TimelineMarker["kind"] = "milestone"): TimelineMarker {
-  return { kind, id, name: id, date, baselineDate: null, isCritical: true, isOverdue: false, isFinished: false, milestoneStatus: null, outcome: null, couldSlipTo: null };
+  return { kind, id, name: id, date, baselineDate: null, isCritical: true, isOverdue: false, isFinished: false, milestoneStatus: null, outcome: null, couldSlipTo: null, canMove: true, baseline: null };
 }
 
 function row(id: string, markers: TimelineMarker[] = [], overrides: Partial<TimelineRow> = {}): TimelineRow {
-  return { id, kind: "project", name: id, status: "active", barStart: "2026-11-11", barEnd: "2026-12-01", isOpenEnded: false, ghostStart: null, ghostEnd: null, markers, ...overrides };
+  return { id, kind: "project", name: id, status: "active", barStart: "2026-11-11", barEnd: "2026-12-01", isOpenEnded: false, ghostStart: null, ghostEnd: null, markers, baselineStart: null, baselineEnd: null, canMoveBar: true, canMoveEnd: true, ...overrides };
 }
 
 function link(blocker: LinkFacts["blocker"], blocked: LinkFacts["blocked"], overrides: Partial<LinkFacts> = {}): LinkFacts {

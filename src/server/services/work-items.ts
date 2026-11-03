@@ -414,6 +414,20 @@ export function moveProjectForecastEnd(ctx: ServiceContext, projectId: string, f
   });
 }
 
+/** Moves both forecast dates, for a project that hasn't started. The baseline stays put. */
+export function moveProjectForecast(ctx: ServiceContext, projectId: string, forecastStartDate: string, forecastEndDate: string, why: string): void {
+  inTransaction(ctx, (tx) => {
+    tx.db.update(project).set({ forecastStartDate, forecastEndDate }).where(eq(project.workItemId, projectId)).run();
+    logChange(tx, {
+      entityType: "project",
+      entityId: projectId,
+      workItemId: projectId,
+      action: "forecast_moved",
+      summary: `Forecast moved to run from ${day(forecastStartDate)} to ${day(forecastEndDate)}: ${why}`,
+    });
+  });
+}
+
 export function setWorkItemStatus(
   ctx: ServiceContext,
   workItemId: string,
