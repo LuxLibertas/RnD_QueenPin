@@ -46,6 +46,7 @@ export async function savePreferences(_previous: ActionResult, formData: FormDat
       criticalRiskScore: z.coerce.number().int().min(1, "The critical risk score must be between 1 and 25.").max(25, "The critical risk score must be between 1 and 25."),
       hotspotMinEvents: z.coerce.number().int().min(2, "A hotspot needs at least two events."),
       hotspotWindowDays: z.coerce.number().int().min(1, "The hotspot window needs at least one day."),
+      planningHorizonMonths: z.coerce.number().int().min(1, "The planning horizon must be between 1 and 24 months.").max(24, "The planning horizon must be between 1 and 24 months."),
       backupDir: fields.optionalText,
     }),
     formData,

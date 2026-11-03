@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `planning_horizon_months` integer DEFAULT 6 NOT NULL;

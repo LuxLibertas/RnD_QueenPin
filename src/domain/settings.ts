@@ -14,6 +14,8 @@ export interface AppSettings {
   utilisationWindowDays: number;
   hotspotMinEvents: number;
   hotspotWindowDays: number;
+  /** How far ahead the allocation view and scenario comparisons look. */
+  planningHorizonMonths: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -29,4 +31,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   utilisationWindowDays: 28,
   hotspotMinEvents: 3,
   hotspotWindowDays: 7,
+  planningHorizonMonths: 6,
 };

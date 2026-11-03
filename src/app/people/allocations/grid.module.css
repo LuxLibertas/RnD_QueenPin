@@ -88,6 +88,38 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sectionTitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.month {
+  min-width: 6.5rem;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.figure {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.personRow th,
+.personRow td {
+  background: var(--paper);
+}
+
+.table th.workName {
+  padding-left: var(--space-4);
+}
+
+.wrappingName {
+  min-width: 12rem;
+  white-space: normal;
+}
+
 .error {
   margin: 0 0 var(--space-3);
   padding: var(--space-2) var(--space-3);

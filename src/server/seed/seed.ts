@@ -21,7 +21,7 @@ import {
 } from "@/server/services/milestones";
 import { addUnavailability, createPerson } from "@/server/services/people";
 import { addEvidence, createDependency, createRisk, recordDecision } from "@/server/services/register";
-import { createAllocation, createRequirement, createScenario, endAllocation } from "@/server/services/resources";
+import { createAllocation, createRequirement, createScenario, endAllocation, setAllocationPeriod, setRequirementPeriod } from "@/server/services/resources";
 import {
   createHypothesis,
   createObjective,
@@ -543,8 +543,12 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     createRequirement(c, { workItemId: dna.id, startDate: start, endDate: null, mfte: 800 });
     createRequirement(c, { workItemId: capping, startDate: day(-30), endDate: day(60), mfte: 800 });
 
-    // ---- A what-if scenario, ready for Phase 3 -------------------------------------------------------------------
+    // ---- A planned change, past the utilisation window so today's figures don't depend on it -------------------
     on(-2);
+    setAllocationPeriod(c, { personId: elena, workItemId: mrna, startDate: day(60), endDate: null, mfte: 300, today: day(-2) });
+    setRequirementPeriod(c, { workItemId: lnp, startDate: day(60), endDate: null, mfte: 900, today: day(-2) });
+
+    // ---- A what-if scenario, ready for Phase 3 -------------------------------------------------------------------
     const whatIf = createScenario(c, { name: "Move Anika 20% to the difficult-DNA objective", description: "Takes time from the kit while it's blocked." });
     createAllocation(c, { personId: anika, workItemId: dna.id, scenarioId: whatIf, startDate: day(1), endDate: day(90), mfte: 800 });
     createAllocation(c, { personId: anika, workItemId: kit, scenarioId: whatIf, startDate: day(1), endDate: day(90), mfte: 100 });

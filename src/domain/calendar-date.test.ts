@@ -1,13 +1,39 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  addMonths,
   daysBetween,
+  endOfMonth,
+  formatMonth,
   isCalendarDate,
   isWeekday,
   localCalendarDate,
   rangesOverlap,
+  startOfMonth,
   weekdaysInOverlap,
 } from "./calendar-date";
+
+describe("months", () => {
+  it("finds the first and last of a month, including a leap February", () => {
+    expect(startOfMonth("2028-02-15")).toBe("2028-02-01");
+    expect(endOfMonth("2028-02-15")).toBe("2028-02-29");
+    expect(endOfMonth("2027-02-15")).toBe("2027-02-28");
+  });
+
+  it("adds months across a year end, landing on the first even from the 31st", () => {
+    expect(addMonths("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-01");
+    expect(addMonths("2027-01-15", -1)).toBe("2026-12-01");
+  });
+
+  it("names a month", () => {
+    expect(formatMonth("2026-11-01")).toBe("Nov 2026");
+  });
+
+  it("rejects an impossible date", () => {
+    expect(() => startOfMonth("2026-02-30")).toThrow(/Invalid/);
+  });
+});
 
 describe("isCalendarDate", () => {
   it("accepts real dates, including a leap day", () => {

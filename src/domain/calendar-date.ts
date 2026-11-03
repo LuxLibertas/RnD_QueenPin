@@ -61,6 +61,27 @@ export function localCalendarDate(instant: Date): CalendarDate {
   return `${year}-${month}-${day}`;
 }
 
+export function startOfMonth(date: CalendarDate): CalendarDate {
+  toUtcMs(date);
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** The first day of the month `months` after the one `date` is in. */
+export function addMonths(date: CalendarDate, months: number): CalendarDate {
+  const utc = new Date(toUtcMs(date));
+  return fromUtcMs(Date.UTC(utc.getUTCFullYear(), utc.getUTCMonth() + months, 1));
+}
+
+export function endOfMonth(date: CalendarDate): CalendarDate {
+  return addDays(addMonths(date, 1), -1);
+}
+
+/** "Nov 2026". */
+export function formatMonth(date: CalendarDate): string {
+  const [year, month] = date.split("-");
+  return `${MONTH_NAMES[Number(month) - 1]} ${year}`;
+}
+
 /** A date range; a null end means open-ended. Both ends are inclusive. */
 export interface DateRange {
   start: CalendarDate;

@@ -21,6 +21,7 @@ export function getSettings(db: Db): AppSettings {
     utilisationWindowDays: row.utilisationWindowDays,
     hotspotMinEvents: row.hotspotMinEvents,
     hotspotWindowDays: row.hotspotWindowDays,
+    planningHorizonMonths: row.planningHorizonMonths,
   };
 }
 

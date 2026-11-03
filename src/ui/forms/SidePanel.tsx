@@ -9,6 +9,8 @@ export type FormAction = (previous: ActionResult, formData: FormData) => Promise
 interface SidePanelProps {
   /** Text on the button that opens the panel. */
   label: string;
+  /** What a screen reader hears instead, when many buttons on a page share the same short label. */
+  ariaLabel?: string;
   title: string;
   description?: string;
   action: FormAction;
@@ -24,7 +26,7 @@ interface SidePanelProps {
  * It submits through a transition rather than the form's action prop, because React resets a form after an
  * action, and a rejected form must keep what was typed.
  */
-export function SidePanel({ label, title, description, action, submitLabel, variant = "secondary", defaultOpen = false, children }: SidePanelProps) {
+export function SidePanel({ label, ariaLabel, title, description, action, submitLabel, variant = "secondary", defaultOpen = false, children }: SidePanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [result, formAction, isPending] = useActionState(action, IDLE_RESULT);
@@ -44,7 +46,7 @@ export function SidePanel({ label, title, description, action, submitLabel, vari
 
   return (
     <>
-      <button type="button" className={styles[variant]} onClick={() => dialogRef.current?.showModal()}>
+      <button type="button" className={styles[variant]} aria-label={ariaLabel} onClick={() => dialogRef.current?.showModal()}>
         {label}
       </button>
       <dialog ref={dialogRef} className={styles.panel} aria-labelledby={titleId}>

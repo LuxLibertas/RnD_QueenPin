@@ -4,7 +4,7 @@ import { z } from "zod";
 import { UNAVAILABILITY_KINDS } from "@/domain/vocabulary";
 import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
 import { addUnavailability, archivePerson, createPerson, removeUnavailability, unarchivePerson, updatePerson } from "@/server/services/people";
-import { setAllocationFromToday } from "@/server/services/resources";
+import { setAllocationFromToday, setAllocationPeriod } from "@/server/services/resources";
 import type { ActionResult } from "@/ui/action-result";
 
 const details = {
@@ -73,6 +73,23 @@ export async function unarchivePersonAction(_previous: ActionResult, formData: F
     unarchivePerson(ctx, input.id);
     return { message: "Brought back." };
   });
+}
+
+export async function setAllocationPeriodAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      personId: z.string(),
+      workItemId: z.string(),
+      startDate: fields.date("The start"),
+      endDate: fields.optionalDate("The end"),
+      value: z.coerce.number().min(0, "An allocation can't be negative."),
+    }),
+    formData,
+    (input, { ctx, today, settings }) => {
+      setAllocationPeriod(ctx, { personId: input.personId, workItemId: input.workItemId, startDate: input.startDate, endDate: input.endDate, mfte: capacityToMfte(input.value, settings), today });
+      return { message: "Saved." };
+    },
+  );
 }
 
 export async function setAllocationAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {

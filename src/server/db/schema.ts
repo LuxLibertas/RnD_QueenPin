@@ -817,6 +817,7 @@ export const settings = sqliteTable(
     utilisationWindowDays: integer("utilisation_window_days").notNull().default(28),
     hotspotMinEvents: integer("hotspot_min_events").notNull().default(3),
     hotspotWindowDays: integer("hotspot_window_days").notNull().default(7),
+    planningHorizonMonths: integer("planning_horizon_months").notNull().default(6),
   },
   () => [
     check("settings_single_row", sql.raw(`"id" = 1`)),

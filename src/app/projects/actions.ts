@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { HEALTH_RATINGS, PRIORITIES, PROJECT_STATUSES, STRATEGIC_IMPORTANCE } from "@/domain/vocabulary";
 import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
-import { setRequirementFromToday } from "@/server/services/resources";
+import { setRequirementFromToday, setRequirementPeriod } from "@/server/services/resources";
 import { commitProjectBaseline, createProject, rebaselineProject, recordProgressSignal, saveProject } from "@/server/services/work-items";
 import type { ActionResult } from "@/ui/action-result";
 
@@ -73,6 +73,22 @@ export async function recordHealthAction(_previous: ActionResult, formData: Form
     (input, { ctx }) => {
       recordProgressSignal(ctx, { kind: "project", workItemId: input.id, rating: input.rating, note: input.note, signalOn: input.signalOn });
       return { message: "Health recorded." };
+    },
+  );
+}
+
+export async function setRequirementPeriodAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      workItemId: z.string(),
+      startDate: fields.date("The start"),
+      endDate: fields.optionalDate("The end"),
+      value: z.coerce.number().min(0, "A requirement can't be negative."),
+    }),
+    formData,
+    (input, { ctx, today, settings }) => {
+      setRequirementPeriod(ctx, { workItemId: input.workItemId, startDate: input.startDate, endDate: input.endDate, mfte: capacityToMfte(input.value, settings), today });
+      return { message: "Requirement saved." };
     },
   );
 }
