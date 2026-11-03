@@ -10,7 +10,7 @@ function marker(id: string, date: string, kind: TimelineMarker["kind"] = "milest
 }
 
 function row(id: string, markers: TimelineMarker[] = [], overrides: Partial<TimelineRow> = {}): TimelineRow {
-  return { id, kind: "project", name: id, status: "active", barStart: "2026-11-11", barEnd: "2026-12-01", isOpenEnded: false, ghostStart: null, ghostEnd: null, markers, baselineStart: null, baselineEnd: null, canMoveBar: true, canMoveEnd: true, ...overrides };
+  return { id, kind: "project", name: id, status: "active", barStart: "2026-11-11", barEnd: "2026-12-01", isOpenEnded: false, ghostStart: null, ghostEnd: null, markers, baselineStart: null, baselineEnd: null, canMoveBar: true, canMoveEnd: true, earliestEnd: "2026-11-11", ...overrides };
 }
 
 function link(blocker: LinkFacts["blocker"], blocked: LinkFacts["blocked"], overrides: Partial<LinkFacts> = {}): LinkFacts {

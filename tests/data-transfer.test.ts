@@ -339,6 +339,38 @@ describe("restore", () => {
     expect(pendingMigrations(restored, MIGRATIONS_DIR)).toEqual([]);
   });
 
+  it("leaves the live database alone when the file can't be brought up to date", async () => {
+    const dir = createTempDir();
+    const { sqlite, dbPath } = newFileDatabase(dir);
+    seedDatabase(createDatabase(sqlite), ANCHOR);
+    const original = tablesOnly(exportDatabase(sqlite, MIGRATIONS_DIR));
+    const { sqlite: source, dbPath: sourcePath } = newFileDatabase(dir, "source.sqlite");
+    source.close();
+
+    const brokenDir = path.join(dir, "broken-migrations");
+    fs.cpSync(MIGRATIONS_DIR, brokenDir, { recursive: true });
+    fs.writeFileSync(path.join(brokenDir, "9999_broken.sql"), "THIS IS NOT SQL;");
+    const journalPath = path.join(brokenDir, "meta", "_journal.json");
+    const journal = JSON.parse(fs.readFileSync(journalPath, "utf8")) as { entries: { tag: string }[] };
+    journal.entries.push({ tag: "9999_broken" });
+    fs.writeFileSync(journalPath, JSON.stringify(journal));
+
+    let closedCurrent = false;
+    await expect(
+      restoreDatabase(sourcePath, {
+        ...options(dir, dbPath),
+        migrationsDir: brokenDir,
+        closeCurrent: () => {
+          closedCurrent = true;
+        },
+      }),
+    ).rejects.toThrow();
+
+    expect(closedCurrent).toBe(false);
+    expect(fs.existsSync(`${dbPath}.restoring`)).toBe(false);
+    expect(tablesOnly(exportDatabase(sqlite, MIGRATIONS_DIR))).toBe(original);
+  });
+
   it("restores when no current database exists", async () => {
     const dir = createTempDir();
     const { sqlite, dbPath: sourcePath } = newFileDatabase(dir, "source.sqlite");

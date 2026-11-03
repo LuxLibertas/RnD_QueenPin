@@ -160,6 +160,8 @@ export interface TimelineRow {
   canMoveBar: boolean;
   /** Dragging the right edge moves the end, for any project that hasn't finished. */
   canMoveEnd: boolean;
+  /** How far back the end can come: the bar's start, or a later forecast start, which the end can't precede either. */
+  earliestEnd: CalendarDate | null;
 }
 
 function barOf(item: WorkItemFacts): Pick<TimelineRow, "barStart" | "barEnd" | "isOpenEnded" | "ghostStart" | "ghostEnd"> {
@@ -263,12 +265,15 @@ export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDa
     }
     markers.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
     const isProject = item.kind === "project";
+    const bar = barOf(item);
+    const forecastStart = isProject ? item.forecastStartDate : null;
     return {
       id: item.id,
       kind: item.kind,
       name: item.name,
       status: item.status,
-      ...barOf(item),
+      ...bar,
+      earliestEnd: forecastStart !== null && (bar.barStart === null || forecastStart > bar.barStart) ? forecastStart : bar.barStart,
       markers,
       baselineStart: isProject ? item.baselineStartDate : null,
       baselineEnd: isProject ? item.baselineEndDate : null,
@@ -374,7 +379,8 @@ export function moveOfBar(row: TimelineRow, part: "body" | "end", dx = 0, scale?
   if (!scale) return { target: "project", id: row.id, start: row.barStart, end: row.barEnd };
   const end = shiftDate(row.barEnd, dx, scale);
   if (part === "body") return { target: "project", id: row.id, start: shiftDate(row.barStart, dx, scale), end };
-  return { target: "project", id: row.id, start: row.barStart, end: end < row.barStart ? row.barStart : end };
+  const earliest = row.earliestEnd ?? row.barStart;
+  return { target: "project", id: row.id, start: row.barStart, end: end < earliest ? earliest : end };
 }
 
 /** How the rows look with a move applied, so a drag shows its result before anything is saved. */

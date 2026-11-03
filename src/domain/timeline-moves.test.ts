@@ -129,6 +129,11 @@ describe("working out a move from a drag", () => {
     expect(moveOfBar(rowsOf()[0] as TimelineRow, "end", -5000, SCALE)).toMatchObject({ start: "2026-12-01", end: "2026-12-01" });
   });
 
+  it("won't let the end of a started project pass its forecast start either, which the data rules would refuse", () => {
+    const started = project("p", { actualStartDate: "2026-10-01", forecastStartDate: "2026-12-01", forecastEndDate: "2027-06-01" });
+    expect(moveOfBar(rowsOf({ workItems: [started] })[0] as TimelineRow, "end", -5000, SCALE)).toMatchObject({ start: "2026-10-01", end: "2026-12-01" });
+  });
+
   it("has nothing to move on a bar with no dates", () => {
     const row = rowsOf({ workItems: [project("p", { baselineStartDate: null, baselineEndDate: null, forecastStartDate: null, forecastEndDate: null })] })[0] as TimelineRow;
     expect(moveOfBar(row, "body", 50, SCALE)).toBeNull();

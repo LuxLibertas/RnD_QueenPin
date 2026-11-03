@@ -108,8 +108,8 @@ export interface ReplaceDatabaseOptions {
 }
 
 /**
- * Replaces the live database with a validated file, then brings it up to the current schema.
- * The current database is backed up first, and the source file is left untouched.
+ * Replaces the live database with a validated file, brought up to the current schema first, so a failure
+ * at any point leaves the live database as it was. It's backed up too, and the source file is left untouched.
  */
 export async function restoreDatabase(
   sourcePath: string,
@@ -129,14 +129,19 @@ export async function restoreDatabase(
 
   const staged = `${options.dbPath}.restoring`;
   fs.copyFileSync(sourcePath, staged);
+  try {
+    const candidate = openSqlite(staged);
+    try {
+      await migrateWithBackup(candidate, { migrationsDir: options.migrationsDir, backupDir: options.backupDir });
+    } finally {
+      candidate.close();
+    }
+  } catch (error) {
+    fs.rmSync(staged, { force: true });
+    throw error;
+  }
+
   options.closeCurrent();
   fs.renameSync(staged, options.dbPath);
-
-  const restored = openSqlite(options.dbPath);
-  try {
-    await migrateWithBackup(restored, { migrationsDir: options.migrationsDir, backupDir: options.backupDir });
-  } finally {
-    restored.close();
-  }
   return { safetyBackupPath };
 }
