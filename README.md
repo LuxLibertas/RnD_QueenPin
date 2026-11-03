@@ -1,0 +1,356 @@
+# R&D Portfolio Dashboard
+
+A local-first web app that gives an R&D lead one view of a small team's portfolio: objectives, projects, milestones, decision gates, people and capacity, risks and decisions.
+
+It runs on your own computer, keeps everything in one SQLite file, and makes no network calls at runtime. It has one user and no accounts. The team appears as data, not as users.
+
+**It is not a task tracker.** There are no to-dos, checklists or time tracking. It exists to help the lead make better decisions while leaving scientists their autonomy.
+
+- [Getting started](#getting-started)
+- [What the app answers](#what-the-app-answers)
+- [Screens](#screens)
+- [Concepts and rules](#concepts-and-rules)
+- [Settings](#settings)
+- [Looking after your data](#looking-after-your-data)
+- [Commands](#commands)
+- [Architecture](#architecture)
+- [Testing](#testing)
+- [Privacy and security](#privacy-and-security)
+- [Status and roadmap](#status-and-roadmap)
+- [Known issues](#known-issues)
+- [Troubleshooting](#troubleshooting)
+
+## Getting started
+
+You need [Node.js](https://nodejs.org/) 24 or later. Browser tests also need Microsoft Edge installed, but the app itself works in any modern browser.
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+Open <http://127.0.0.1:3000>. `npm start` applies any pending database migrations first, and creates `data/rnd.sqlite` if it doesn't exist yet. The app then starts empty, ready for your own data.
+
+To stop the app, press Ctrl+C in the terminal.
+
+### Try it with demo data
+
+The demo portfolio has seven people and a realistic mix of objectives, projects, gates and risks. Keep it in its own database so it can't mix with real data. `RND_DB_PATH` chooses which database every command uses, and it has to be set in the same terminal.
+
+Git Bash:
+
+```sh
+export RND_DB_PATH=data/demo.sqlite
+```
+
+PowerShell:
+
+```powershell
+$env:RND_DB_PATH = "data\demo.sqlite"
+```
+
+Command Prompt:
+
+```bat
+set RND_DB_PATH=data\demo.sqlite
+```
+
+Then, in that terminal:
+
+```sh
+npm run db:migrate
+npm run seed
+npm start
+```
+
+Demo dates are set relative to today, so there's always something coming up. Close the terminal, or open a new one, to get back to your real database.
+
+### Using another port
+
+```sh
+npm start -- -p 3001
+```
+
+### After updating the code
+
+Run `npm install` and `npm run build` again, then `npm start`. If a migration is pending and the database holds data, it's backed up first.
+
+## What the app answers
+
+The brief sets eight questions the app should answer soon after opening it. Seven can be answered today.
+
+| Question | Where to look |
+|---|---|
+| 1. Are we working on the right objectives? | Dashboard, Portfolio; Objectives |
+| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio and Needs attention |
+| 3. What are the next important milestones and gates? | Dashboard; Milestones & Gates; Portfolio Timeline |
+| 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab |
+| 5. Are resources allocated appropriately? | People & Resources, By work tab |
+| 6. Who is overloaded or a single point of failure? | People & Resources, By person tab; Dashboard, Needs attention |
+| 7. What decisions do I need to make? | Dashboard, Decisions needed |
+| 8. What happens if priorities change? | Not yet: this needs scenarios, planned for [Phase 3](#status-and-roadmap) |
+
+## Screens
+
+| Screen | Address | What it's for |
+|---|---|---|
+| Executive Dashboard | `/` | Headline figures, Decisions needed, Needs attention, and the Portfolio |
+| Objectives | `/objectives` | Outcomes and their success criteria. The Approaches and evidence tab shows each current hypothesis and what supports it. An objective's page shows its versions and what changed between them |
+| Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies |
+| Milestones & Gates | `/milestones-gates` | Every milestone and gate. A gate's page holds its acceptance criteria, evidence, decisions and conditions |
+| People & Resources | `/people` | By person and By work tabs, and single points of failure. The allocation grid at `/people/allocations` sets who works on what |
+| Portfolio Timeline | `/timeline` | Everything on one time axis, with filters, hotspots, dependency lines and drag-to-reschedule |
+| Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, and the activity log |
+| Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
+
+### Needs attention
+
+The dashboard groups flags into **Schedule**, **Resources and people**, **Risks** and **Freshness**. Each flagged item gets one row listing all its reasons, and is marked **Act** or **Watch**.
+
+Flags can't be dismissed or snoozed. To clear one, deal with its cause.
+
+### Rescheduling on the timeline
+
+You can drag open milestones, undecided gates and project bars. Dragging a project's body moves both forecast dates, and dragging its right edge moves only the end.
+
+- A drag saves at once, and **Undo** reverses it. Both are written to history.
+- Undo covers only the latest move and is lost on reload. After that, move the item back by hand.
+- Baselines never move. Nor can you drag finished items, a started project's start date, a deferred gate or an objective's bar.
+- Dragging needs a pointer. For the keyboard, each marker is also a link to a page with **Move forecast**.
+
+### Keyboard shortcuts
+
+Shortcuts don't fire while you're typing in a field.
+
+| Keys | Action |
+|---|---|
+| `/` or `Ctrl K` | Search every record, archived ones included |
+| `?` | List the shortcuts |
+| `g` then `d` | Executive Dashboard |
+| `g` then `o` | Objectives |
+| `g` then `p` | Projects |
+| `g` then `m` | Milestones & Gates |
+| `g` then `e` | People & Resources |
+| `g` then `t` | Portfolio Timeline |
+| `g` then `r` | Risks & Decisions |
+| `g` then `s` | Settings |
+
+## Concepts and rules
+
+| Term | Meaning |
+|---|---|
+| **Objective** | A desired outcome with success criteria. The route is uncertain, it may have no project, and it's versioned as it evolves |
+| **Hypothesis / approach** | A line of attack on an objective |
+| **Project** | Defined development work with scope, dates and deliverables |
+| **Milestone** | A deliverable or event. Not a gate |
+| **Gate** | A formal, evidence-based decision point. Its acceptance criteria can be locked in advance |
+| **Gate decision** | GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER |
+| **Allocation** | A share of a person's capacity on a work item over a date range |
+| **Requirement** | The capacity a work item needs over a date range |
+| **Scenario** | A what-if layer of allocations. The data model has them, the screens don't yet |
+| **Single point of failure** | Critical work that depends on one person, or on a skill only one person has |
+| **Stale** | Not meaningfully updated within the Settings threshold. A rename doesn't count as an update |
+
+These rules shape how the app behaves:
+
+- **History is permanent.** Gate decisions, objective versions, the decision log and change events can't be edited or deleted. To correct one, add a new record that points at the old one, which stays visible.
+- **Archive, don't delete.** Core records are archived, and a gate never vanishes when work is restructured.
+- **Planned, forecast and actual dates are separate.** Only an explicit, logged re-baseline changes a baseline.
+- **Locked criteria stay honest.** A locked gate's criteria can still change, but each change is recorded and marked as post-hoc.
+- **The app warns, and only people change dates.** If something late affects what waits on it, the app says what could slip and why. It never moves a date itself. Dependency loops are refused.
+- **Stopped work holds nothing up.** Finished or cancelled work doesn't delay anything by date, but whatever still waits on a cancelled, abandoned or archived blocker is told, at Act severity.
+- **Progress is never "% of milestones completed".** Projects show their schedule position and a health rating. Objectives show progress against success criteria, confidence and their approaches.
+- **"Delayed" is worked out from dates**, not stored as a status.
+
+## Settings
+
+Every automatic flag reads its threshold from Settings, under **Preferences and thresholds**.
+
+| Setting | Default | Effect |
+|---|---|---|
+| Show capacity as | FTE % | Display only: FTE percentage or hours per week |
+| Standard hours per week | 40 | Converts FTE to hours for display |
+| Milestone look-ahead | 30 days | How far ahead milestones count as coming up |
+| Gate look-ahead | 30 days | How far ahead gates and conditions reach Decisions needed |
+| Stale after | 30 days | When an item with no meaningful update is flagged |
+| Utilisation window | 28 days | The period utilisation is averaged over |
+| Over-allocation tolerance | 0% | How far above 100% someone can go before being flagged |
+| Maximum simultaneous priorities | 3 | Above this many work items at once, a person is flagged |
+| Critical risk score | 15 | Probability × impact at or above this is critical |
+| Hotspot minimum | 3 events | Gates or critical milestones needed to mark a hotspot |
+| Hotspot window | 7 days | The period those events must fall within |
+| Backup folder | Empty | Where backups go. Empty means a `backups` folder beside the database |
+
+## Looking after your data
+
+Everything lives in one file, `data/rnd.sqlite` by default. The `data/` folder is gitignored, so real data and backups don't go to Git.
+
+| Task | In the app (Settings) | From the command line |
+|---|---|---|
+| Back up | Back up now | `npm run backup` |
+| Restore a backup | Restore from a backup file | `npm run restore -- <file>` |
+| Export to JSON | Download a full export (JSON) | `npm run export -- <file>` |
+| Import an export | Import an export | `npm run import -- <file>` |
+
+**Stop the app before running `restore` or `import` from the command line.** The Settings versions can be used while it's running.
+
+- **Backup or export?** A backup is a full copy of the database, and is the one to rely on. An export is readable JSON holding the same data, useful for inspection or moving elsewhere.
+- **Import needs an empty database.** On a database that already holds data it's refused, so run `npm run db:reset -- --yes` first, or restore a backup instead.
+- **Safety copies are automatic.** Restore, reset and `seed -- --force` first back up a database that holds data, and migrating does the same. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
+- **Back up somewhere else as well.** The default folder sits on the same disk as the database, so it won't survive that disk failing. Set **Backup folder** to a synced or external location.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm install` | Install dependencies |
+| `npm run build` | Build the production app |
+| `npm start` | Apply pending migrations and serve at <http://127.0.0.1:3000> |
+| `npm run dev` | Development server. Note that `next dev` contacts the npm registry, so use `npm start` for normal use |
+| `npm run typecheck` | Check types |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit and integration tests |
+| `npm run test:watch` | Run those tests in watch mode |
+| `npm run test:e2e` | Build, then run browser tests in Edge on throwaway databases |
+| `npm run db:generate` | Generate a migration from `schema.ts` |
+| `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
+| `npm run db:reset -- --yes` | Replace the database with an empty one, with a backup first |
+| `npm run seed` | Load demo data into an empty database. Add `-- --force` to replace existing data and `-- --anchor YYYY-MM-DD` to fix the dates |
+| `npm run backup` | Back up to the Settings location |
+| `npm run restore -- <file>` | Restore a backup. Stop the app first |
+| `npm run export -- <file>` | Write a full JSON export |
+| `npm run import -- <file>` | Import an export into an empty database. Stop the app first |
+
+Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
+
+## Architecture
+
+| Area | Choice |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript 6 in strict mode |
+| Database | SQLite through better-sqlite3, with Drizzle ORM and its own migration runner |
+| Validation | zod |
+| Styling | CSS Modules with tokens in `src/app/globals.css`, and custom SVG for charts |
+| Fonts | Self-hosted from `src/fonts/` (Cormorant Garamond and Jost) |
+| Tests | Vitest, Playwright and axe |
+
+**How data flows:** Server Components read, and Server Actions write. Route handlers are used only for downloads and the search index. There's no client cache or state library.
+
+| Path | Responsibility |
+|---|---|
+| `src/domain/` | Pure functions and vocabularies: flags, utilisation, progress, knock-ons. No database, React or Node, which ESLint enforces. Takes `today` and thresholds as arguments |
+| `src/server/db/` | Connection, schema, migration runner, and the invariants the triggers must uphold |
+| `src/server/services/` | Writes: a transaction, plus a `change_event` in that same transaction |
+| `src/server/queries/` | Read models for screens |
+| `src/server/data-transfer/` | Export, import, backup and restore |
+| `src/server/seed/` | The demo portfolio, built through the real services |
+| `src/app/`, `src/ui/` | Routes and components, with no SQL or business rules. `src/app/_panels/` holds the quick-edit side panels |
+| `migrations/` | drizzle-kit output, plus custom SQL for triggers |
+| `scripts/` | Command-line wrappers |
+| `tests/` | Integration tests, and browser tests in `tests/e2e/`. Unit tests sit beside the code in `src/domain/` |
+| `data/` | The real database and backups (gitignored) |
+
+Key design points:
+
+- **One parent type.** Objectives and projects share a `work_item` supertype, so a milestone, gate or risk has one parent column whichever kind it belongs to.
+- **Capacity is absolute.** It's stored as integer mFTE (1000 = 1.0 FTE) and converted only for display.
+- **The database enforces the rules.** Foreign keys, CHECK constraints and triggers guard relationships, append-only history, baselines and locked criteria, not just the app code. See [Known issues](#known-issues) for one gap.
+- **Calendar dates are not timestamps.** Date-only values are stored as `YYYY-MM-DD`.
+
+The reasoning is recorded in `docs/decisions/`:
+
+- [0001: Application stack](docs/decisions/0001-stack.md)
+- [0002: Items that belong to a project or an objective](docs/decisions/0002-work-item-supertype.md)
+- [0003: Capacity unit and scenario semantics](docs/decisions/0003-capacity-and-scenarios.md)
+- [0004: Enforcing history in the database](docs/decisions/0004-history-enforcement.md)
+- [0005: The app warns about knock-ons, and only people change dates](docs/decisions/0005-warn-rather-than-change.md)
+
+Other documents:
+
+- [`instructions.md`](instructions.md) is the full product brief.
+- [`CLAUDE.md`](CLAUDE.md) is the working guidance for changing this code, including the steps for adding a write or changing the schema.
+
+## Testing
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+```
+
+- **`npm test`** covers the pure domain logic, the services, the database triggers (with negative tests using direct SQL) and the export and import round trip.
+- **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also checks for console errors, serious axe accessibility findings and any request leaving the machine.
+
+Tests never touch `data/rnd.sqlite`.
+
+A change is done when types, lint and tests pass, the seed still loads, the export and import round trip still passes, and the affected screen works with both the seed data and an empty database.
+
+## Privacy and security
+
+- **Nothing leaves your computer.** There's no telemetry, CDN or remote font, and Next's telemetry is turned off by `scripts/run-next.mjs`. `npm install` and `npm run dev` do use the network; `npm start` doesn't.
+- **Localhost only.** The server binds to `127.0.0.1`, and requests whose `Host` header isn't local are refused.
+- **There's no login.** Anything running on your computer can reach the app while it's running.
+- **The database isn't encrypted.** Anyone who can read the file or a backup can read the data, so treat backups accordingly.
+
+## Status and roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0: Foundations | Schema, migrations, history enforcement, seed, backup, export and import | Done |
+| 1: Core portfolio | Dashboard, timeline, detail pages and editing | Done |
+| 2: Management intelligence | Attention panel, resource views, risks, decision log, dependencies, drag-to-reschedule, version diffs | Done |
+| 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Not started |
+
+Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
+
+## Known issues
+
+Found in a code review on 2026-11-03, and not yet fixed. Each was reproduced against the real services unless marked otherwise.
+
+**Wrong or missing on screen**
+
+- **Allocations on stopped work still count.** Someone allocated to a cancelled or finished item can show as over capacity, and the item still counts towards their priorities and team utilisation. The allocation grid hides that item's column but still includes it in the utilisation figure.
+- **Nobody flags a person with work and no capacity.** If leave removes all of someone's capacity for the utilisation window, Needs attention says nothing, though People & Resources marks them as over capacity.
+- **Conditions entered in the app never reach Decisions needed.** The decision form has no due date for a condition, and only dated conditions appear there. They do show on the gate's own page, so check there. The demo data hides this because its conditions have dates.
+- **Risks on stopped work still raise flags.**
+- **False alarm for an archived blocker that had already finished.** It reads "Waiting on … which was archived", at Act severity, even though the dependency was already met.
+- **A person's page can disagree with the rest of the app.** Its utilisation includes allocations to archived work, which every other view leaves out.
+- **Evidence doesn't count as an update on a project.** Evidence added to a project, or to its gates or milestones, isn't attributed to it, so the project can stay flagged as stale and the entry is missing from its history.
+
+**Data and history**
+
+- **Saving a project can half-succeed.** Identity fields and dates save separately. If the dates are refused, for example a forecast end before its start, the panel says "Not saved", but changes to name, status and similar fields have already been saved and logged.
+- **Releasing allocations can leave no record.** After a NO-GO or PIVOT, **Release allocations** removes allocations that haven't started yet. Someone with only future allocations loses them with no history entry, and isn't included in the count.
+- **History triggers don't stop `INSERT OR REPLACE`.** Direct SQL can use it to rewrite a history row. The app itself never does this, so the risk is limited to someone editing the file by hand.
+
+**Minor**
+
+- Committing a baseline on a project with no dates doesn't set its forecast, so its schedule position reads as not set until a forecast is entered.
+- A milestone marked Blocked that never began counts as started, which satisfies dependencies waiting on its start.
+- A project past an unchanged forecast end isn't listed as a slipping blocker, though a milestone in the same position is.
+- Not reproduced, from reading the code: dragging a started project's end to before its forecast start can be refused with a data-rule message.
+- Not reproduced, from reading the code: restore swaps the file in before migrating it, so a failed migration would leave the app unable to open that file. The automatic safety backup still holds the previous database.
+
+**Not tested:** real screen-reader use and touch screens.
+
+## Troubleshooting
+
+**"This app only answers on localhost."** Open it at <http://127.0.0.1:3000> or `http://localhost:3000`, not through a computer name or IP address.
+
+**The port is already in use.** Another copy is probably running. Stop it, or use `npm start -- -p 3001`.
+
+**`npm start` fails because there's no build.** Run `npm run build` first.
+
+**The app shows no data, or the wrong data.** Check which database the terminal is using: `RND_DB_PATH` lasts as long as that terminal. Unset, the app uses `data/rnd.sqlite`.
+
+**"The database already holds data."** `npm run seed` won't overwrite anything. To replace the data, stop the app and run `npm run seed -- --force`, which backs up first.
+
+**"Import needs an empty database."** Run `npm run db:reset -- --yes` first, or use restore with a backup.
+
+**Browser tests can't start.** They use the installed Microsoft Edge, and need ports from 3100 upwards free.
+
+## Licence
+
+Private project. No licence has been chosen.
