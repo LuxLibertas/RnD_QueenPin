@@ -290,6 +290,10 @@ describe("describeLinks", () => {
     expect(stateOf([link], [milestone("a", "2026-11-05"), milestone("b", "2026-11-10")])).toEqual(["pending"]);
   });
 
+  it("doesn't call it a knock-on when the blocker lands on the very date", () => {
+    expect(stateOf([link], [milestone("a", "2026-11-10"), milestone("b", "2026-11-10")])).toEqual(["pending"]);
+  });
+
   it("says when it's met", () => {
     expect(stateOf([link], [milestone("a", "2026-11-05", { status: "completed", actualDate: "2026-11-01" }), milestone("b", "2026-11-10")])).toEqual(["met"]);
   });

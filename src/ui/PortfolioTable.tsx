@@ -5,7 +5,7 @@ import type { PortfolioRow, RowProgress } from "@/domain/portfolio";
 import type { SchedulePosition } from "@/domain/schedule-position";
 import type { ConfidenceRating, HealthRating } from "@/domain/vocabulary";
 import { Badge } from "./Badge";
-import { formatAge, formatCapacity, formatCapacityAgainst, formatDate, formatMeasure, pluralise } from "./format";
+import { formatAge, formatApproachCounts, formatCapacity, formatCapacityAgainst, formatDate, formatMeasure, pluralise } from "./format";
 import { IMPORTANCE_LABELS, PRIORITY_LABELS } from "./labels";
 import { EventMark, WorkTypeMark } from "./Marks";
 import { ConfidenceBadge, HealthBadge, StatusBadge } from "./progress-badges";
@@ -40,7 +40,7 @@ function CriterionMeter({ criterion }: { criterion: CriterionProgress }) {
   );
 }
 
-function ProgressCell({ progress }: { progress: RowProgress }) {
+function ProgressCell({ progress, rowId }: { progress: RowProgress; rowId: string }) {
   if (progress.kind === "project") {
     return (
       <>
@@ -57,6 +57,7 @@ function ProgressCell({ progress }: { progress: RowProgress }) {
     );
   }
   const { furthestFromTarget, anyTargetMoved, unmeasuredCount } = progress.progress;
+  const hasBareApproach = progress.approaches.withoutEvidence > 0;
   return (
     <>
       <div className={styles.signal}>
@@ -66,6 +67,11 @@ function ProgressCell({ progress }: { progress: RowProgress }) {
       </div>
       {furthestFromTarget ? <CriterionMeter criterion={furthestFromTarget} /> : progress.confidence ? <div className={styles.note}>{progress.confidence.note}</div> : null}
       {unmeasuredCount > 0 ? <div className={styles.age}>{pluralise(unmeasuredCount, "criterion", "criteria")} not yet measured</div> : null}
+      <div className={styles.age}>
+        <Link href={`/objectives?view=approaches#objective-${rowId}`} className={hasBareApproach ? styles.approachWarning : undefined}>
+          {formatApproachCounts(progress.approaches)}
+        </Link>
+      </div>
     </>
   );
 }
@@ -153,7 +159,7 @@ export function PortfolioTable({ rows, capacity, caption }: { rows: readonly Por
                 <div className={styles.note}>{IMPORTANCE_LABELS[row.strategicImportance]} importance</div>
               </td>
               <td>
-                <ProgressCell progress={row.progress} />
+                <ProgressCell progress={row.progress} rowId={row.id} />
               </td>
               <td>
                 <NextEventCell row={row} />

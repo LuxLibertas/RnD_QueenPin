@@ -6,6 +6,20 @@ function group(page: Page, name: string): Locator {
   return page.getByRole("region", { name, exact: true });
 }
 
+/**
+ * These servers seed relative to today, and someone near the capacity limit tips over or back as leave enters the
+ * 28-day window. So the count isn't fixed here. `tests/attention.test.ts` pins the exact flags on a fixed date.
+ */
+async function resourceFlagCount(page: Page): Promise<number> {
+  const count = Number(await group(page, "Resources and people").getByRole("heading").locator("span").innerText());
+  expect(count).toBeGreaterThanOrEqual(8);
+  return count;
+}
+
+function showAll(page: Page): Locator {
+  return group(page, "Resources and people").getByText(/^Show all \d+$/);
+}
+
 function row(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
 }
@@ -16,7 +30,7 @@ test.describe("attention panel", () => {
   test("shows each group's count, and its worst three", async ({ page }) => {
     await page.goto("/");
     await expect(group(page, "Schedule").getByRole("heading")).toContainText("3");
-    await expect(group(page, "Resources and people").getByRole("heading")).toContainText("9");
+    await resourceFlagCount(page);
     await expect(group(page, "Risks").getByRole("heading")).toContainText("1");
     await expect(group(page, "Freshness").getByRole("heading")).toContainText("1");
     await expect(group(page, "Resources and people").getByRole("listitem").filter({ visible: true }).getByRole("link")).toHaveCount(3);
@@ -25,8 +39,9 @@ test.describe("attention panel", () => {
   test("Show all reveals the rest", async ({ page }) => {
     await page.goto("/");
     const resources = group(page, "Resources and people");
-    await resources.getByText("Show all 9").click();
-    await expect(resources.getByRole("link").filter({ visible: true })).toHaveCount(9);
+    const count = await resourceFlagCount(page);
+    await resources.getByText(`Show all ${count}`).click();
+    await expect(resources.getByRole("link").filter({ visible: true })).toHaveCount(count);
   });
 
   test("gives one row to one thing, with every reason", async ({ page }) => {
@@ -127,7 +142,7 @@ test.describe("Q6: who is overloaded or a single point of failure?", () => {
   test("a skill flag on the dashboard goes to that list", async ({ page }) => {
     await page.goto("/");
     const resources = group(page, "Resources and people");
-    await resources.getByText("Show all 9").click();
+    await showAll(page).click();
     await resources.getByRole("link", { name: "LC-MS" }).click();
     await expect(page).toHaveURL(/\/people#single-points$/);
     await expect(page.getByRole("region", { name: "Single points of failure" })).toBeInViewport();
@@ -166,7 +181,7 @@ test.describe("flags respond to the data", () => {
   test("a change in Settings changes what fires", async ({ page }) => {
     await page.goto("/");
     const resources = group(page, "Resources and people");
-    await resources.getByText("Show all 9").click();
+    await showAll(page).click();
     const chiara = resources.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Chiara Conti", exact: true }) });
     await expect(chiara).toContainText("Spread across 4 work items");
 
@@ -178,7 +193,7 @@ test.describe("flags respond to the data", () => {
     await expect(dialog).toBeHidden();
 
     await page.goto("/");
-    await resources.getByText("Show all 9").click();
+    await showAll(page).click();
     await expect(chiara).toContainText("Over capacity");
     await expect(chiara).not.toContainText("Spread across");
     await expect(group(page, "Freshness")).toContainText("Nothing flagged.");

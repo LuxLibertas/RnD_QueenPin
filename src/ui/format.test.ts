@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatBytes, formatCapacityAgainst, formatDate, formatDateTime, formatMeasure, formatPercent, pluralise } from "./format";
+import { formatApproachCounts, formatAge, formatBytes, formatCapacityAgainst, formatDate, formatDateTime, formatMeasure, formatPercent, pluralise } from "./format";
 
 describe("formatDate", () => {
   it("reads the stored text without any timezone conversion", () => {
@@ -16,6 +16,19 @@ describe("formatDate", () => {
 describe("formatDateTime", () => {
   it("uses the same month names as formatDate", () => {
     expect(formatDateTime(new Date(2026, 8, 23, 9, 5).toISOString())).toBe("23 Sep 2026, 09:05");
+  });
+});
+
+describe("formatApproachCounts", () => {
+  it.each([
+    [0, 0, "No current approaches"],
+    [1, 0, "1 current approach, all with evidence"],
+    [2, 0, "2 current approaches, all with evidence"],
+    [1, 1, "1 current approach, with no evidence"],
+    [2, 2, "2 current approaches, none with evidence"],
+    [2, 1, "2 current approaches, 1 with no evidence"],
+  ])("%i current, %i without", (current, withoutEvidence, text) => {
+    expect(formatApproachCounts({ current, withoutEvidence })).toBe(text);
   });
 });
 

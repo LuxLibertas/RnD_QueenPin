@@ -63,6 +63,7 @@ export default async function GatePage({ params }: { params: Promise<{ id: strin
             {state.isAwaitingDecision && !state.isOverdue ? <Badge tone="neutral">Awaiting decision</Badge> : null}
             {isLocked ? <Badge tone="info">Criteria locked</Badge> : <Badge tone="neutral">Criteria not locked</Badge>}
             {gate.versionNo !== null && gate.currentVersionNo !== null && gate.versionNo !== gate.currentVersionNo ? <Badge tone="warn">Set against version {gate.versionNo}; objective now on {gate.currentVersionNo}</Badge> : null}
+            {gate.versionNo !== null && gate.currentVersionNo !== null && gate.versionNo !== gate.currentVersionNo && gate.parent ? <Link href={`${workItemHref(gate.parent)}#version-${gate.versionNo + 1}`}>See what changed</Link> : null}
             <LastUpdated changes={gate.changes} today={today} />
           </>
         }

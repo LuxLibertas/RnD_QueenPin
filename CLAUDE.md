@@ -91,6 +91,10 @@ Decisions and their reasoning are in `docs/decisions/`.
 - **History:** triggers enforce append-only tables, no-delete tables, the baseline guard
   and the post-hoc guard, even against direct SQL. Correct a record by adding a row with
   `supersedes_id`. Milestone "Delayed" is derived, never stored.
+- **Flags and dates:** the app warns about knock-ons and never moves a date itself. A drag
+  saves at once, with Undo, and `refusalFor` in `src/domain/timeline.ts` is the one rule for
+  what can move, checked by the server too. Stopped work raises no flags or KPIs and holds
+  nothing up, but warns whatever still waits on it.
 
 | Path | Responsibility |
 |---|---|
@@ -123,7 +127,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `npm run build`, then `npm start` | Normal use, at http://127.0.0.1:3000. `start` applies pending migrations first. |
 | `npm run dev` | Development only: `next dev` contacts the npm registry |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
-| `npm run test:e2e` | Build, then browser tests in the installed Edge, on throwaway databases (`tests/e2e/`) |
+| `npm run test:e2e` | Build, then browser tests in the installed Edge, on throwaway databases (`tests/e2e/`). A spec that changes data gets its own server in `ports.ts`. |
 | `npm run db:generate` | Generate a migration from `schema.ts` |
 | `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
 | `npm run seed` | Load demo data into an empty database (`-- --force` to replace, `-- --anchor YYYY-MM-DD` to fix dates) |

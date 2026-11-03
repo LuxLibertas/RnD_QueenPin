@@ -129,6 +129,14 @@ describe("stopped blockers on the dashboard", () => {
     expect(schedule().find((item) => item.title === "Draft kit protocol")?.reasons).toContain('Waiting on "12-week stability read-out", which was archived');
   });
 
+  it("asks you to act on a stopped blocker alone, even for an ordinary milestone that's on time", () => {
+    const { ctx, summary, schedule } = seeded();
+    const ordinary = createMilestone(ctx, { workItemId: summary.projects.capping as string, name: "Ordinary step", ownerId: null, baselineDate: "2027-06-01" });
+    createDependency(ctx, { type: "requires_completion", blocker: { workItemId: summary.projects.kit as string }, blocked: { milestoneId: ordinary } });
+    setWorkItemStatus(ctx, summary.projects.kit as string, "cancelled", "Stopped");
+    expect(schedule().find((item) => item.title === "Ordinary step")).toMatchObject({ severity: "act", reasons: ['Waiting on "GC-rich assembly kit", which was cancelled'] });
+  });
+
   it("flags a project waiting on a cancelled one", () => {
     const { ctx, db, summary, schedule } = seeded();
     const blocked = summary.projects.capping as string;

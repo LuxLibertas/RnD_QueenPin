@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countApproaches, isCurrentApproach, summariseApproach, type ApproachFacts } from "./approach-evidence";
+import { approachesFor, countApproaches, isCurrentApproach, summariseApproach, type ApproachFacts } from "./approach-evidence";
 import type { DecisionFacts } from "./gate-status";
 
 function approach(overrides: Partial<ApproachFacts> = {}): ApproachFacts {
@@ -62,5 +62,26 @@ describe("countApproaches", () => {
 
   it("is zero with none", () => {
     expect(countApproaches([], "o")).toEqual({ current: 0, withoutEvidence: 0 });
+  });
+});
+
+describe("approachesFor", () => {
+  it("keeps to this objective, with current ones first, then the most recently evidenced", () => {
+    const listed = approachesFor(
+      [
+        approach({ id: "dropped", statement: "Dropped", status: "refuted", evidenceDates: ["2026-12-01"] }),
+        approach({ id: "bare", statement: "Bare" }),
+        approach({ id: "recent", statement: "Recent", status: "supported", evidenceDates: ["2026-11-01"] }),
+        approach({ id: "older", statement: "Older", evidenceDates: ["2026-01-01"] }),
+        approach({ id: "other", objectiveId: "other" }),
+      ],
+      [],
+      "o",
+    );
+    expect(listed.map((row) => row.id)).toEqual(["recent", "older", "bare", "dropped"]);
+  });
+
+  it("is empty with none", () => {
+    expect(approachesFor([], [], "o")).toEqual([]);
   });
 });

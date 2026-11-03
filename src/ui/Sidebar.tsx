@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandPalette } from "./CommandPalette";
+import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Icon } from "./Icon";
 import { SECTIONS } from "./sections";
 import styles from "./Sidebar.module.css";
@@ -36,6 +37,7 @@ export function Sidebar() {
           })}
         </ul>
       </nav>
+      <KeyboardShortcuts />
     </aside>
   );
 }

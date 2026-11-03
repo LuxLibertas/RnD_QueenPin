@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isActiveWork, isCurrentWork, type PortfolioRow, type WorkItemFacts } from "@/domain/portfolio";
-import { FilterTabs } from "./FilterTabs";
+import { FilterTabs, type FilterTab } from "./FilterTabs";
 import { formatDateTime } from "./format";
 import { PortfolioTable, type CapacityDisplay } from "./PortfolioTable";
 import { EmptyPortfolio } from "./SectionPlaceholder";
@@ -26,6 +26,16 @@ export function matchesWorkItemFilter(filter: WorkItemFilter): (item: WorkItemFa
   }
 }
 
+/** The list's own tabs. `filter` is null when a page is showing another view beside them. */
+export function workItemTabs(basePath: string, filter: WorkItemFilter | null): FilterTab[] {
+  return [
+    { label: "Current", href: basePath, isCurrent: filter === "current" },
+    { label: "Active", href: `${basePath}?filter=active`, isCurrent: filter === "active" },
+    { label: "Finished", href: `${basePath}?filter=finished`, isCurrent: filter === "finished" },
+    { label: "Archived", href: `${basePath}?filter=archived`, isCurrent: filter === "archived" },
+  ];
+}
+
 interface WorkItemListProps {
   basePath: string;
   noun: string;
@@ -33,20 +43,16 @@ interface WorkItemListProps {
   rows: readonly PortfolioRow[];
   archived: readonly { id: string; name: string; archivedAt: string }[];
   capacity: CapacityDisplay;
+  extraTabs?: readonly FilterTab[];
 }
 
-export function WorkItemList({ basePath, noun, filter, rows, archived, capacity }: WorkItemListProps) {
+export function WorkItemList({ basePath, noun, filter, rows, archived, capacity, extraTabs = [] }: WorkItemListProps) {
   return (
     <>
       <div className={styles.filters}>
         <FilterTabs
           label={`Filter ${noun}`}
-          tabs={[
-            { label: "Current", href: basePath, isCurrent: filter === "current" },
-            { label: "Active", href: `${basePath}?filter=active`, isCurrent: filter === "active" },
-            { label: "Finished", href: `${basePath}?filter=finished`, isCurrent: filter === "finished" },
-            { label: "Archived", href: `${basePath}?filter=archived`, isCurrent: filter === "archived" },
-          ]}
+          tabs={[...workItemTabs(basePath, filter), ...extraTabs]}
         />
       </div>
       {filter === "archived" ? (

@@ -7,6 +7,7 @@ import { archiveWorkItemAction, unarchiveWorkItemAction, unlinkProjectAction } f
 import { localCalendarDate } from "@/domain/calendar-date";
 import { objectiveProgress, type CriterionProgress } from "@/domain/objective-progress";
 import type { ConfidenceRating, HypothesisStatus } from "@/domain/vocabulary";
+import { diffHistory, type VersionDiff } from "@/domain/version-diff";
 import { getConnection } from "@/server/db/client";
 import { getObjectiveDetail, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
 import { loadCurrentCriteria } from "@/server/queries/portfolio";
@@ -14,6 +15,7 @@ import { getSettings } from "@/server/queries/settings";
 import { Badge } from "@/ui/Badge";
 import { ArchivedNotice, Card, ChangeHistory, DecisionsCard, DependenciesCard, DetailHeader, EvidenceCard, GateTable, MilestoneTable, Prose, RisksCard, TeamCard, workItemHref } from "@/ui/detail/parts";
 import styles from "@/ui/detail/detail.module.css";
+import { VersionChanges } from "@/ui/detail/VersionChanges";
 import { ActionButton } from "@/ui/forms/ActionButton";
 import { formatDate, formatDateTime, formatMeasure } from "@/ui/format";
 import { HYPOTHESIS_LABELS, IMPORTANCE_LABELS, PRIORITY_LABELS } from "@/ui/labels";
@@ -39,6 +41,7 @@ export default async function ObjectivePage({ params }: { params: Promise<{ id: 
   const people = listPeopleOptions(db);
   const progress = objectiveProgress(loadCurrentCriteria(db)[id] ?? []);
   const current = detail.versions.at(-1);
+  const diffs = new Map(diffHistory(detail.versions).map((diff) => [diff.toVersion, diff]));
   const capacity = { unit: settings.capacityDisplay, standardHoursPerWeek: settings.standardHoursPerWeek };
   const unlinkedProjects = listWorkItemRefs(db, "project").filter((project) => !detail.projects.some((linked) => linked.id === project.id));
   const isActive = !detail.ref.isArchived;
@@ -229,9 +232,10 @@ export default async function ObjectivePage({ params }: { params: Promise<{ id: 
           <Card title="Version history">
             <ol className={styles.history}>
               {[...detail.versions].reverse().map((version) => (
-                <li key={version.id}>
+                <li key={version.id} id={`version-${version.versionNo}`} className={styles.versionItem}>
                   <strong>Version {version.versionNo}</strong> <span className={`${styles.muted} ${styles.small}`}>{formatDateTime(version.createdAt)}</span>
                   {version.reason ? <div>{version.reason}</div> : null}
+                  {diffs.has(version.versionNo) ? <VersionChanges diff={diffs.get(version.versionNo) as VersionDiff} /> : null}
                   <details className={styles.small}>
                     <summary>What it said</summary>
                     <Prose label="Target outcome" text={version.targetOutcome} />

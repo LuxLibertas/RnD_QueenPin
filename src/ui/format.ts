@@ -1,4 +1,5 @@
 import { formatCalendarDate, localCalendarDate, type CalendarDate } from "@/domain/calendar-date";
+import type { ApproachCounts } from "@/domain/approach-evidence";
 import { formatCapacity, mfteToFtePercent, mfteToHoursPerWeek, type CapacityDisplayUnit } from "@/domain/capacity";
 
 export function formatDateTime(isoTimestamp: string): string {
@@ -26,6 +27,15 @@ export function formatAge(ageDays: number | null): string {
   if (ageDays === null) return "Never";
   if (ageDays <= 0) return "Today";
   return `${pluralise(ageDays, "day")} ago`;
+}
+
+/** "2 current approaches, 1 with no evidence". */
+export function formatApproachCounts({ current, withoutEvidence }: ApproachCounts): string {
+  if (current === 0) return "No current approaches";
+  const approaches = pluralise(current, "current approach", "current approaches");
+  if (withoutEvidence === 0) return `${approaches}, all with evidence`;
+  if (withoutEvidence === current) return current === 1 ? `${approaches}, with no evidence` : `${approaches}, none with evidence`;
+  return `${approaches}, ${withoutEvidence} with no evidence`;
 }
 
 function trimNumber(value: number, decimals = 1): string {

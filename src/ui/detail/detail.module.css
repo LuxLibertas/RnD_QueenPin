@@ -278,3 +278,45 @@
 .warningList li {
   padding: var(--space-1) 0;
 }
+
+.versionItem {
+  scroll-margin-top: var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+}
+
+.versionItem:target {
+  background: var(--status-info-bg);
+}
+
+.versionChanges {
+  margin: var(--space-1) 0;
+}
+
+.changeList {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changeList > li {
+  padding: var(--space-1) 0;
+}
+
+.changeName {
+  font-weight: 500;
+}
+
+.beforeAfter {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+
+.beforeAfterLabel {
+  color: var(--ink-muted);
+  font-size: 0.9em;
+  font-weight: 500;
+}

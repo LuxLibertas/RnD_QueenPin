@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { searchEntries, type SearchEntry } from "@/domain/search";
+import { shortcutsAreOff } from "./keyboard";
 import { SECTIONS } from "./sections";
 import styles from "./CommandPalette.module.css";
 
 const SECTION_ENTRIES: readonly SearchEntry[] = SECTIONS.map((section) => ({ type: "Section", name: section.label, href: section.href, isArchived: false }));
 
-/** Ctrl+K jumps to any record, archived ones included. The index is fetched on opening, so it's never stale. */
+/** Ctrl+K or / jumps to any record, archived ones included. The index is fetched on opening, so it's never stale. */
 export function CommandPalette() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +43,9 @@ export function CommandPalette() {
         event.preventDefault();
         if (dialogRef.current?.open) dialogRef.current.close();
         else open();
+      } else if (event.key === "/" && !shortcutsAreOff(event)) {
+        event.preventDefault();
+        open();
       }
     }
     window.addEventListener("keydown", onKeyDown);

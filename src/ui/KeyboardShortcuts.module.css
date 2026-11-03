@@ -1,0 +1,89 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% - var(--space-3) * 2);
+  margin: var(--space-4) var(--space-3) 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--sidebar-ink);
+  font: inherit;
+  font-size: 0.87rem;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-ink-strong);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--sidebar-ink-strong);
+  outline-offset: 1px;
+}
+
+.kbd {
+  font: inherit;
+  opacity: 0.8;
+}
+
+.dialog {
+  width: min(30rem, 92vw);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.list {
+  margin: 0;
+  font-size: 0.93rem;
+}
+
+.list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.list dd {
+  margin: 0;
+}
+
+.list kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  font: inherit;
+}
+
+.note {
+  margin: var(--space-3) 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.close {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
