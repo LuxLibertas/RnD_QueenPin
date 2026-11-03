@@ -222,6 +222,7 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
         note: row.note,
         blocker: dependencyEnd(row.blockerWorkItemId, row.blockerMilestoneId),
         blocked: dependencyEnd(row.blockedWorkItemId, row.blockedMilestoneId),
+        blockerArchivedName: archivedBlockerName(db, row, activeIds, new Set(milestones.map((item) => item.id))),
       })),
     personSkills: db.select({ personId: personSkill.personId, skillId: personSkill.skillId }).from(personSkill).all().filter((row) => personIds.has(row.personId)),
     requiredSkills: loadRequiredSkills(db).filter(isActive),
@@ -246,6 +247,16 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
       .filter(isActive)
       .map((row) => ({ workItemId: row.workItemId, skillId: row.skillId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
   };
+}
+
+/** The blocker's name when it's left the portfolio, so what waits on it can be told rather than quietly released. */
+function archivedBlockerName(db: Db, row: { blockerWorkItemId: string | null; blockerMilestoneId: string | null }, activeWorkItemIds: ReadonlySet<string>, activeMilestoneIds: ReadonlySet<string>): string | null {
+  if (row.blockerWorkItemId !== null) {
+    if (activeWorkItemIds.has(row.blockerWorkItemId)) return null;
+    return db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, row.blockerWorkItemId)).get()?.name ?? null;
+  }
+  if (row.blockerMilestoneId === null || activeMilestoneIds.has(row.blockerMilestoneId)) return null;
+  return db.select({ name: milestone.name }).from(milestone).where(eq(milestone.id, row.blockerMilestoneId)).get()?.name ?? null;
 }
 
 function dependencyEnd(workItemId: string | null, milestoneId: string | null): DependencyEnd {

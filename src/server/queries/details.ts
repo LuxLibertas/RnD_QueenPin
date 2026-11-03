@@ -47,6 +47,21 @@ export interface WorkItemRef extends Named {
   isArchived: boolean;
 }
 
+/** Everything a dependency can point at: current work, and milestones on it. */
+export function listDependencyTargets(db: Db): { value: string; label: string }[] {
+  const items = db.select().from(workItem).where(isNull(workItem.archivedAt)).orderBy(asc(workItem.name)).all();
+  const names = new Map(items.map((item) => [item.id, item.name]));
+  const milestones = db
+    .select()
+    .from(milestone)
+    .where(isNull(milestone.archivedAt))
+    .orderBy(asc(milestone.name))
+    .all()
+    .filter((row) => names.has(row.workItemId))
+    .map((row) => ({ value: `milestone:${row.id}`, label: `Milestone: ${row.name} (${names.get(row.workItemId)})` }));
+  return [...items.map((item) => ({ value: `workItem:${item.id}`, label: `${item.kind === "objective" ? "Objective" : "Project"}: ${item.name}` })), ...milestones];
+}
+
 export function listPeopleOptions(db: Db): Named[] {
   return db.select({ id: person.id, name: person.name }).from(person).where(isNull(person.archivedAt)).orderBy(asc(person.name)).all();
 }

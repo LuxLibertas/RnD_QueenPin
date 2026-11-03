@@ -2,7 +2,7 @@
 // and a thing with several problems is one row with several reasons, not several rows (plan decision 2).
 import { daysBetween, formatCalendarDate, type CalendarDate } from "./calendar-date";
 import { formatCapacity } from "./capacity";
-import { analyseDependencies, knockOnFor, type DependencyEnd, type KnockOn } from "./dependencies";
+import { analyseDependencies, knockOnFor, type DependencyEnd, type KnockOn, type StoppedBlocker } from "./dependencies";
 import { ageInDays, isStale } from "./freshness";
 import { isOverdue } from "./milestone-status";
 import { isCurrentWork, isOnCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
@@ -45,9 +45,16 @@ function listNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-function waitingReasons(knockOn: KnockOn | null): string[] {
+function stoppedReason(blocker: StoppedBlocker): string {
+  if (blocker.stoppedAs === "archived") return `Waiting on "${blocker.name}", which was archived`;
+  return blocker.stoppedParentName !== null ? `Waiting on "${blocker.name}", but "${blocker.stoppedParentName}" was ${blocker.stoppedAs}` : `Waiting on "${blocker.name}", which was ${blocker.stoppedAs}`;
+}
+
+/** What late or stopped work means for something waiting on it. The same words wherever it's shown. */
+export function waitingReasons(knockOn: KnockOn | null): string[] {
   if (knockOn === null) return [];
-  const reasons = knockOn.slippingBlockers.map((blocker) => `Waiting on "${blocker.name}", which is ${days(blocker.slipDays)} late`);
+  const reasons = knockOn.stoppedBlockers.map(stoppedReason);
+  reasons.push(...knockOn.slippingBlockers.map((blocker) => `Waiting on "${blocker.name}", which is ${days(blocker.slipDays)} late`));
   if (knockOn.couldSlipTo !== null) {
     const cause = knockOn.blockers[0]?.name;
     reasons.push(`Could slip by ${days(knockOn.daysLater)} to ${formatCalendarDate(knockOn.couldSlipTo)}${cause ? `, because of "${cause}"` : ""}`);
@@ -85,7 +92,7 @@ function scheduleItems(snapshot: PortfolioSnapshot, today: CalendarDate): Attent
     items.push({
       key: `milestone:${milestone.id}`,
       group: "schedule",
-      severity: isBlocked || (overdue && milestone.isCritical) ? "act" : "watch",
+      severity: isBlocked || (overdue && milestone.isCritical) || (knockOn?.stoppedBlockers.length ?? 0) > 0 ? "act" : "watch",
       title: milestone.name,
       context: nameOf(milestone.workItemId),
       subject: { type: "milestone", id: milestone.id },
@@ -102,7 +109,7 @@ function scheduleItems(snapshot: PortfolioSnapshot, today: CalendarDate): Attent
     items.push({
       key: `workItem:${item.id}`,
       group: "schedule",
-      severity: isBlocked ? "act" : "watch",
+      severity: isBlocked || (knockOn?.stoppedBlockers.length ?? 0) > 0 ? "act" : "watch",
       title: item.name,
       context: null,
       subject: { type: "workItem", id: item.id, kind: item.kind },

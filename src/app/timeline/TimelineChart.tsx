@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buildScale, buildTicks, timelineDates, xOf, ZOOMS, type Hotspot, type TimelineMarker, type TimelineRow, type TimeScale, type Zoom } from "@/domain/timeline";
+import type { LinkFacts } from "@/domain/dependencies";
+import { buildConnectors, buildScale, buildTicks, rowsHeight, timelineDates, xOf, ZOOMS, type Hotspot, type TimelineMarker, type TimelineRow, type TimeScale, type Zoom } from "@/domain/timeline";
 import { formatDate } from "@/ui/format";
 import { OUTCOME_LABELS, MILESTONE_STATUS_LABELS } from "@/ui/labels";
 import { WorkTypeMark } from "@/ui/Marks";
@@ -9,6 +10,7 @@ import styles from "./timeline.module.css";
 
 const ROW_HEIGHT = 34;
 const CHILD_HEIGHT = 26;
+const HEIGHTS = { row: ROW_HEIGHT, child: CHILD_HEIGHT };
 const ZOOM_LABELS: Readonly<Record<Zoom, string>> = { month: "Month", quarter: "Quarter", year: "Year" };
 
 function markerHref(marker: TimelineMarker): string {
@@ -20,6 +22,7 @@ function markerLabel(marker: TimelineMarker): string {
   const parts = [`${marker.kind === "gate" ? "Gate" : "Milestone"}: ${marker.name}`, formatDate(marker.date)];
   if (marker.baselineDate) parts.push(`baseline ${formatDate(marker.baselineDate)}`);
   if (marker.isOverdue) parts.push("overdue");
+  if (marker.couldSlipTo) parts.push(`could slip to ${formatDate(marker.couldSlipTo)}`);
   if (marker.outcome) parts.push(OUTCOME_LABELS[marker.outcome]);
   else if (marker.milestoneStatus) parts.push(MILESTONE_STATUS_LABELS[marker.milestoneStatus]);
   return parts.join(", ");
@@ -98,14 +101,16 @@ function ChildChart({ marker, scale }: { marker: TimelineMarker; scale: TimeScal
   );
 }
 
-export function TimelineChart({ rows, hotspots, today, initiallyExpanded = false }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string; initiallyExpanded?: boolean }) {
+export function TimelineChart({ rows, hotspots, today, links = [], initiallyExpanded = false }: { rows: readonly TimelineRow[]; hotspots: readonly Hotspot[]; today: string; links?: readonly LinkFacts[]; initiallyExpanded?: boolean }) {
   const [zoom, setZoom] = useState<Zoom>("quarter");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(initiallyExpanded ? rows.map((row) => row.id) : []));
+  const [showLinks, setShowLinks] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scale = useMemo(() => buildScale(timelineDates(rows), today, zoom), [rows, today, zoom]);
   const ticks = useMemo(() => buildTicks(scale), [scale]);
   const todayX = xOf(scale, today);
+  const connectors = useMemo(() => (showLinks ? buildConnectors(rows, expanded, links, scale, HEIGHTS) : []), [showLinks, rows, expanded, links, scale]);
 
   // Open with today in view rather than at the far left of a long history.
   useEffect(() => {
@@ -132,9 +137,16 @@ export function TimelineChart({ rows, hotspots, today, initiallyExpanded = false
             </button>
           ))}
         </div>
-        <button type="button" className={styles.expandAll} onClick={() => setExpanded(expanded.size > 0 ? new Set() : new Set(rows.map((row) => row.id)))}>
-          {expanded.size > 0 ? "Collapse all" : "Expand all"}
-        </button>
+        <div className={styles.toolbarGroup}>
+          {links.length > 0 ? (
+            <button type="button" className={styles.expandAll} aria-pressed={showLinks} onClick={() => setShowLinks(!showLinks)}>
+              {showLinks ? "Hide dependency lines" : "Show dependency lines"}
+            </button>
+          ) : null}
+          <button type="button" className={styles.expandAll} onClick={() => setExpanded(expanded.size > 0 ? new Set() : new Set(rows.map((row) => row.id)))}>
+            {expanded.size > 0 ? "Collapse all" : "Expand all"}
+          </button>
+        </div>
       </div>
 
       {/* Scrollable, so it must be reachable by keyboard too. */}
@@ -166,6 +178,7 @@ export function TimelineChart({ rows, hotspots, today, initiallyExpanded = false
             </div>
           </div>
 
+          <div className={styles.rows}>
           {rows.map((row) => {
             const isExpanded = expanded.has(row.id);
             return (
@@ -206,6 +219,28 @@ export function TimelineChart({ rows, hotspots, today, initiallyExpanded = false
               </div>
             );
           })}
+            {connectors.length > 0 ? (
+              <svg className={styles.connectors} width={scale.width} height={rowsHeight(rows, expanded, HEIGHTS)} aria-hidden="true">
+                <defs>
+                  <marker id="connector-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0 0 8 4 0 8z" className={styles.arrow} />
+                  </marker>
+                  <marker id="connector-arrow-knock-on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                    <path d="M0 0 8 4 0 8z" className={styles.arrowKnockOn} />
+                  </marker>
+                </defs>
+                {connectors.map((connector) => (
+                  <path
+                    key={connector.id}
+                    d={connector.path}
+                    data-connector-state={connector.state}
+                    className={connector.state === "knock_on" ? styles.connectorKnockOn : connector.state === "met" ? styles.connectorMet : styles.connector}
+                    markerEnd={connector.state === "knock_on" ? "url(#connector-arrow-knock-on)" : "url(#connector-arrow)"}
+                  />
+                ))}
+              </svg>
+            ) : null}
+          </div>
         </div>
       </div>
     </>

@@ -298,3 +298,52 @@
   stroke: var(--accent);
   stroke-width: 2;
 }
+
+.toolbarGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rows {
+  position: relative;
+}
+
+/* Over the rows but not their sticky labels, and clicks pass through to the markers beneath. */
+.connectors {
+  position: absolute;
+  top: 0;
+  left: var(--timeline-label-width);
+  pointer-events: none;
+}
+
+.connector,
+.connectorMet,
+.connectorKnockOn {
+  fill: none;
+}
+
+.connector {
+  stroke: var(--ink-muted);
+  stroke-width: 1.25;
+}
+
+.connectorMet {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+/* Dashed as well as coloured, so a knock-on doesn't rely on colour. */
+.connectorKnockOn {
+  stroke: var(--status-danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+
+.arrow {
+  fill: var(--ink-muted);
+}
+
+.arrowKnockOn {
+  fill: var(--status-danger);
+}

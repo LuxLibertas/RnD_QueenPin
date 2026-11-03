@@ -5,6 +5,8 @@ import { gateState, type GateDates } from "@/domain/gate-status";
 import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain/milestone-status";
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
+import { ActionButton } from "@/ui/forms/ActionButton";
+import type { FormAction } from "@/ui/forms/SidePanel";
 import { formatAge, formatCapacity, formatDate, formatDateTime, pluralise } from "@/ui/format";
 import { DECISION_CATEGORY_LABELS, EVIDENCE_LABELS } from "@/ui/labels";
 import { WorkTypeMark } from "@/ui/Marks";
@@ -228,9 +230,18 @@ function DependencyEnd({ end }: { end: DependencyRow["blocker"] }) {
   return end.kind === "milestone" ? <Link href={`/milestones/${end.id}`}>{end.name}</Link> : <span>{end.name}</span>;
 }
 
-export function DependenciesCard({ dependencies }: { dependencies: readonly DependencyRow[] }) {
+export function DependenciesCard({ dependencies, warnings = [], actions, removeAction }: { dependencies: readonly DependencyRow[]; warnings?: readonly string[]; actions?: React.ReactNode; removeAction?: FormAction }) {
   return (
-    <Card title="Dependencies">
+    <Card title="Dependencies" actions={actions}>
+      {warnings.length > 0 ? (
+        <ul className={styles.warningList}>
+          {warnings.map((warning) => (
+            <li key={warning}>
+              <Badge tone="warn">Knock-on</Badge> {warning}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {dependencies.length === 0 ? (
         <p className={styles.empty}>No dependencies recorded.</p>
       ) : (
@@ -239,6 +250,7 @@ export function DependenciesCard({ dependencies }: { dependencies: readonly Depe
             <li key={row.id} className={styles.listItem}>
               <DependencyEnd end={row.blocked} /> {row.type === "requires_start" ? "needs to wait for the start of" : "needs to wait for"} <DependencyEnd end={row.blocker} />
               {row.note ? <div className={`${styles.muted} ${styles.small}`}>{row.note}</div> : null}
+              {removeAction ? <ActionButton label="Remove" variant="quiet" action={removeAction} values={{ id: row.id }} /> : null}
             </li>
           ))}
         </ul>

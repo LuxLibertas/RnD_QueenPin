@@ -3,6 +3,7 @@ import type { WorkItemFacts } from "@/domain/portfolio";
 import type {
   ConfidenceRating,
   DecisionCategory,
+  DependencyType,
   EvidenceKind,
   GateOutcome,
   HealthRating,
@@ -13,6 +14,11 @@ import type {
   StrategicImportance,
   UnavailabilityKind,
 } from "@/domain/vocabulary";
+
+export const DEPENDENCY_TYPE_LABELS: Readonly<Record<DependencyType, string>> = {
+  requires_completion: "Until it finishes",
+  requires_start: "Until it starts",
+};
 
 export const RISK_STATUS_LABELS: Readonly<Record<RiskStatus, string>> = {
   open: "Open",

@@ -1,7 +1,7 @@
 import { daysBetween, type CalendarDate } from "./calendar-date";
 import { daysLate, effectiveDate } from "./milestone-status";
 import type { DependencyType } from "./vocabulary";
-import { isCurrentWork, isOnCurrentWork, type MilestoneFacts, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import { isCurrentWork, type MilestoneFacts, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
 
 export interface DependencyEnd {
   kind: "workItem" | "milestone";
@@ -14,6 +14,8 @@ export interface DependencyFacts {
   blocker: DependencyEnd;
   blocked: DependencyEnd;
   note: string;
+  /** The blocker's name, when it's been archived and so is no longer in the portfolio. */
+  blockerArchivedName: string | null;
 }
 
 function keyOf(end: DependencyEnd): string {
@@ -50,24 +52,35 @@ interface NodeState {
   ownDate: CalendarDate | null;
   /** How far behind its baseline it is. Zero if not slipping or finished. */
   slipDays: number;
+  /** Set when it ended without delivering, so what waits on it may never get what it needs. */
+  stoppedAs: "cancelled" | "abandoned" | null;
+  /** The stopped parent, when it's a milestone that stopped with its work. */
+  stoppedParentName: string | null;
 }
 
-function milestoneState(milestone: MilestoneFacts, isStopped: boolean, today: CalendarDate): NodeState {
+function stoppedStatus(item: WorkItemFacts | undefined): "cancelled" | "abandoned" | null {
+  return item?.status === "cancelled" || item?.status === "abandoned" ? item.status : null;
+}
+
+function milestoneState(milestone: MilestoneFacts, parent: WorkItemFacts | undefined, today: CalendarDate): NodeState {
+  const isDone = milestone.status === "completed";
   const date = effectiveDate(milestone);
   return {
     name: milestone.name,
     finish: date,
     start: date,
-    isFinished: milestone.status === "completed" || isStopped,
+    isFinished: isDone || (parent !== undefined && !isCurrentWork(parent)),
     isStarted: milestone.status !== "not_started",
     ownDate: milestone.forecastDate ?? milestone.baselineDate,
     slipDays: daysLate(milestone, today),
+    stoppedAs: isDone ? null : stoppedStatus(parent),
+    stoppedParentName: !isDone && stoppedStatus(parent) !== null ? (parent?.name ?? null) : null,
   };
 }
 
 function workItemState(item: WorkItemFacts): NodeState {
   if (item.kind === "objective") {
-    return { name: item.name, finish: item.targetDate, start: null, isFinished: !isCurrentWork(item), isStarted: true, ownDate: item.targetDate, slipDays: 0 };
+    return { name: item.name, finish: item.targetDate, start: null, isFinished: !isCurrentWork(item), isStarted: true, ownDate: item.targetDate, slipDays: 0, stoppedAs: stoppedStatus(item), stoppedParentName: null };
   }
   const finish = item.actualEndDate ?? item.forecastEndDate ?? item.baselineEndDate;
   const start = item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate;
@@ -76,7 +89,7 @@ function workItemState(item: WorkItemFacts): NodeState {
   const planned = item.forecastEndDate;
   const baseline = item.baselineEndDate;
   const slipDays = !isFinished && planned !== null && baseline !== null ? Math.max(0, daysBetween(baseline, planned)) : 0;
-  return { name: item.name, finish, start, isFinished, isStarted, ownDate: isStarted ? finish : (item.forecastStartDate ?? item.baselineStartDate), slipDays };
+  return { name: item.name, finish, start, isFinished, isStarted, ownDate: isStarted ? finish : (item.forecastStartDate ?? item.baselineStartDate), slipDays, stoppedAs: stoppedStatus(item), stoppedParentName: null };
 }
 
 export interface BlockerInfo {
@@ -86,6 +99,13 @@ export interface BlockerInfo {
   expectedDate: CalendarDate | null;
   /** How far the blocker itself is behind its baseline. */
   slipDays: number;
+}
+
+export interface StoppedBlocker {
+  end: DependencyEnd;
+  name: string;
+  stoppedAs: "cancelled" | "abandoned" | "archived";
+  stoppedParentName: string | null;
 }
 
 export interface KnockOn {
@@ -100,17 +120,20 @@ export interface KnockOn {
   blockers: BlockerInfo[];
   /** The blockers that are themselves behind their baseline. */
   slippingBlockers: BlockerInfo[];
+  /** Blockers that ended without delivering. Nothing will hold this up by date, but it may never get what it needs. */
+  stoppedBlockers: StoppedBlocker[];
 }
 
 /**
  * What late work does to whatever waits on it. This only reports: forecasts stay the user's to change (plan decision 5).
  * A date already past can't be what will happen, so anything unfinished lands no earlier than today.
- * Work that has stopped holds nothing up, and nothing is waiting on its behalf.
+ * Work that has stopped doesn't hold anything up by date, and nothing is waiting on its behalf. Something still
+ * waiting on it is told, because the plan may depend on a thing that's no longer coming.
  * Results carry through chains, so if C waits on B, and B on a late A, C feels it too.
  */
 export function analyseDependencies(snapshot: Pick<PortfolioSnapshot, "dependencies" | "milestones" | "workItems">, today: CalendarDate): Map<string, KnockOn> {
   const states = new Map<string, NodeState>();
-  for (const milestone of snapshot.milestones) states.set(keyOf({ kind: "milestone", id: milestone.id }), milestoneState(milestone, !isOnCurrentWork(snapshot, milestone), today));
+  for (const milestone of snapshot.milestones) states.set(keyOf({ kind: "milestone", id: milestone.id }), milestoneState(milestone, snapshot.workItems.find((item) => item.id === milestone.workItemId), today));
   for (const item of snapshot.workItems) states.set(keyOf({ kind: "workItem", id: item.id }), workItemState(item));
 
   const realistic = (date: CalendarDate | null): CalendarDate | null => (date === null ? null : date < today ? today : date);
@@ -161,6 +184,17 @@ export function analyseDependencies(snapshot: Pick<PortfolioSnapshot, "dependenc
       })
       .sort((a, b) => (b.expectedDate ?? "").localeCompare(a.expectedDate ?? ""));
 
+    const stoppedBlockers: StoppedBlocker[] = snapshot.dependencies
+      .filter((candidate) => keyOf(candidate.blocked) === key)
+      .flatMap((candidate): StoppedBlocker[] => {
+        if (candidate.blockerArchivedName !== null) return [{ end: candidate.blocker, name: candidate.blockerArchivedName, stoppedAs: "archived", stoppedParentName: null }];
+        const blockerState = states.get(keyOf(candidate.blocker));
+        if (!blockerState || blockerState.stoppedAs === null) return [];
+        // A dependency on its start was met the moment it started, whatever happened later.
+        if (candidate.type === "requires_start" && blockerState.isStarted) return [];
+        return [{ end: candidate.blocker, name: blockerState.name, stoppedAs: blockerState.stoppedAs, stoppedParentName: blockerState.stoppedParentName }];
+      });
+
     const held = heldUntil(key, new Set());
     const isHeldPast = held !== null && state.ownDate !== null && held > state.ownDate;
     result.set(key, {
@@ -171,9 +205,33 @@ export function analyseDependencies(snapshot: Pick<PortfolioSnapshot, "dependenc
       daysLater: isHeldPast && state.ownDate !== null ? daysBetween(state.ownDate, held as CalendarDate) : 0,
       blockers,
       slippingBlockers: blockers.filter((blocker) => blocker.slipDays > 0),
+      stoppedBlockers,
     });
   }
   return result;
+}
+
+export type LinkState = "met" | "pending" | "knock_on" | "stopped";
+
+export interface LinkFacts {
+  id: string;
+  type: DependencyType;
+  blocker: DependencyEnd;
+  blocked: DependencyEnd;
+  state: LinkState;
+}
+
+/** Each dependency's state, for drawing it: already met, on course, or pushing the thing that waits on it. */
+export function describeLinks(snapshot: Pick<PortfolioSnapshot, "dependencies">, analysis: ReadonlyMap<string, KnockOn>): LinkFacts[] {
+  return snapshot.dependencies.map((dependency) => {
+    const knockOn = analysis.get(keyOf(dependency.blocked));
+    const blockerKey = keyOf(dependency.blocker);
+    const pending = knockOn?.blockers.find((blocker) => keyOf(blocker.end) === blockerKey);
+    const isStopped = knockOn?.stoppedBlockers.some((blocker) => keyOf(blocker.end) === blockerKey) ?? false;
+    const isPushing = pending?.expectedDate != null && knockOn?.ownDate != null && pending.expectedDate > knockOn.ownDate;
+    const state: LinkState = isStopped ? "stopped" : pending === undefined ? "met" : isPushing ? "knock_on" : "pending";
+    return { id: dependency.id, type: dependency.type, blocker: dependency.blocker, blocked: dependency.blocked, state };
+  });
 }
 
 export function knockOnFor(analysis: ReadonlyMap<string, KnockOn>, end: DependencyEnd): KnockOn | null {

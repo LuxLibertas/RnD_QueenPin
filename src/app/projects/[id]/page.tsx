@@ -5,7 +5,11 @@ import { capacityUnitLabel } from "@/app/_panels/person-panels";
 import { EditProjectPanel, HealthPanel, LinkObjectivePanel, ProjectBaselinePanel, RequirementPanel } from "@/app/_panels/project-panels";
 import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
 import { archiveWorkItemAction, unarchiveWorkItemAction, unlinkProjectAction } from "@/app/objectives/actions";
+import { AddDependencyPanel } from "@/app/_panels/dependency-panels";
+import { removeDependencyAction } from "@/app/timeline/actions";
 import { TimelineChart } from "@/app/timeline/TimelineChart";
+import { waitingReasons } from "@/domain/attention";
+import { analyseDependencies, knockOnFor } from "@/domain/dependencies";
 import { localCalendarDate } from "@/domain/calendar-date";
 import { openEvents } from "@/domain/next-event";
 import { workItemResources } from "@/domain/resource-summary";
@@ -14,7 +18,7 @@ import { buildTimelineRows } from "@/domain/timeline";
 import { nextDaysWindow } from "@/domain/utilisation";
 import type { HealthRating } from "@/domain/vocabulary";
 import { getConnection } from "@/server/db/client";
-import { getProjectDetail, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
+import { getProjectDetail, listDependencyTargets, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
 import { getPortfolioSnapshot } from "@/server/queries/portfolio";
 import { getSettings } from "@/server/queries/settings";
 import { Badge } from "@/ui/Badge";
@@ -273,7 +277,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <Card title="Decision gates" actions={isActive ? <NewGatePanel workItemId={id} people={people} /> : null}>
             {detail.gates.length === 0 ? <p className={styles.empty}>No gates yet.</p> : <GateTable rows={detail.gates.map((row) => ({ ...row, ownerName: row.decisionOwnerName }))} today={today} />}
           </Card>
-          <DependenciesCard dependencies={detail.dependencies} />
+          <DependenciesCard
+            dependencies={detail.dependencies}
+            warnings={waitingReasons(knockOnFor(analyseDependencies(snapshot, today), { kind: "workItem", id }))}
+            removeAction={isActive ? removeDependencyAction : undefined}
+            actions={isActive ? <AddDependencyPanel self={`workItem:${id}`} targets={listDependencyTargets(db)} /> : null}
+          />
         </div>
       ) : null}
 

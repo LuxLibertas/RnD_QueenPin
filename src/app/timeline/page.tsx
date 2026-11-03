@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { waitingReasons } from "@/domain/attention";
 import { daysBetween } from "@/domain/calendar-date";
+import { analyseDependencies, describeLinks, knockOnFor } from "@/domain/dependencies";
 import { openEvents } from "@/domain/next-event";
 import { buildTimelineRows, findHotspots } from "@/domain/timeline";
 import { getPageData } from "@/server/queries/page-data";
@@ -17,6 +19,12 @@ export default function TimelinePage() {
   const events = openEvents(snapshot.milestones, snapshot.gates, today);
   const hotspots = findHotspots(events, settings.hotspotMinEvents, settings.hotspotWindowDays);
   const parentOf = (workItemId: string) => snapshot.workItems.find((item) => item.id === workItemId);
+  const analysis = analyseDependencies(snapshot, today);
+  const links = describeLinks(snapshot, analysis);
+  const knockOns = rows.flatMap((row) => [
+    { key: row.id, name: row.name, reasons: waitingReasons(knockOnFor(analysis, { kind: "workItem", id: row.id })) },
+    ...row.markers.filter((marker) => marker.kind === "milestone").map((marker) => ({ key: marker.id, name: marker.name, reasons: waitingReasons(knockOnFor(analysis, { kind: "milestone", id: marker.id })) })),
+  ]).filter((item) => item.reasons.length > 0);
 
   return (
     <>
@@ -25,7 +33,7 @@ export default function TimelinePage() {
         <EmptyPortfolio />
       ) : (
         <>
-          <TimelineChart rows={rows} hotspots={hotspots} today={today} />
+          <TimelineChart rows={rows} hotspots={hotspots} today={today} links={links} />
 
           <ul className={styles.legend} aria-label="Legend">
             <li>
@@ -44,7 +52,25 @@ export default function TimelinePage() {
             <li>Heavy outline: overdue</li>
             <li>Thin grey line: baseline, where it differs</li>
             <li>Hatched band: decision congestion</li>
+            <li>Line with an arrow: something waits on something else</li>
+            <li>Dashed line: a knock-on, where the wait could push the date</li>
           </ul>
+
+          {knockOns.length > 0 ? (
+            <section aria-labelledby="knock-on-title" className={styles.section}>
+              <h2 id="knock-on-title" className={styles.title}>
+                Knock-on effects
+              </h2>
+              <p className={styles.note}>These only warn. Forecasts stay yours to change.</p>
+              <ul className={styles.hotspots}>
+                {knockOns.map((item) => (
+                  <li key={item.key}>
+                    <Badge tone="warn">Knock-on</Badge> <strong className={styles.knockOnName}>{item.name}:</strong> {item.reasons.join(". ")}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {hotspots.length > 0 ? (
             <section aria-labelledby="hotspots-title" className={styles.section}>

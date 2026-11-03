@@ -2,11 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommitPanel, CompleteMilestonePanel, EditMilestonePanel, MilestoneStatusPanel, MoveForecastPanel, RebaselinePanel } from "@/app/_panels/event-panels";
 import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
+import { AddDependencyPanel } from "@/app/_panels/dependency-panels";
 import { archiveMilestoneAction, unarchiveMilestoneAction } from "@/app/milestones/actions";
+import { removeDependencyAction } from "@/app/timeline/actions";
+import { waitingReasons } from "@/domain/attention";
+import { analyseDependencies, knockOnFor } from "@/domain/dependencies";
 import { localCalendarDate } from "@/domain/calendar-date";
 import { daysLate, isOverdue, varianceDays } from "@/domain/milestone-status";
 import { getConnection } from "@/server/db/client";
-import { getMilestoneDetail, listPeopleOptions } from "@/server/queries/details";
+import { getMilestoneDetail, listDependencyTargets, listPeopleOptions } from "@/server/queries/details";
+import { getPortfolioSnapshot } from "@/server/queries/portfolio";
 import { Badge } from "@/ui/Badge";
 import { ArchivedNotice, Card, ChangeHistory, DependenciesCard, DetailHeader, EvidenceCard, LastUpdated, Prose, RebaselineCard, workItemHref } from "@/ui/detail/parts";
 import styles from "@/ui/detail/detail.module.css";
@@ -128,7 +133,12 @@ export default async function MilestonePage({ params }: { params: Promise<{ id: 
               </ul>
             )}
           </Card>
-          <DependenciesCard dependencies={milestone.dependencies} />
+          <DependenciesCard
+            dependencies={milestone.dependencies}
+            warnings={waitingReasons(knockOnFor(analyseDependencies(getPortfolioSnapshot(db), today), { kind: "milestone", id }))}
+            removeAction={isActive ? removeDependencyAction : undefined}
+            actions={isActive ? <AddDependencyPanel self={`milestone:${id}`} targets={listDependencyTargets(db)} /> : null}
+          />
           <ChangeHistory changes={milestone.changes} />
         </div>
       </div>

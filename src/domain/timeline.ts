@@ -1,4 +1,5 @@
 import { addDays, daysBetween, localCalendarDate, type CalendarDate } from "./calendar-date";
+import { analyseDependencies, knockOnFor, type DependencyEnd, type LinkFacts, type LinkState } from "./dependencies";
 import { gateState, latestDecision } from "./gate-status";
 import { effectiveDate, isOverdue } from "./milestone-status";
 import type { PortfolioEvent } from "./next-event";
@@ -133,6 +134,8 @@ export interface TimelineMarker {
   isFinished: boolean;
   milestoneStatus: MilestoneStatus | null;
   outcome: GateOutcome | null;
+  /** Where late blockers could push it. Null when nothing is. */
+  couldSlipTo: CalendarDate | null;
 }
 
 export interface TimelineRow {
@@ -173,6 +176,7 @@ const PRIORITY_ORDER: Readonly<Record<WorkItemFacts["priority"], number>> = { cr
 
 /** Current work in timeline order: objectives then projects, most important first. */
 export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDate): TimelineRow[] {
+  const analysis = analyseDependencies(snapshot, today);
   const rowFor = (item: WorkItemFacts): TimelineRow => {
     const markers: TimelineMarker[] = [];
     for (const milestone of snapshot.milestones) {
@@ -189,6 +193,7 @@ export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDa
         isFinished: milestone.status === "completed",
         milestoneStatus: milestone.status,
         outcome: null,
+        couldSlipTo: knockOnFor(analysis, { kind: "milestone", id: milestone.id })?.couldSlipTo ?? null,
       });
     }
     for (const gate of snapshot.gates) {
@@ -208,6 +213,7 @@ export function buildTimelineRows(snapshot: PortfolioSnapshot, today: CalendarDa
         isFinished: decided !== null,
         milestoneStatus: null,
         outcome: state.latest?.outcome ?? null,
+        couldSlipTo: null,
       });
     }
     markers.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
@@ -225,4 +231,72 @@ export function timelineDates(rows: readonly TimelineRow[]): CalendarDate[] {
   return rows.flatMap((row) =>
     [row.barStart, row.barEnd, row.ghostStart, row.ghostEnd, ...row.markers.flatMap((marker) => [marker.date, marker.baselineDate])].filter((date) => date !== null),
   );
+}
+
+export interface RowHeights {
+  row: number;
+  child: number;
+}
+
+export interface Connector {
+  id: string;
+  state: LinkState;
+  path: string;
+}
+
+/** An elbow going forwards, and an S going backwards, which is what a knock-on looks like: the blocker lands later. */
+export function connectorPath(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const gap = 10;
+  if (to.x >= from.x + gap * 2 && to.y !== from.y) {
+    const turn = to.x - gap;
+    return `M${from.x} ${from.y} H${turn} V${to.y} H${to.x}`;
+  }
+  const between = to.y === from.y ? from.y - 12 : (from.y + to.y) / 2;
+  return `M${from.x} ${from.y} H${from.x + gap} V${between} H${to.x - gap} V${to.y} H${to.x}`;
+}
+
+/**
+ * Lines between what's on show. A milestone's line starts at its marker when it has its own row, and on its parent's
+ * row when collapsed. Anything filtered out takes its lines with it.
+ */
+export function buildConnectors(rows: readonly TimelineRow[], expanded: ReadonlySet<string>, links: readonly LinkFacts[], scale: TimeScale, heights: RowHeights): Connector[] {
+  const rowCentre = new Map<string, number>();
+  const markerCentre = new Map<string, { y: number; date: CalendarDate }>();
+  let top = 0;
+  for (const row of rows) {
+    rowCentre.set(row.id, top + heights.row / 2);
+    const isExpanded = expanded.has(row.id);
+    const rowTop = top;
+    top += heights.row;
+    for (const marker of row.markers) {
+      if (marker.kind !== "milestone") {
+        if (isExpanded) top += heights.child;
+        continue;
+      }
+      markerCentre.set(marker.id, { y: isExpanded ? top + heights.child / 2 : rowTop + heights.row / 2, date: marker.date });
+      if (isExpanded) top += heights.child;
+    }
+  }
+
+  const point = (end: DependencyEnd, date: (row: TimelineRow) => CalendarDate | null): { x: number; y: number } | null => {
+    if (end.kind === "milestone") {
+      const marker = markerCentre.get(end.id);
+      return marker ? { x: xOf(scale, marker.date), y: marker.y } : null;
+    }
+    const row = rows.find((candidate) => candidate.id === end.id);
+    const y = rowCentre.get(end.id);
+    const when = row ? date(row) : null;
+    return when === null || y === undefined ? null : { x: xOf(scale, when), y };
+  };
+
+  return links.flatMap((link): Connector[] => {
+    const from = point(link.blocker, (row) => (link.type === "requires_start" ? row.barStart : row.barEnd));
+    const to = point(link.blocked, (row) => row.barStart);
+    return from !== null && to !== null ? [{ id: link.id, state: link.state, path: connectorPath(from, to) }] : [];
+  });
+}
+
+/** The full height of the rows, so an overlay covers exactly them. */
+export function rowsHeight(rows: readonly TimelineRow[], expanded: ReadonlySet<string>, heights: RowHeights): number {
+  return rows.reduce((total, row) => total + heights.row + (expanded.has(row.id) ? row.markers.length * heights.child : 0), 0);
 }

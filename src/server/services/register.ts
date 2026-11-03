@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { formatCalendarDate as day } from "@/domain/calendar-date";
+import { wouldCreateCycle, type DependencyEnd as GraphEnd, type DependencyFacts } from "@/domain/dependencies";
 import { riskScore } from "@/domain/risks";
 import type { DecisionCategory, DependencyType, EvidenceKind, RiskStatus } from "@/domain/vocabulary";
 import { decisionLog, dependency, evidence, evidenceLink, gate, hypothesis, milestone, risk, workItem } from "@/server/db/schema";
@@ -14,6 +15,27 @@ function endColumns(end: DependencyEnd): { workItemId: string | null; milestoneI
   return "workItemId" in end ? { workItemId: end.workItemId, milestoneId: null } : { workItemId: null, milestoneId: end.milestoneId };
 }
 
+function graphEnd(workItemId: string | null, milestoneId: string | null): GraphEnd {
+  return workItemId !== null ? { kind: "workItem", id: workItemId } : { kind: "milestone", id: milestoneId as string };
+}
+
+function endName(ctx: ServiceContext, workItemId: string | null, milestoneId: string | null): string {
+  if (workItemId !== null) {
+    const row = ctx.db.select({ name: workItem.name }).from(workItem).where(eq(workItem.id, workItemId)).get();
+    if (!row) throw new DomainError(`Work item ${workItemId} not found`);
+    return row.name;
+  }
+  const row = ctx.db.select({ name: milestone.name }).from(milestone).where(eq(milestone.id, milestoneId as string)).get();
+  if (!row) throw new DomainError(`Milestone ${milestoneId} not found`);
+  return row.name;
+}
+
+/** The work a change to something waiting belongs to, so its history shows there. */
+function workItemOfEnd(ctx: ServiceContext, workItemId: string | null, milestoneId: string | null): string | null {
+  if (workItemId !== null) return workItemId;
+  return ctx.db.select({ workItemId: milestone.workItemId }).from(milestone).where(eq(milestone.id, milestoneId as string)).get()?.workItemId ?? null;
+}
+
 export function createDependency(
   ctx: ServiceContext,
   input: { type: DependencyType; blocker: DependencyEnd; blocked: DependencyEnd; note?: string },
@@ -21,6 +43,30 @@ export function createDependency(
   return inTransaction(ctx, (tx) => {
     const blocker = endColumns(input.blocker);
     const blocked = endColumns(input.blocked);
+    const newBlocker = graphEnd(blocker.workItemId, blocker.milestoneId);
+    const newBlocked = graphEnd(blocked.workItemId, blocked.milestoneId);
+    const existing: DependencyFacts[] = tx.db
+      .select()
+      .from(dependency)
+      .where(isNull(dependency.archivedAt))
+      .all()
+      .map((row) => ({
+        id: row.id,
+        type: row.type as DependencyType,
+        note: row.note,
+        blocker: graphEnd(row.blockerWorkItemId, row.blockerMilestoneId),
+        blocked: graphEnd(row.blockedWorkItemId, row.blockedMilestoneId),
+        blockerArchivedName: null,
+      }));
+    const blockerName = endName(tx, blocker.workItemId, blocker.milestoneId);
+    const blockedName = endName(tx, blocked.workItemId, blocked.milestoneId);
+    if (existing.some((row) => row.blocker.id === newBlocker.id && row.blocked.id === newBlocked.id && row.blocker.kind === newBlocker.kind && row.blocked.kind === newBlocked.kind)) {
+      throw new DomainError(`"${blockedName}" already waits on "${blockerName}".`);
+    }
+    if (wouldCreateCycle(existing, newBlocker, newBlocked)) {
+      throw new DomainError(`That would make a loop: "${blockerName}" already waits on "${blockedName}", directly or through something else.`);
+    }
+
     const id = tx.newId();
     tx.db
       .insert(dependency)
@@ -38,11 +84,28 @@ export function createDependency(
     logChange(tx, {
       entityType: "dependency",
       entityId: id,
-      workItemId: blocked.workItemId,
+      workItemId: workItemOfEnd(tx, blocked.workItemId, blocked.milestoneId),
       action: "created",
-      summary: `Added a dependency${input.note ? `: ${input.note}` : ""}`,
+      summary: `"${blockedName}" now waits for "${blockerName}" to ${input.type === "requires_start" ? "start" : "finish"}${input.note ? `: ${input.note}` : ""}`,
     });
     return id;
+  });
+}
+
+/** Archived rather than deleted, so the record of what once depended on what stays. */
+export function removeDependency(ctx: ServiceContext, id: string): void {
+  inTransaction(ctx, (tx) => {
+    const row = tx.db.select().from(dependency).where(eq(dependency.id, id)).get();
+    if (!row) throw new DomainError(`Dependency ${id} not found`);
+    if (row.archivedAt !== null) return;
+    tx.db.update(dependency).set({ archivedAt: tx.now() }).where(eq(dependency.id, id)).run();
+    logChange(tx, {
+      entityType: "dependency",
+      entityId: id,
+      workItemId: workItemOfEnd(tx, row.blockedWorkItemId, row.blockedMilestoneId),
+      action: "removed",
+      summary: `"${endName(tx, row.blockedWorkItemId, row.blockedMilestoneId)}" no longer waits for "${endName(tx, row.blockerWorkItemId, row.blockerMilestoneId)}"`,
+    });
   });
 }
 

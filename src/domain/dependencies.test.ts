@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseDependencies, knockOnFor, wouldCreateCycle, type DependencyEnd, type DependencyFacts } from "./dependencies";
+import { analyseDependencies, describeLinks, knockOnFor, wouldCreateCycle, type DependencyEnd, type DependencyFacts } from "./dependencies";
 import type { MilestoneFacts, ObjectiveFacts, ProjectFacts } from "./portfolio";
 
 const TODAY = "2026-11-02";
@@ -13,7 +13,7 @@ function itemEnd(id: string): DependencyEnd {
 }
 
 function dependency(blocker: DependencyEnd, blocked: DependencyEnd, type: DependencyFacts["type"] = "requires_completion"): DependencyFacts {
-  return { id: `${blocker.id}-${blocked.id}`, type, blocker, blocked, note: "" };
+  return { id: `${blocker.id}-${blocked.id}`, type, blocker, blocked, note: "", blockerArchivedName: null };
 }
 
 function milestone(id: string, forecastDate: string | null, overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
@@ -163,6 +163,46 @@ describe("analyseDependencies", () => {
     expect(knockOnFor(analysis, itemEnd("p"))).toBeNull();
   });
 
+  it("warns about a cancelled project still being waited on", () => {
+    const analysis = analyse([dependency(itemEnd("blocker"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [project("blocker", { status: "cancelled" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers).toEqual([{ end: itemEnd("blocker"), name: "blocker", stoppedAs: "cancelled", stoppedParentName: null }]);
+  });
+
+  it("warns about an abandoned objective still being waited on", () => {
+    const abandoned = { ...objective("o", null), status: "abandoned" as const };
+    const analysis = analyse([dependency(itemEnd("o"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [abandoned]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers[0]?.stoppedAs).toBe("abandoned");
+  });
+
+  it("warns about an open milestone whose work was cancelled, and names the work", () => {
+    const orphaned = milestone("a", "2027-01-15", { workItemId: "stopped" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [orphaned, milestone("b", "2026-11-10")], [project("stopped", { name: "Kit", status: "cancelled" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers[0]).toMatchObject({ name: "a", stoppedAs: "cancelled", stoppedParentName: "Kit" });
+  });
+
+  it("doesn't warn about a milestone delivered before its work was cancelled", () => {
+    const delivered = milestone("a", "2026-10-01", { workItemId: "stopped", status: "completed", actualDate: "2026-10-01" });
+    const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [delivered, milestone("b", "2026-11-10")], [project("stopped", { status: "cancelled" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers).toEqual([]);
+  });
+
+  it("doesn't warn about work that finished, because that delivered", () => {
+    const analysis = analyse([dependency(itemEnd("blocker"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [project("blocker", { status: "completed" })]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers).toEqual([]);
+  });
+
+  it("doesn't warn when a requires_start dependency was met before the work was cancelled", () => {
+    const blocker = project("blocker", { status: "cancelled", actualStartDate: "2026-10-01" });
+    const analysis = analyse([dependency(itemEnd("blocker"), milestoneEnd("b"), "requires_start")], [milestone("b", "2026-11-10")], [blocker]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers).toEqual([]);
+  });
+
+  it("warns about an archived blocker, which would otherwise vanish without a word", () => {
+    const link = { ...dependency(milestoneEnd("gone"), milestoneEnd("b")), blockerArchivedName: "Old milestone" };
+    const analysis = analyse([link], [milestone("b", "2026-11-10")]);
+    expect(knockOnFor(analysis, milestoneEnd("b"))?.stoppedBlockers[0]).toMatchObject({ name: "Old milestone", stoppedAs: "archived" });
+  });
+
   it("ignores a finished item that was waiting", () => {
     const done = milestone("b", "2026-11-10", { status: "completed", actualDate: "2026-11-01" });
     const analysis = analyse([dependency(milestoneEnd("a"), milestoneEnd("b"))], [milestone("a", "2026-12-20"), done]);
@@ -231,5 +271,38 @@ describe("analyseDependencies", () => {
 
   it("returns nothing for items with no dependencies", () => {
     expect(knockOnFor(analyse([], [milestone("a", "2026-11-10")]), milestoneEnd("a"))).toBeNull();
+  });
+});
+
+describe("describeLinks", () => {
+  function stateOf(dependencies: DependencyFacts[], milestones: MilestoneFacts[], workItems: (ProjectFacts | ObjectiveFacts)[] = []) {
+    const data = { dependencies, milestones, workItems };
+    return describeLinks(data, analyseDependencies(data, TODAY)).map((link) => link.state);
+  }
+
+  const link = dependency(milestoneEnd("a"), milestoneEnd("b"));
+
+  it("says when a blocker is pushing what waits on it", () => {
+    expect(stateOf([link], [milestone("a", "2026-11-20"), milestone("b", "2026-11-10")])).toEqual(["knock_on"]);
+  });
+
+  it("says when a blocker is on course", () => {
+    expect(stateOf([link], [milestone("a", "2026-11-05"), milestone("b", "2026-11-10")])).toEqual(["pending"]);
+  });
+
+  it("says when it's met", () => {
+    expect(stateOf([link], [milestone("a", "2026-11-05", { status: "completed", actualDate: "2026-11-01" }), milestone("b", "2026-11-10")])).toEqual(["met"]);
+  });
+
+  it("treats a finished waiter as met, with nothing left to push", () => {
+    expect(stateOf([link], [milestone("a", "2026-11-20"), milestone("b", "2026-11-10", { status: "completed", actualDate: "2026-11-01" })])).toEqual(["met"]);
+  });
+
+  it("says when the blocker has stopped", () => {
+    expect(stateOf([dependency(itemEnd("blocker"), milestoneEnd("b"))], [milestone("b", "2026-11-10")], [project("blocker", { status: "cancelled" })])).toEqual(["stopped"]);
+  });
+
+  it("copes with no dates", () => {
+    expect(stateOf([link], [milestone("a", null), milestone("b", null)])).toEqual(["pending"]);
   });
 });
