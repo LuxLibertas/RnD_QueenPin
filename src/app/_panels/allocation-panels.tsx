@@ -1,9 +1,9 @@
-import { setAllocationPeriodAction } from "@/app/people/actions";
+import { recordActualAction, setAllocationPeriodAction } from "@/app/people/actions";
 import { setRequirementPeriodAction } from "@/app/projects/actions";
 import { capacityUnitLabel, mfteInDisplayUnit } from "@/app/_panels/person-panels";
 import type { PlannedPeriod } from "@/domain/allocation-timeline";
 import type { AppSettings } from "@/domain/settings";
-import { DateField, Hidden, NumberField, SelectField, type SelectOption } from "@/ui/forms/Fields";
+import { DateField, Hidden, NumberField, SelectField, TextField, type SelectOption } from "@/ui/forms/Fields";
 import { SidePanel } from "@/ui/forms/SidePanel";
 import { formatCapacity, formatDate } from "@/ui/format";
 import forms from "@/ui/forms/forms.module.css";
@@ -28,6 +28,35 @@ function PeriodFields({ current, settings, today }: { current: number; settings:
       <DateField label="To" name="endDate" hint="Leave empty if it continues." />
       <NumberField label={`Amount (${capacityUnitLabel(settings.capacityDisplay)})`} name="value" required min={0} defaultValue={mfteInDisplayUnit(current, settings)} hint="Zero removes the time for this period." />
     </>
+  );
+}
+
+export function RecordActualPanel({
+  person,
+  people,
+  workItemId,
+  workItemName,
+  months,
+  defaultMonth,
+  settings,
+}: {
+  person?: { id: string; name: string };
+  people: readonly SelectOption[];
+  workItemId: string;
+  workItemName: string;
+  months: readonly SelectOption[];
+  defaultMonth: string;
+  settings: AppSettings;
+}) {
+  const title = person ? `What ${person.name} really spent on ${workItemName}` : `Record unplanned time on ${workItemName}`;
+  return (
+    <SidePanel label={person ? "Correct" : "Add time"} ariaLabel={person ? `Correct ${person.name} on ${workItemName}` : `Add time on ${workItemName}`} variant="quiet" title={title} description="Only needed where a month didn't go as planned. A later entry for the same month replaces this one, and both stay on record." action={recordActualAction} submitLabel="Save">
+      <Hidden name="workItemId" value={workItemId} />
+      {person ? <Hidden name="personId" value={person.id} /> : <SelectField label="Person" name="personId" required options={people} />}
+      <SelectField label="Month" name="month" required options={months} defaultValue={defaultMonth} />
+      <NumberField label={`Really spent (${capacityUnitLabel(settings.capacityDisplay)})`} name="value" required min={0} hint="The average across the month. Zero means none." />
+      <TextField label="What happened" name="note" />
+    </SidePanel>
   );
 }
 

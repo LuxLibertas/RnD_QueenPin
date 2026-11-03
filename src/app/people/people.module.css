@@ -133,3 +133,21 @@
 .table .figure {
   white-space: nowrap;
 }
+
+.table .figure .note {
+  max-width: 13rem;
+  white-space: normal;
+}
+
+.table tbody .groupRow th,
+.table tbody .groupRow td {
+  background: var(--paper);
+}
+
+.table tbody th.indented {
+  padding-left: var(--space-5);
+}
+
+.table tbody th.indented a {
+  font-weight: 400;
+}

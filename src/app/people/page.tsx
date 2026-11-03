@@ -2,9 +2,11 @@ import Link from "next/link";
 import { NewPersonPanel } from "@/app/_panels/person-panels";
 import { buildAttention, skillGapReason, solePersonReason } from "@/domain/attention";
 import { personResourceRows, sharedScaleMfte, workResourceRows } from "@/domain/resource-views";
+import { resourceConsumption } from "@/domain/resource-consumption";
 import { findSinglePointsOfFailure } from "@/domain/single-point-of-failure";
 import { nextDaysWindow, teamUtilisationPercent } from "@/domain/utilisation";
 import { getConnection } from "@/server/db/client";
+import { getConsumptionFacts } from "@/server/queries/consumption";
 import { listArchivedPeople } from "@/server/queries/details";
 import { getPageData } from "@/server/queries/page-data";
 import { AllocationBar, AllocationBarKey } from "@/ui/AllocationBar";
@@ -15,11 +17,12 @@ import { formatCapacity, formatPercent } from "@/ui/format";
 import { WorkTypeMark } from "@/ui/Marks";
 import { PageHeader } from "@/ui/PageHeader";
 import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
+import { Consumption } from "./Consumption";
 import styles from "./people.module.css";
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const view = params.view === "work" ? "work" : "person";
+  const view = params.view === "work" || params.view === "consumption" ? params.view : "person";
   const { snapshot, settings, today } = getPageData();
   const display = (mfte: number) => formatCapacity(mfte, settings.capacityDisplay, settings.standardHoursPerWeek);
   const people = personResourceRows(snapshot, today, settings);
@@ -34,7 +37,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="People & Resources"
-        intro={`Averages over the next ${settings.utilisationWindowDays} days, weekdays only. Leave reduces the capacity available.`}
+        intro={view === "consumption" ? `What was planned and really spent over the last ${settings.planningHorizonMonths} months.` : `Averages over the next ${settings.utilisationWindowDays} days, weekdays only. Leave reduces the capacity available.`}
         actions={
           <>
             <Link href="/people/scenarios">What-if scenarios</Link>
@@ -52,9 +55,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             tabs={[
               { label: "By person", href: "/people", isCurrent: view === "person" },
               { label: "By work", href: "/people?view=work", isCurrent: view === "work" },
+              { label: "Planned vs actual", href: "/people?view=consumption", isCurrent: view === "consumption" },
             ]}
           />
-          {view === "person" ? (
+          {view === "consumption" ? (
+            <Consumption report={resourceConsumption(getConsumptionFacts(getConnection().db), today, settings.planningHorizonMonths)} people={snapshot.people.map((person) => ({ value: person.id, label: person.name }))} settings={settings} />
+          ) : view === "person" ? (
             <>
               <AllocationBarKey />
               <div className={styles.wrap}>
@@ -171,27 +177,29 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
               </table>
             </div>
           )}
-          <section id="single-points" aria-labelledby="single-points-title" className={styles.singlePoints}>
-            <h2 id="single-points-title" className={styles.sectionTitle}>
-              Single points of failure
-            </h2>
-            {singlePoints.skills.length === 0 && singlePoints.people.length === 0 ? (
-              <p className={styles.nothing}>No critical work depends on one person.</p>
-            ) : (
-              <ul className={styles.singlePointList}>
-                {singlePoints.skills.map((gap) => (
-                  <li key={gap.skillId}>
-                    <strong>{gap.skillName}:</strong> {skillGapReason(gap)}
-                  </li>
-                ))}
-                {singlePoints.people.map((sole) => (
-                  <li key={sole.workItem.id}>
-                    <strong>{sole.workItem.name}:</strong> {solePersonReason(sole)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {view === "consumption" ? null : (
+            <section id="single-points" aria-labelledby="single-points-title" className={styles.singlePoints}>
+              <h2 id="single-points-title" className={styles.sectionTitle}>
+                Single points of failure
+              </h2>
+              {singlePoints.skills.length === 0 && singlePoints.people.length === 0 ? (
+                <p className={styles.nothing}>No critical work depends on one person.</p>
+              ) : (
+                <ul className={styles.singlePointList}>
+                  {singlePoints.skills.map((gap) => (
+                    <li key={gap.skillId}>
+                      <strong>{gap.skillName}:</strong> {skillGapReason(gap)}
+                    </li>
+                  ))}
+                  {singlePoints.people.map((sole) => (
+                    <li key={sole.workItem.id}>
+                      <strong>{sole.workItem.name}:</strong> {solePersonReason(sole)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
       {archived.length > 0 ? (

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { UNAVAILABILITY_KINDS } from "@/domain/vocabulary";
 import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
+import { recordActual } from "@/server/services/actuals";
 import { addUnavailability, archivePerson, createPerson, removeUnavailability, unarchivePerson, updatePerson } from "@/server/services/people";
 import { setAllocationFromToday, setAllocationPeriod } from "@/server/services/resources";
 import type { ActionResult } from "@/ui/action-result";
@@ -73,6 +74,23 @@ export async function unarchivePersonAction(_previous: ActionResult, formData: F
     unarchivePerson(ctx, input.id);
     return { message: "Brought back." };
   });
+}
+
+export async function recordActualAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      personId: fields.requiredText("A person"),
+      workItemId: z.string(),
+      month: fields.date("The month"),
+      value: z.coerce.number().min(0, "An amount can't be negative."),
+      note: fields.text,
+    }),
+    formData,
+    (input, { ctx, today, settings }) => {
+      recordActual(ctx, { personId: input.personId, workItemId: input.workItemId, month: input.month, mfte: capacityToMfte(input.value, settings), note: input.note, today });
+      return { message: "Saved." };
+    },
+  );
 }
 
 export async function setAllocationPeriodAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {

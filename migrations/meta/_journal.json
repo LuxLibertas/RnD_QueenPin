@@ -43,6 +43,20 @@
       "when": 1793705592564,
       "tag": "0005_scenario_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793706711526,
+      "tag": "0006_actual_consumption",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1793706713283,
+      "tag": "0007_actual_consumption_history",
+      "breakpoints": true
     }
   ]
 }

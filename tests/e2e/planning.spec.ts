@@ -119,6 +119,31 @@ test.describe("what-if scenarios", () => {
   });
 });
 
+test.describe("planned against actual", () => {
+  test("says what's a correction and what's only the plan, and a correction shows at once", async ({ page }) => {
+    await page.goto("/people?view=consumption");
+    await expect(page.getByText("Nothing is measured here")).toBeVisible();
+    const capping = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Add time on Enzymatic capping route" }) });
+    await expect(capping).toContainText("as planned");
+    await expect(capping).toContainText("corrected, planned 80");
+
+    const person = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Correct Ben Hartley on Enzymatic capping route" }) });
+    await expect(person).not.toContainText("planned 20");
+    const dialog = await openPanel(page, "Correct Ben Hartley on Enzymatic capping route");
+    await dialog.getByLabel(/^Really spent/).fill("5");
+    await dialog.getByLabel("What happened").fill("Pulled onto the mRNA runs");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(person).toContainText("planned 20: Pulled onto the mRNA runs");
+    expect(await accessibilityViolations(page)).toEqual([]);
+
+    // A correction to the past doesn't change the plan ahead.
+    await page.goto("/people/allocations?view=time");
+    const plan = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Change Ben Hartley on Enzymatic capping route" }) }).getByRole("cell");
+    await expect(plan.nth(0)).toHaveText("20");
+  });
+});
+
 test.describe("the plan over time", () => {
   test("shows the months ahead, and has no serious accessibility problems", async ({ page }) => {
     await page.goto("/people/allocations?view=time");

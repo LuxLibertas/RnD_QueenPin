@@ -1,8 +1,9 @@
 // Realistic demo portfolio (brief, Phase 0). It goes through the real services, so seeding exercises the same
 // rules and change log as the app. All dates are relative to the anchor so the data never goes stale,
 // and a fixed anchor gives identical output, ids included.
-import { addDays } from "@/domain/calendar-date";
+import { addDays, startOfMonth } from "@/domain/calendar-date";
 import type { AppDatabase } from "@/server/db/client";
+import { recordActual } from "@/server/services/actuals";
 import type { ServiceContext } from "@/server/services/context";
 import {
   addGateCriterion,
@@ -548,6 +549,14 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     on(-2);
     setAllocationPeriod(c, { personId: elena, workItemId: mrna, startDate: day(60), endDate: null, mfte: 300, today: day(-2) });
     setRequirementPeriod(c, { workItemId: lnp, startDate: day(60), endDate: null, mfte: 900, today: day(-2) });
+
+    // ---- Two months that didn't go as planned, one of them corrected twice ---------------------------------------
+    on(-3);
+    const lastMonth = addDays(startOfMonth(anchor), -1);
+    recordActual(c, { personId: farid, workItemId: capping, month: lastMonth, mfte: 400, note: "A cell line failed, so he helped on mRNA for a week.", today: day(-3) });
+    recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 500, today: day(-3) });
+    on(-1);
+    recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 450, note: "Corrected after checking the batch records.", today: day(-1) });
 
     // ---- A what-if scenario, ready for Phase 3 -------------------------------------------------------------------
     const whatIf = createScenario(c, { name: "Move Anika 20% to the difficult-DNA objective", description: "Takes time from the kit while it's blocked." });

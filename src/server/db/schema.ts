@@ -620,6 +620,37 @@ export const allocation = sqliteTable(
   ],
 );
 
+/**
+ * What was really spent, recorded only where it differed from the plan (ADR 0008). With no row, a month went as
+ * planned. Append-only: a correction adds a row that supersedes the last one.
+ */
+export const actualConsumption = sqliteTable(
+  "actual_consumption",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "restrict" }),
+    workItemId: text("work_item_id")
+      .notNull()
+      .references(() => workItem.id, { onDelete: "restrict" }),
+    // Always the first of the month.
+    month: text("month").notNull(),
+    mfte: integer("mfte").notNull(),
+    note: text("note").notNull().default(""),
+    supersedesId: text("supersedes_id").references((): AnySQLiteColumn => actualConsumption.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    isCalendarDate("actual_consumption", "month"),
+    check("actual_consumption_month_is_first", sql.raw(`strftime('%d', "month") = '01'`)),
+    check("actual_consumption_mfte_valid", sql.raw(`"mfte" >= 0`)),
+    uniqueIndex("actual_consumption_supersedes_unique").on(t.supersedesId).where(sql.raw(`"supersedes_id" IS NOT NULL`)),
+    index("actual_consumption_key_idx").on(t.personId, t.workItemId, t.month),
+    index("actual_consumption_work_item_idx").on(t.workItemId, t.month),
+  ],
+);
+
 export const requirement = sqliteTable(
   "requirement",
   {

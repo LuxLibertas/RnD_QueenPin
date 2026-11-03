@@ -60,6 +60,7 @@ export const SCREENS = [
 export const VIEWS = [
   { path: "/objectives?view=approaches", title: "Objectives" },
   { path: "/people?view=work", title: "People & Resources" },
+  { path: "/people?view=consumption", title: "People & Resources" },
   { path: "/risks-decisions?tab=decisions", title: "Risks & Decisions" },
   { path: "/risks-decisions?tab=gates", title: "Risks & Decisions" },
   { path: "/risks-decisions?tab=activity", title: "Risks & Decisions" },

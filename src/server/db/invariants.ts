@@ -2,6 +2,7 @@
 // so a test compares this list with the migrated schema. Add a trigger here when you add a rule.
 
 export const APPEND_ONLY_TABLES = [
+  "actual_consumption",
   "change_event",
   "criterion_measurement",
   "criterion_version",
@@ -31,6 +32,7 @@ export const NO_DELETE_TABLES = [
  * remove a row without firing delete triggers, so these get their own guards. A unique index counts too.
  */
 export const REPLACE_GUARDED_KEYS: Readonly<Record<(typeof APPEND_ONLY_TABLES)[number] | (typeof NO_DELETE_TABLES)[number], readonly (readonly string[])[]>> = {
+  actual_consumption: [["id"], ["supersedes_id"]],
   change_event: [["id"]],
   criterion_measurement: [["id"]],
   criterion_version: [["objective_version_id", "criterion_id"]],
@@ -77,6 +79,7 @@ export const EXPECTED_TRIGGERS: readonly string[] = [
 ].sort();
 
 export const EXPECTED_UNIQUE_INDEXES = [
+  "actual_consumption_supersedes_unique",
   "allocation_real_plan_unique",
   "allocation_scenario_unique",
   "evidence_link_gate_unique",
