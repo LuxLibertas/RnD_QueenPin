@@ -289,6 +289,88 @@ function workItemOfTarget(ctx: ServiceContext, target: EvidenceTarget): { id: st
   return { id: workItemId, kind: item.kind };
 }
 
+function loadEvidenceRow(ctx: ServiceContext, id: string): typeof evidence.$inferSelect {
+  const row = ctx.db.select().from(evidence).where(eq(evidence.id, id)).get();
+  if (!row) throw new DomainError(`Evidence ${id} not found`);
+  return row;
+}
+
+/** The work items a record of evidence counts towards, so a change to it shows in each one's history. */
+function workItemsOfEvidence(ctx: ServiceContext, evidenceId: string): string[] {
+  const links = ctx.db.select().from(evidenceLink).where(eq(evidenceLink.evidenceId, evidenceId)).all();
+  const owners = links.map((link) => {
+    if (link.workItemId !== null) return link.workItemId;
+    if (link.gateId !== null) return workItemOfTarget(ctx, { gateId: link.gateId }).id;
+    if (link.milestoneId !== null) return workItemOfTarget(ctx, { milestoneId: link.milestoneId }).id;
+    return workItemOfTarget(ctx, { hypothesisId: link.hypothesisId as string }).id;
+  });
+  return [...new Set(owners)];
+}
+
+/** Correcting a record. It isn't new evidence, so it doesn't reset the work's age. Its links and version stay as they are. */
+export function updateEvidence(ctx: ServiceContext, id: string, input: { kind: EvidenceKind; title: string; uri: string | null; summary: string; recordedOn: string }): void {
+  inTransaction(ctx, (tx) => {
+    const before = loadEvidenceRow(tx, id);
+    if (before.archivedAt !== null) throw new DomainError("This evidence is archived. Bring it back to change it.");
+    tx.db.update(evidence).set(input).where(eq(evidence.id, id)).run();
+    for (const workItemId of workItemsOfEvidence(tx, id)) {
+      logChange(tx, { entityType: "evidence", entityId: id, workItemId, action: "updated", summary: `Corrected evidence: ${input.title}`, isSignificant: false });
+    }
+  });
+}
+
+/** Keeps its links, so what a gate decision rested on stays reachable. */
+export function archiveEvidence(ctx: ServiceContext, id: string, reason: string): void {
+  inTransaction(ctx, (tx) => {
+    const before = loadEvidenceRow(tx, id);
+    if (before.archivedAt !== null) return;
+    tx.db.update(evidence).set({ archivedAt: tx.now() }).where(eq(evidence.id, id)).run();
+    for (const workItemId of workItemsOfEvidence(tx, id)) {
+      logChange(tx, { entityType: "evidence", entityId: id, workItemId, action: "archived", summary: `Archived evidence "${before.title}": ${reason}` });
+    }
+  });
+}
+
+export function unarchiveEvidence(ctx: ServiceContext, id: string): void {
+  inTransaction(ctx, (tx) => {
+    const before = loadEvidenceRow(tx, id);
+    if (before.archivedAt === null) return;
+    tx.db.update(evidence).set({ archivedAt: null }).where(eq(evidence.id, id)).run();
+    for (const workItemId of workItemsOfEvidence(tx, id)) {
+      logChange(tx, { entityType: "evidence", entityId: id, workItemId, action: "unarchived", summary: `Brought back evidence "${before.title}"` });
+    }
+  });
+}
+
+/**
+ * Links existing evidence to one more thing. There's deliberately no way to unlink: that could rewrite what a past
+ * gate decision rested on. Linking to a gate locks its criteria, as adding evidence does.
+ */
+export function linkEvidence(ctx: ServiceContext, evidenceId: string, target: EvidenceTarget): void {
+  inTransaction(ctx, (tx) => {
+    const row = loadEvidenceRow(tx, evidenceId);
+    if (row.archivedAt !== null) throw new DomainError("This evidence is archived. Bring it back to link it.");
+    const owner = workItemOfTarget(tx, target);
+    const links = tx.db.select().from(evidenceLink).where(eq(evidenceLink.evidenceId, evidenceId)).all();
+    const isLinked = links.some((link) => ("workItemId" in target && link.workItemId === target.workItemId) || ("milestoneId" in target && link.milestoneId === target.milestoneId) || ("gateId" in target && link.gateId === target.gateId) || ("hypothesisId" in target && link.hypothesisId === target.hypothesisId));
+    if (isLinked) throw new DomainError("This evidence already supports that.");
+
+    tx.db
+      .insert(evidenceLink)
+      .values({
+        id: tx.newId(),
+        evidenceId,
+        workItemId: "workItemId" in target ? target.workItemId : null,
+        milestoneId: "milestoneId" in target ? target.milestoneId : null,
+        gateId: "gateId" in target ? target.gateId : null,
+        hypothesisId: "hypothesisId" in target ? target.hypothesisId : null,
+      })
+      .run();
+    if ("gateId" in target) lockGateCriteria(tx, target.gateId, "evidence collection began");
+    logChange(tx, { entityType: "evidence", entityId: evidenceId, workItemId: owner.id, action: "linked", summary: `Linked evidence: ${row.title}` });
+  });
+}
+
 /**
  * Records evidence against one or more targets. Linking to a gate counts as evidence collection
  * beginning, so it locks that gate's acceptance criteria.

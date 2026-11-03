@@ -21,7 +21,7 @@ import {
   setMilestoneStatus,
 } from "@/server/services/milestones";
 import { addUnavailability, createPerson } from "@/server/services/people";
-import { addEvidence, createDependency, createRisk, recordDecision } from "@/server/services/register";
+import { addEvidence, archiveEvidence, createDependency, createRisk, recordDecision } from "@/server/services/register";
 import { createAllocation, createRequirement, createScenario, endAllocation, setAllocationPeriod, setRequirementPeriod } from "@/server/services/resources";
 import { discardScenario } from "@/server/services/scenarios";
 import { takeSnapshot } from "@/server/services/trends";
@@ -570,6 +570,12 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     createAllocation(c, { personId: ben, workItemId: kit, scenarioId: rejected, startDate: day(-11), endDate: day(60), mfte: 300 });
     on(-10);
     discardScenario(c, { scenarioId: rejected, reason: "It would put Ben well over capacity, and the mRNA work can't spare him." });
+
+    // ---- Evidence retired, so the repository has something archived to show ----------------------------------------
+    on(-6);
+    const retired = addEvidence(c, { kind: "link", title: "Supplier datasheet, old revision", uri: "https://example.org/datasheets/polymerase-rev1", summary: "Superseded by revision 2.", recordedOn: day(-40), targets: [{ workItemId: kit }] });
+    on(-5);
+    archiveEvidence(c, retired, "The supplier replaced this revision.");
 
     // ---- Trend snapshots. The past ones are worked out from the finished demo data, so they're only approximate. ----
     for (const offset of [-70, -56, -42, -28, -14, 0]) {

@@ -192,6 +192,88 @@ test.describe("the snapshot on opening the app", () => {
   });
 });
 
+test.describe("the evidence repository", () => {
+  const item = (page: Page, title: string) => page.locator("main li").filter({ hasText: title });
+
+  test("finds evidence by search and filter, and links back to what it supports", async ({ page }) => {
+    await page.goto("/risks-decisions?tab=evidence");
+    await expect(page.getByText("Supplier datasheet")).toHaveCount(0);
+    expect(await accessibilityViolations(page)).toEqual([]);
+
+    await page.getByRole("searchbox", { name: "Search" }).fill("cost model");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page).toHaveURL(/q=cost/);
+    const record = item(page, "Capping cost model");
+    await expect(record).toBeVisible();
+    await expect(page.locator("main li")).toHaveCount(1);
+    await record.getByRole("link", { name: "Capping route feasibility" }).click();
+    await expect(page).toHaveURL(/\/gates\//);
+    await expect(page.getByRole("region", { name: "Evidence" })).toContainText("Capping cost model");
+
+    await page.goto("/risks-decisions?tab=evidence&kind=nonsense&supports=nonsense&age=nonsense");
+    await expect(item(page, "Capping cost model")).toBeVisible();
+    await page.goto("/risks-decisions?tab=evidence&archived=1");
+    await expect(item(page, "Supplier datasheet")).toContainText("Archived");
+  });
+
+  test("a web address is a link that opens elsewhere, a file reference is text to copy, and a script is never a link", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/risks-decisions?tab=evidence&archived=1");
+    const web = item(page, "Supplier datasheet").getByRole("link", { name: "https://example.org/datasheets/polymerase-rev1" });
+    await expect(web).toHaveAttribute("target", "_blank");
+    await expect(web).toHaveAttribute("rel", /noopener/);
+
+    const file = item(page, "Capping cost model");
+    await expect(file.getByRole("link", { name: /file:/ })).toHaveCount(0);
+    await file.getByRole("button", { name: "Copy path" }).click();
+    await expect(file.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("file:///shared/capping/cost-model.xlsx");
+
+    const dialog = await openPanel(page, "Add evidence");
+    await dialog.getByLabel("Title").fill("Hostile address");
+    await dialog.getByLabel("Link or file location").fill("javascript:alert(1)");
+    await dialog.getByRole("button", { name: "Add evidence" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(item(page, "Hostile address").locator("a[href^='javascript']")).toHaveCount(0);
+    await expect(item(page, "Hostile address").getByRole("button", { name: "Copy path" })).toBeVisible();
+  });
+
+  test("a record can be corrected, linked to more, archived and brought back, all on the record", async ({ page }) => {
+    await page.goto("/risks-decisions?tab=evidence");
+    let dialog = await openPanel(page, "Add evidence");
+    await dialog.getByLabel("What it supports").selectOption({ label: "Project: GC-rich assembly kit" });
+    await dialog.getByLabel("Title").fill("Batch record");
+    await dialog.getByRole("button", { name: "Add evidence" }).click();
+    await expect(dialog).toBeHidden();
+
+    dialog = await openPanel(page, "Edit Batch record");
+    await dialog.getByLabel("Summary").fill("Batch four held up.");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(item(page, "Batch record")).toContainText("Batch four held up.");
+
+    dialog = await openPanel(page, "Link Batch record to something else");
+    await dialog.getByLabel("What it also supports").selectOption({ label: "Project: mRNA lead molecule" });
+    await dialog.getByRole("button", { name: "Link", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(item(page, "Batch record").getByRole("link", { name: "mRNA lead molecule" })).toBeVisible();
+
+    await item(page, "Batch record").getByRole("button", { name: "Archive" }).click();
+    const archive = page.getByRole("dialog");
+    await archive.getByLabel("Why").fill("Wrong batch.");
+    await archive.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(archive).toBeHidden();
+    await expect(item(page, "Batch record")).toHaveCount(0);
+
+    await page.goto("/risks-decisions?tab=evidence&archived=1");
+    await page.getByRole("button", { name: "Bring back Batch record" }).click();
+    await expect(item(page, "Batch record")).not.toContainText("Archived");
+
+    await page.goto("/risks-decisions?tab=activity");
+    await expect(page.getByText('Archived evidence "Batch record": Wrong batch.').first()).toBeVisible();
+  });
+});
+
 test.describe("the plan over time", () => {
   test("shows the months ahead, and has no serious accessibility problems", async ({ page }) => {
     await page.goto("/people/allocations?view=time");

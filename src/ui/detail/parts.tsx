@@ -5,6 +5,7 @@ import { gateState, type GateDates } from "@/domain/gate-status";
 import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain/milestone-status";
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
 import { Badge } from "@/ui/Badge";
+import { EvidenceLocation } from "@/ui/EvidenceLocation";
 import { ActionButton } from "@/ui/forms/ActionButton";
 import type { FormAction } from "@/ui/forms/SidePanel";
 import { formatAge, formatCapacity, formatDate, formatDateTime, pluralise } from "@/ui/format";
@@ -127,11 +128,16 @@ export function EvidenceCard({ evidence, actions, currentVersionNo }: { evidence
                 {item.title}
                 <Badge tone="neutral">{EVIDENCE_LABELS[item.kind]}</Badge>
                 {item.versionNo !== null && currentVersionNo != null && item.versionNo !== currentVersionNo ? <Badge tone="warn">From version {item.versionNo}</Badge> : null}
+                {item.isArchived ? <Badge tone="neutral">Archived</Badge> : null}
               </div>
               {item.summary ? <div>{item.summary}</div> : null}
               <div className={`${styles.muted} ${styles.small}`}>
                 Recorded {formatDate(item.recordedOn)}
-                {item.uri ? `, at ${item.uri}` : ""}
+                {item.uri ? (
+                  <>
+                    , at <EvidenceLocation uri={item.uri} />
+                  </>
+                ) : null}
                 {item.supports.length > 0 ? `. Supports: ${item.supports.join("; ")}` : ""}
               </div>
             </li>

@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { NewEvidencePanel } from "@/app/_panels/evidence-panels";
 import { CorrectLogDecisionPanel, NewDecisionPanel, NewRiskPanel } from "@/app/_panels/register-panels";
 import { filterDecisions, type DecisionFilter } from "@/domain/decision-log";
+import { EVIDENCE_SUPPORT_TYPES, type EvidenceFilter, type EvidenceSupportType } from "@/domain/evidence";
 import { parseRiskCell } from "@/domain/risks";
-import { DECISION_CATEGORIES, type DecisionCategory } from "@/domain/vocabulary";
+import { DECISION_CATEGORIES, EVIDENCE_KINDS, type DecisionCategory, type EvidenceKind } from "@/domain/vocabulary";
 import { getConnection } from "@/server/db/client";
 import { listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
+import { listEvidence, listEvidenceTargets } from "@/server/queries/evidence";
 import { getPageData } from "@/server/queries/page-data";
 import { getActivity, getDecisionLog, getRiskRegister } from "@/server/queries/register";
 import { DecisionListItem, workItemHref } from "@/ui/detail/parts";
@@ -12,15 +15,30 @@ import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDateTime, pluralise } from "@/ui/format";
 import { DECISION_CATEGORY_LABELS } from "@/ui/labels";
 import { PageHeader } from "@/ui/PageHeader";
+import { EvidenceTab } from "./EvidenceTab";
 import styles from "./register.module.css";
 import { RisksTab } from "./RisksTab";
 
 const ACTIVITY_PAGE = 100;
 
-type Tab = "risks" | "decisions" | "gates" | "activity";
+type Tab = "risks" | "decisions" | "gates" | "evidence" | "activity";
 
 function parseTab(value: unknown): Tab {
-  return value === "decisions" || value === "gates" || value === "activity" ? value : "risks";
+  return value === "decisions" || value === "gates" || value === "evidence" || value === "activity" ? value : "risks";
+}
+
+/** Nonsense in the URL means no filter, rather than an empty list that looks like missing evidence. */
+function parseEvidenceFilter(params: Record<string, string | string[] | undefined>): EvidenceFilter {
+  const kind = firstOf(params.kind);
+  const supports = firstOf(params.supports);
+  const age = firstOf(params.age);
+  return {
+    query: firstOf(params.q)?.trim() ?? "",
+    kind: EVIDENCE_KINDS.includes(kind as EvidenceKind) ? (kind as EvidenceKind) : null,
+    supports: EVIDENCE_SUPPORT_TYPES.includes(supports as EvidenceSupportType) ? (supports as EvidenceSupportType) : null,
+    age: age === "recent" || age === "older" ? age : null,
+    includeArchived: firstOf(params.archived) === "1",
+  };
 }
 
 function parseFilter(value: unknown): DecisionFilter {
@@ -69,13 +87,15 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
   const matching = filterDecisions(decisions, query, filter);
   const shown = Number.parseInt(firstOf(params.show) ?? "", 10);
   const activity = getActivity(db, Number.isInteger(shown) && shown > 0 ? shown : ACTIVITY_PAGE);
+  const evidence = listEvidence(db);
+  const evidenceTargets = listEvidenceTargets(db);
 
   return (
     <>
       <PageHeader
         title="Risks & Decisions"
-        intro="What could go wrong, what we decided and why, and what changed."
-        actions={tab === "risks" && workItems.length > 0 ? <NewRiskPanel people={people} workItems={workItems} /> : tab === "decisions" ? <NewDecisionPanel people={people} workItems={workItems} today={today} /> : undefined}
+        intro="What could go wrong, what we decided and why, what supports it, and what changed."
+        actions={tab === "risks" && workItems.length > 0 ? <NewRiskPanel people={people} workItems={workItems} /> : tab === "decisions" ? <NewDecisionPanel people={people} workItems={workItems} today={today} /> : tab === "evidence" && evidenceTargets.length > 0 ? <NewEvidencePanel targets={evidenceTargets} today={today} /> : undefined}
       />
       <FilterTabs
         label="Register view"
@@ -83,6 +103,7 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
           { label: "Risks", href: "/risks-decisions", isCurrent: tab === "risks", count: risks.filter((risk) => !risk.isArchived && risk.status !== "closed").length },
           { label: "Decisions", href: "/risks-decisions?tab=decisions", isCurrent: tab === "decisions", count: decisions.length },
           { label: "Gate history", href: "/risks-decisions?tab=gates", isCurrent: tab === "gates", count: gateDecisions.length },
+          { label: "Evidence", href: "/risks-decisions?tab=evidence", isCurrent: tab === "evidence", count: evidence.filter((item) => !item.isArchived).length },
           { label: "Activity", href: "/risks-decisions?tab=activity", isCurrent: tab === "activity" },
         ]}
       />
@@ -151,6 +172,8 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
             </>
           )
         ) : null}
+
+        {tab === "evidence" ? <EvidenceTab evidence={evidence} filter={parseEvidenceFilter(params)} targets={evidenceTargets} today={today} settings={settings} /> : null}
 
         {tab === "activity" ? (
           activity.entries.length === 0 ? (

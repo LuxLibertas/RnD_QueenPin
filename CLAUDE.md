@@ -88,6 +88,14 @@ Decisions and their reasoning are in `docs/decisions/`.
   exclusive-arc columns with a CHECK.
 - **Capacity:** absolute integer mFTE (1000 = 1.0 FTE). Convert only for display.
 - **Scenarios:** overlays on the real plan. A scenario row wins, and 0 mFTE means removed.
+  Impact comes from running the existing pure functions on the overlaid plan (`applyScenarioOverlay`),
+  so never write a second capacity calculation. Promoting works from today on; a resolved scenario is final.
+- **Periods:** `paintPeriod` in `src/domain/allocation-change.ts` is the one rule for setting a value
+  across dates. Real-plan edits can't start before today, so past rows stay the plan as it stood.
+- **Actuals:** recorded by exception. Actual is the plan unless `actual_consumption` says otherwise, and
+  every figure says which, because nothing is measured.
+- **Trends:** `trend_snapshot` freezes figures and names as JSON, one row a day, taken on opening the app
+  when due. Changing the payload's shape means raising `TREND_METRICS_VERSION` and still reading the old one.
 - **History:** triggers enforce append-only tables, no-delete tables, the baseline guard
   and the post-hoc guard, even against direct SQL, including `OR REPLACE`. Correct a record by adding a row with
   `supersedes_id`. Milestone "Delayed" is derived, never stored.
@@ -109,7 +117,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
 | `data/` | Real database and backups (gitignored) |
 
-**When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
+**When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. Nor do scenario edits, actuals or evidence corrections. A trend snapshot is the one write with no `change_event` (ADR 0007). History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
 
 **When changing the schema:**
 - Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.

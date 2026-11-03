@@ -245,6 +245,29 @@ a.cell[aria-current="true"] {
   font: inherit;
 }
 
+.search .checkLabel {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.evidenceHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.evidenceTitle {
+  font-weight: 500;
+}
+
+.evidenceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .search button {
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line-strong);

@@ -63,5 +63,6 @@ export const VIEWS = [
   { path: "/people?view=consumption", title: "People & Resources" },
   { path: "/risks-decisions?tab=decisions", title: "Risks & Decisions" },
   { path: "/risks-decisions?tab=gates", title: "Risks & Decisions" },
+  { path: "/risks-decisions?tab=evidence", title: "Risks & Decisions" },
   { path: "/risks-decisions?tab=activity", title: "Risks & Decisions" },
 ] as const;
