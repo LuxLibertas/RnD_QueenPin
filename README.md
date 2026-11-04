@@ -362,4 +362,6 @@ Out of scope for now: AI features, authentication and multi-user editing, cloud 
 
 ## Licence
 
-Private project. No licence has been chosen.
+[MIT](LICENSE). You're free to use, change and share this code, including as a starting point for your own R&D management tool.
+
+The fonts in `src/fonts/` aren't covered by the MIT licence. They keep their own, the SIL Open Font License 1.1, which has to stay with them if you share them: [Cormorant Garamond](src/fonts/OFL-cormorant-garamond.txt) and [Jost](src/fonts/OFL-jost.txt).
