@@ -78,30 +78,31 @@ Run `npm install` and `npm run build` again, then `npm start`. If a migration is
 
 ## What the app answers
 
-The brief sets eight questions the app should answer soon after opening it. Seven can be answered today.
+The brief sets eight questions the app should answer soon after opening it.
 
 | Question | Where to look |
 |---|---|
 | 1. Are we working on the right objectives? | Dashboard, Portfolio; Objectives |
 | 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio and Needs attention |
 | 3. What are the next important milestones and gates? | Dashboard; Milestones & Gates; Portfolio Timeline |
-| 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab |
-| 5. Are resources allocated appropriately? | People & Resources, By work tab |
+| 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab; Risks & Decisions, Evidence tab |
+| 5. Are resources allocated appropriately? | People & Resources, By work and Planned vs actual tabs |
 | 6. Who is overloaded or a single point of failure? | People & Resources, By person tab; Dashboard, Needs attention |
 | 7. What decisions do I need to make? | Dashboard, Decisions needed |
-| 8. What happens if priorities change? | Not yet: this needs scenarios, planned for [Phase 3](#status-and-roadmap) |
+| 8. What happens if priorities change? | People & Resources, What-if scenarios. It shows the effect on capacity and other work, not on delivery dates |
 
 ## Screens
 
 | Screen | Address | What it's for |
 |---|---|---|
 | Executive Dashboard | `/` | Headline figures, Decisions needed, Needs attention, and the Portfolio |
+| Trends | `/trends` | How the portfolio has moved between snapshots, including capacity by priority and importance. Opened from the dashboard |
 | Objectives | `/objectives` | Outcomes and their success criteria. The Approaches and evidence tab shows each current hypothesis and what supports it. An objective's page shows its versions and what changed between them |
 | Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies |
 | Milestones & Gates | `/milestones-gates` | Every milestone and gate. A gate's page holds its acceptance criteria, evidence, decisions and conditions |
-| People & Resources | `/people` | By person and By work tabs, and single points of failure. The allocation grid at `/people/allocations` sets who works on what |
+| People & Resources | `/people` | By person, By work and Planned vs actual tabs, and single points of failure. `/people/allocations` sets who works on what, today or over time. `/people/scenarios` models what-if moves before committing to them |
 | Portfolio Timeline | `/timeline` | Everything on one time axis, with filters, hotspots, dependency lines and drag-to-reschedule |
-| Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, and the activity log |
+| Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, a searchable evidence repository, and the activity log |
 | Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
 
 ### Needs attention
@@ -148,7 +149,7 @@ Shortcuts don't fire while you're typing in a field.
 | **Gate decision** | GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER |
 | **Allocation** | A share of a person's capacity on a work item over a date range |
 | **Requirement** | The capacity a work item needs over a date range |
-| **Scenario** | A what-if layer of allocations. The data model has them, the screens don't yet |
+| **Scenario** | A what-if layer of allocations over the real plan. It can be compared with the plan, then promoted or discarded |
 | **Single point of failure** | Critical work that depends on one person, or on a skill only one person has |
 | **Stale** | Not meaningfully updated within the Settings threshold. A rename doesn't count as an update |
 
@@ -164,6 +165,9 @@ These rules shape how the app behaves:
 - **Open conditions never drop out of sight.** A CONDITIONAL GO condition with no due date always appears in Decisions needed, after the dated ones.
 - **Progress is never "% of milestones completed".** Projects show their schedule position and a health rating. Objectives show progress against success criteria, confidence and their approaches.
 - **"Delayed" is worked out from dates**, not stored as a status.
+- **The past stays as planned.** Allocation changes can't start before today, so earlier rows remain the plan as it stood.
+- **Resolving a scenario is final.** Promoting one applies it from today, needs a rationale for the decision log, and skips anything already over, archived or stopped. Promoted and discarded scenarios stay on record.
+- **Actuals are recorded by exception.** Nothing is measured: a month reads "as planned" unless someone corrects it, and every figure says which.
 
 ## Settings
 
@@ -182,6 +186,8 @@ Every automatic flag reads its threshold from Settings, under **Preferences and 
 | Critical risk score | 15 | Probability × impact at or above this is critical |
 | Hotspot minimum | 3 events | Gates or critical milestones needed to mark a hotspot |
 | Hotspot window | 7 days | The period those events must fall within |
+| Planning horizon | 6 months | How far ahead the allocation view and scenario comparisons look, and how far back Planned vs actual reports |
+| Days between trend snapshots | 7 days | How old the last snapshot must be before opening the app takes another |
 | Backup folder | Empty | Where backups go. Empty means a `backups` folder beside the database |
 
 ## Looking after your data
@@ -267,6 +273,9 @@ The reasoning is recorded in `docs/decisions/`:
 - [0003: Capacity unit and scenario semantics](docs/decisions/0003-capacity-and-scenarios.md)
 - [0004: Enforcing history in the database](docs/decisions/0004-history-enforcement.md)
 - [0005: The app warns about knock-ons, and only people change dates](docs/decisions/0005-warn-rather-than-change.md)
+- [0006: How a scenario is compared and promoted](docs/decisions/0006-scenario-comparison-and-promotion.md)
+- [0007: Trend snapshots](docs/decisions/0007-trend-snapshots.md)
+- [0008: Actual resource consumption is recorded by exception](docs/decisions/0008-actuals-by-exception.md)
 
 Other documents:
 
@@ -318,7 +327,7 @@ Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it report
 | 0: Foundations | Schema, migrations, history enforcement, seed, backup, export and import | Done |
 | 1: Core portfolio | Dashboard, timeline, detail pages and editing | Done |
 | 2: Management intelligence | Attention panel, resource views, risks, decision log, dependencies, drag-to-reschedule, version diffs | Done |
-| 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Not started |
+| 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Done |
 
 Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
 
@@ -331,6 +340,9 @@ Out of scope for now: AI features, authentication and multi-user editing, cloud 
 - **A milestone's own history** doesn't show its dependency changes. They appear in the project's history and in Activity.
 - **Time booked on stopped work** stays on record but raises no prompt. It's listed on the person's page, not counted in load, and doesn't appear in the allocation grid.
 - **History recorded before an upgrade** isn't rewritten. Evidence added to a project before this was fixed still isn't attributed to it.
+- **Scenarios change allocations only**, not hires, requirements or priorities. The comparison can't show delivery dates, because nothing links time spent to when work lands.
+- **Actuals are only as good as their upkeep.** With no corrections, actual equals planned.
+- **Trend snapshots need the app to be opened.** None are taken while it's closed, so gaps stay visible and aren't filled in afterwards.
 
 ## Troubleshooting
 

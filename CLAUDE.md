@@ -82,7 +82,7 @@ Decisions and their reasoning are in `docs/decisions/`.
   Drizzle ORM, zod, CSS Modules with tokens in `src/app/globals.css`, custom SVG for
   charts, Vitest. Fonts are self-hosted from `src/fonts/`.
 - **Data flow:** Server Components read, Server Actions write. Route handlers only serve
-  downloads. No client cache or state library.
+  downloads and the search index. No client cache or state library.
 - **Parent modelling:** a `work_item` supertype for objectives and projects. Children have
   one `work_item_id`. Mixed-type links (`dependency`, `evidence_link`, `rebaseline`) use
   exclusive-arc columns with a CHECK.
