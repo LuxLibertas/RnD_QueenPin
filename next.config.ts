@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Export and backup files are uploaded through Server Actions, which carry Next's origin check.
     serverActions: { bodySizeLimit: "64mb" },
+    agentUpgrade: "security",
   },
   async headers() {
     return [
