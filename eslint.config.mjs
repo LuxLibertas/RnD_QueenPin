@@ -2,7 +2,10 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
 const eslintConfig = [
-  { ignores: [".next/**", "node_modules/**", "data/**", "next-env.d.ts", "migrations/**"] },
+  {
+    // .claude/ holds agent worktrees: full repo copies, often with their own .next/ build.
+    ignores: ["**/.next/**", "node_modules/**", "data/**", "next-env.d.ts", "migrations/**", ".claude/**"],
+  },
   ...nextCoreWebVitals,
   ...nextTypescript,
   {

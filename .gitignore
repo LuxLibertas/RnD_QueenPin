@@ -12,3 +12,6 @@ data/
 .env
 .env.*
 test-results/
+
+# Claude Code worktrees: temporary full copies of the repo.
+.claude/worktrees/

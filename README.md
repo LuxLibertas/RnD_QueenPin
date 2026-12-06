@@ -296,6 +296,8 @@ npm run test:e2e
 
 Tests never touch `data/rnd.sqlite`.
 
+ESLint skips `.claude/`. Claude Code keeps temporary git worktrees there, each a full copy of the repo that may have its own `.next/` build, so linting them reports thousands of problems in generated code. Remove a finished worktree with `git worktree remove <path>`.
+
 A change is done when types, lint and tests pass, the seed still loads, the export and import round trip still passes, and the affected screen works with both the seed data and an empty database.
 
 ## Privacy and security
