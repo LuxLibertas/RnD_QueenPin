@@ -32,7 +32,22 @@ function runsOf(points: readonly ChartPoint[]): ChartPoint[][] {
  * One figure over time, on a true date axis so gaps between snapshots look like gaps. Hover or arrow keys move a
  * crosshair; the table beneath the charts holds every value, so the tooltip never gates anything.
  */
-export function TrendChart({ title, note, points, yMax, unit }: { title: string; note?: string; points: readonly ChartPoint[]; yMax: number; unit: string }) {
+export function TrendChart({
+  title,
+  note,
+  points,
+  yMax,
+  unit,
+  reference,
+}: {
+  title: string;
+  note?: string;
+  points: readonly ChartPoint[];
+  yMax: number;
+  unit: string;
+  /** A level that gives the line meaning, such as full capacity. Drawn only when it falls on the scale. */
+  reference?: { value: number; label: string };
+}) {
   const [active, setActive] = useState<number | null>(null);
   const titleId = useId();
 
@@ -50,7 +65,8 @@ export function TrendChart({ title, note, points, yMax, unit }: { title: string;
   const nearestTo = (svgX: number) => points.reduce((best, point, index) => (Math.abs(x(point.date) - svgX) < Math.abs(x(points[best]?.date ?? point.date) - svgX) ? index : best), 0);
   const shown = active === null ? null : (points[active] ?? null);
   const lastWithValue = [...points].reverse().find((point) => point.value !== null);
-  const summary = `${title}: ${first.display} on ${formatCalendarDate(first.date)}, ${last.display} on ${formatCalendarDate(last.date)}.`;
+  const shownReference = reference !== undefined && reference.value >= 0 && reference.value <= yMax ? reference : null;
+  const summary = `${title}: ${first.display} on ${formatCalendarDate(first.date)}, ${last.display} on ${formatCalendarDate(last.date)}.${shownReference ? ` ${shownReference.label}.` : ""}`;
 
   return (
     <figure className={styles.card}>
@@ -97,9 +113,26 @@ export function TrendChart({ title, note, points, yMax, unit }: { title: string;
             </text>
           ) : null}
 
+          {/* A faint fill down to zero, so the size of a value reads as well as its shape. */}
+          {runsOf(points).map((run) =>
+            run.length > 1 ? (
+              <polygon
+                key={run[0]?.date}
+                points={[...run.map((point) => `${x(point.date)},${y(point.value as number)}`), `${x(run.at(-1)?.date ?? first.date)},${y(0)}`, `${x(run[0]?.date ?? first.date)},${y(0)}`].join(" ")}
+                className={styles.area}
+              />
+            ) : null,
+          )}
+          {shownReference ? <line x1={PLOT.left} x2={WIDTH - PLOT.right} y1={y(shownReference.value)} y2={y(shownReference.value)} className={styles.reference} /> : null}
           {runsOf(points).map((run) =>
             run.length > 1 ? <polyline key={run[0]?.date} points={run.map((point) => `${x(point.date)},${y(point.value as number)}`).join(" ")} className={styles.line} /> : null,
           )}
+          {/* After the line, so the line never covers it. */}
+          {shownReference ? (
+            <text x={PLOT.left + 4} y={y(shownReference.value) + 12} className={styles.referenceLabel}>
+              {shownReference.label}
+            </text>
+          ) : null}
           {/* Lone points have no line to show them, and the newest gets its value at the end. */}
           {runsOf(points)
             .filter((run) => run.length === 1)

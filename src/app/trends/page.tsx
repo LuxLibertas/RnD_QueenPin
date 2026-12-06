@@ -91,7 +91,7 @@ export default function TrendsPage() {
               Are things getting better?
             </h2>
             <div className={styles.charts}>
-              <TrendChart title="Team utilisation" points={utilisation} yMax={niceMax([100, ...utilisation.map((point) => point.value)])} unit="%" />
+              <TrendChart title="Team utilisation" points={utilisation} yMax={niceMax([100, ...utilisation.map((point) => point.value)])} unit="%" reference={{ value: 100, label: "Full capacity, 100%" }} />
               <TrendChart title="Flags to act on" points={points(records, (metrics) => metrics.flags.act, count)} yMax={flagMax} unit="" />
               <TrendChart title="Flags to watch" points={points(records, (metrics) => metrics.flags.watch, count)} yMax={flagMax} unit="" />
               <TrendChart title="Overdue milestones" points={points(records, (metrics) => metrics.kpis.overdueMilestones, count)} yMax={niceMax(trendSeries(records, (metrics) => metrics.kpis.overdueMilestones).map((point) => point.value))} unit="" />

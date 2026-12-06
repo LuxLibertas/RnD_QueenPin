@@ -6,6 +6,7 @@ import { setRequirementAction } from "@/app/projects/actions";
 import { IDLE_RESULT } from "@/ui/action-result";
 import { Badge } from "@/ui/Badge";
 import { formatPercent } from "@/ui/format";
+import { heatBackground } from "@/ui/heat";
 import { WorkTypeMark } from "@/ui/Marks";
 import { setAllocationAction } from "../actions";
 import styles from "./grid.module.css";
@@ -30,9 +31,14 @@ function workItemHref(column: GridColumn): string {
   return `/${column.kind === "objective" ? "objectives" : "projects"}/${column.id}`;
 }
 
-/** Saves when focus leaves the box, and only if the value actually changed. */
-function NumberCell({ label, value, onCommit, isEmptyZero = true }: { label: string; value: number | null; onCommit: (value: string) => void; isEmptyZero?: boolean }) {
+/**
+ * Saves when focus leaves the box, and only if the value actually changed. With `isHeat`, a saved share of a person
+ * deepens the box, so the pattern of who works on what shows without reading the numbers.
+ */
+function NumberCell({ label, value, onCommit, isEmptyZero = true, isHeat = false }: { label: string; value: number | null; onCommit: (value: string) => void; isEmptyZero?: boolean; isHeat?: boolean }) {
   const shown = value === null || (isEmptyZero && value === 0) ? "" : String(value);
+  // Values are % FTE, so a whole person is full heat.
+  const heat = isHeat && value !== null && value > 0 ? { backgroundColor: heatBackground(value / 100) } : undefined;
   return (
     <input
       // A new saved value rebuilds the box, so it always shows what's in the database.
@@ -42,7 +48,9 @@ function NumberCell({ label, value, onCommit, isEmptyZero = true }: { label: str
       step="any"
       defaultValue={shown}
       aria-label={label}
+      placeholder="–"
       className={styles.cell}
+      style={heat}
       onBlur={(event) => {
         if (event.target.value !== shown) onCommit(event.target.value === "" ? "0" : event.target.value);
       }}
@@ -110,10 +118,10 @@ export function AllocationGrid({ rows, columns }: { rows: readonly GridRow[]; co
                 </th>
                 {columns.map((column) => (
                   <td key={column.id}>
-                    <NumberCell label={`${row.name} on ${column.name}`} value={row.cells[column.id] ?? 0} onCommit={(value) => commitAllocation(row.id, column.id, value)} />
+                    <NumberCell label={`${row.name} on ${column.name}`} value={row.cells[column.id] ?? 0} onCommit={(value) => commitAllocation(row.id, column.id, value)} isHeat />
                   </td>
                 ))}
-                <td className={styles.utilisation}>
+                <td className={`${styles.utilisation} ${row.isOver ? styles.over : ""}`}>
                   {formatPercent(row.utilisation)} {row.isOver ? <Badge tone="warn">Over</Badge> : null}
                 </td>
               </tr>

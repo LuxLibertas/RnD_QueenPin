@@ -4,6 +4,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .title {
@@ -42,9 +43,31 @@
 
 .endLabel {
   fill: var(--ink);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.area {
+  fill: var(--chart-series);
+  fill-opacity: 0.1;
+}
+
+/* Dashed and in ink, so it reads as a level, not as a second series. */
+.reference {
+  stroke: var(--ink-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* A halo in the card colour keeps the label readable where the line crosses it. */
+.referenceLabel {
+  fill: var(--ink-muted);
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .line {

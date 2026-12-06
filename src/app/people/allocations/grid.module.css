@@ -3,6 +3,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .table {
@@ -75,6 +76,28 @@
   font: inherit;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+
+/* An empty box recedes to a dash until it's pointed at or focused, so the filled ones stand out. */
+.cell:placeholder-shown:not(:hover, :focus) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.cell::placeholder {
+  color: var(--line-strong);
+  opacity: 1;
+}
+
+.table tbody tr:hover .person {
+  background: var(--row-hover);
+}
+
+.over {
+  background: var(--status-warn-bg);
 }
 
 .total {
