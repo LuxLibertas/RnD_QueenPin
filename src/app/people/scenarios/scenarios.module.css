@@ -30,6 +30,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .listItem + .listItem {
@@ -45,6 +46,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .wrap {
@@ -52,6 +54,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .table {
@@ -102,6 +105,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .flag + .flag {

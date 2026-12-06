@@ -4,6 +4,7 @@
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .empty h2 {

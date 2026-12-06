@@ -81,6 +81,9 @@ Decisions and their reasoning are in `docs/decisions/`.
 - **Stack:** Next.js 16 (App Router), TypeScript 6 (strict), SQLite via better-sqlite3,
   Drizzle ORM, zod, CSS Modules with tokens in `src/app/globals.css`, custom SVG for
   charts, Vitest. Fonts are self-hosted from `src/fonts/`.
+- **Theme:** every colour, shadow and radius is a token in `globals.css`, with light and dark values; the OS
+  setting picks the theme. No colour literals in components. A new or changed token needs its text pairs at 4.5:1 in
+  both themes, and chart hues need the dataviz palette validator. Magnitude shading goes through `heatBackground`.
 - **Data flow:** Server Components read, Server Actions write. Route handlers only serve
   downloads and the search index. No client cache or state library.
 - **Parent modelling:** a `work_item` supertype for objectives and projects. Children have

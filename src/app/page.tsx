@@ -5,7 +5,7 @@ import { computeKpis } from "@/domain/kpis";
 import { buildPortfolioRows } from "@/domain/portfolio";
 import { getPageData } from "@/server/queries/page-data";
 import { AttentionPanel } from "@/ui/AttentionPanel";
-import { Badge } from "@/ui/Badge";
+import { Badge, ToneIcon } from "@/ui/Badge";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDate, formatPercent } from "@/ui/format";
 import { GettingStarted } from "@/ui/GettingStarted";
@@ -23,7 +23,10 @@ function parseView(value: string | string[] | undefined): View {
 function KpiCard({ href, label, value, note, alert }: { href: string; label: string; value: string; note?: string; alert?: "warn" | "danger" }) {
   return (
     <Link href={href} className={`${styles.kpi} ${alert ? styles[alert] : ""}`}>
-      <span className={styles.kpiLabel}>{label}</span>
+      <span className={styles.kpiLabel}>
+        {alert ? <ToneIcon tone={alert} size={12} className={styles.kpiIcon} /> : null}
+        {label}
+      </span>
       <span className={styles.kpiValue}>{value}</span>
       {note ? <span className={styles.kpiNote}>{note}</span> : null}
     </Link>

@@ -1,36 +1,60 @@
+/*
+ * Two themes from one set of names; the operating system's setting picks between them. Every text pair here
+ * passes WCAG AA (4.5:1) on its background, and borders on controls pass 3:1. The chart and work-type hues pass
+ * the dataviz palette validator against each theme's own surface. Re-check both themes when changing a value.
+ */
 :root {
+  color-scheme: light;
+
   --ink: #1d2330;
   --ink-muted: #565d6b;
   --paper: #f6f5f1;
   --surface: #ffffff;
-  --line: #dedcd5;
-  --line-strong: #a9a69c;
-  --accent: #0b5f7a;
+  /* Header bands and footers: a step below the surface. */
+  --surface-sunken: #f8f7f3;
+  /* Opaque, so sticky cells can wear it too. */
+  --row-hover: #f1f6f8;
+  --line: #e3e1da;
+  --line-strong: #8b887e;
+  --accent: #006a8a;
   --accent-ink: #ffffff;
-  --accent-hover: #084a60;
+  --accent-hover: #00536c;
+  --accent-soft: #e2f0f5;
 
   --sidebar-bg: #1b2433;
   --sidebar-ink: #c6ccd8;
   --sidebar-ink-strong: #ffffff;
   --sidebar-hover: #2a3548;
+  --sidebar-line: #2a3548;
   --sidebar-accent: #56b4e9;
 
-  /* Okabe-Ito based, colour-blind safe. Always paired with an icon or a label. */
+  /* Colour-blind safe. Always paired with an icon or a label. Danger is a true red, so it can't be mistaken for warn. */
   --status-ok: #00694d;
-  --status-ok-bg: #e4f3ee;
-  --status-danger: #a33a00;
-  --status-danger-bg: #fbeee6;
+  --status-ok-bg: #e3f3ec;
+  --status-danger: #b42318;
+  --status-danger-bg: #fdecea;
   --status-warn: #7a5200;
-  --status-warn-bg: #fbf1d9;
-  --status-info: #0b5f7a;
-  --status-info-bg: #e3f0f5;
+  --status-warn-bg: #fbf0d6;
+  --status-info: #006a8a;
+  --status-info-bg: #e2f0f5;
   --status-neutral-bg: #eeece6;
+  /* Text on a solid --status-danger fill. */
+  --on-danger: #ffffff;
 
   --work-objective: #0072b2;
   --work-project: #5b4a8a;
 
   /* One hue for trend lines. --accent is too muted to read as data: it fails the palette validator's chroma floor. */
   --chart-series: #00779e;
+  /* One hue for "more", mixed into --surface by heatBackground(). At its strongest, --ink on top still reads. */
+  --heat: #0b5f7a;
+
+  --code-bg: #eceae3;
+  --backdrop: rgb(16 20 27 / 30%);
+
+  --shadow-1: 0 1px 2px rgb(29 35 48 / 5%), 0 1px 3px rgb(29 35 48 / 4%);
+  --shadow-2: 0 2px 4px rgb(29 35 48 / 5%), 0 6px 16px rgb(29 35 48 / 8%);
+  --shadow-pop: 0 12px 32px rgb(29 35 48 / 18%), 0 2px 6px rgb(29 35 48 / 8%);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -39,8 +63,60 @@
   --space-5: 1.5rem;
   --space-6: 2.5rem;
 
-  --radius-s: 4px;
-  --radius-m: 8px;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-pill: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --ink: #e7e9ee;
+    --ink-muted: #a4abb8;
+    --paper: #10141b;
+    --surface: #181d26;
+    --surface-sunken: #151a22;
+    --row-hover: #1e2632;
+    --line: #2a313d;
+    --line-strong: #6b7588;
+    --accent: #5bbfe0;
+    --accent-ink: #08202a;
+    --accent-hover: #85d1ea;
+    --accent-soft: #14303c;
+
+    --sidebar-bg: #0c1016;
+    --sidebar-ink: #b9c0cc;
+    --sidebar-ink-strong: #ffffff;
+    --sidebar-hover: #1c232e;
+    --sidebar-line: #222a36;
+    --sidebar-accent: #5bbfe0;
+
+    --status-ok: #5ad1a2;
+    --status-ok-bg: #0f2e25;
+    --status-danger: #ff8f85;
+    --status-danger-bg: #3b1916;
+    --status-warn: #f0c05a;
+    --status-warn-bg: #352a0e;
+    --status-info: #7cc9e8;
+    --status-info-bg: #112b3a;
+    --status-neutral-bg: #262d39;
+    --on-danger: #1f0907;
+
+    /* Re-stepped for the dark surface: the light pair would sit too close together here. */
+    --work-objective: #3a9ad9;
+    --work-project: #d0739f;
+
+    --chart-series: #3aa3cc;
+    --heat: #2a86a6;
+
+    --code-bg: #262d39;
+    --backdrop: rgb(0 0 0 / 55%);
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 30%);
+    --shadow-2: 0 2px 4px rgb(0 0 0 / 30%), 0 6px 16px rgb(0 0 0 / 30%);
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 55%), 0 2px 6px rgb(0 0 0 / 30%);
+  }
 }
 
 * {
@@ -59,14 +135,36 @@ body {
   line-height: 1.5;
 }
 
+/* A faint underline keeps links findable without colour, and goes solid on hover. */
 a {
   color: var(--accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  transition:
+    color 0.12s,
+    text-decoration-color 0.12s;
+}
+
+a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
+}
+
+/* Every data table gets a header band and a row highlight, so a wide row can be followed across. */
+.app-main thead th {
+  background: var(--surface-sunken);
+}
+
+.app-main tbody tr:hover {
+  background: var(--row-hover);
 }
 
 code {
   padding: 0.1em 0.35em;
   border-radius: var(--radius-s);
-  background: #eceae3;
+  background: var(--code-bg);
   font-family: Consolas, "Cascadia Mono", monospace;
   font-size: 0.9em;
 }
@@ -85,6 +183,7 @@ code {
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--accent);
+  box-shadow: var(--shadow-2);
 }
 
 .skip-link:focus {

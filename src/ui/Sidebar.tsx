@@ -21,7 +21,13 @@ export function Sidebar() {
 
   return (
     <aside className={styles.sidebar}>
-      <p className={styles.brand}>R&amp;D Portfolio</p>
+      <p className={styles.brand}>
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false" className={styles.brandMark}>
+          <path d="M16 4 28 16 16 28 4 16z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M16 11 21 16 16 21 11 16z" fill="currentColor" />
+        </svg>
+        R&amp;D Portfolio
+      </p>
       <CommandPalette />
       <nav aria-label="Main">
         <ul className={styles.list}>

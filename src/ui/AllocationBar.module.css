@@ -13,10 +13,10 @@
   background: var(--accent);
 }
 
-/* White stripes over whichever blocks run past the line. */
+/* Surface-coloured stripes over whichever blocks run past the line. */
 .overrun,
 .keyOverrun {
-  background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.7) 3px 6px);
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--surface) 70%, transparent) 3px 6px);
 }
 
 .overrun {

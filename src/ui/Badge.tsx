@@ -11,12 +11,19 @@ const SHAPES: Readonly<Record<Tone, React.ReactNode>> = {
   neutral: <circle cx="8" cy="8" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />,
 };
 
+/** The shape alone, for places that carry a tone without a badge. Decorative: the words beside it say the status. */
+export function ToneIcon({ tone, size = 11, className }: { tone: Tone; size?: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" focusable="false" className={className}>
+      {SHAPES[tone]}
+    </svg>
+  );
+}
+
 export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
     <span className={`${styles.badge} ${styles[tone]}`}>
-      <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" focusable="false">
-        {SHAPES[tone]}
-      </svg>
+      <ToneIcon tone={tone} />
       {children}
     </span>
   );

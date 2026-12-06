@@ -26,6 +26,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .nothing {

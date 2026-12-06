@@ -34,15 +34,15 @@
   width: min(36rem, 92vw);
   margin: 12vh auto auto;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+  box-shadow: var(--shadow-pop);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 25%);
+  background: var(--backdrop);
 }
 
 .input {

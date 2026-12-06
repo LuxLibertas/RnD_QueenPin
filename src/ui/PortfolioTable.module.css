@@ -3,6 +3,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 /* Fixed columns, so the objectives and projects tables line up when stacked. */

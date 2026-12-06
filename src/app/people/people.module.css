@@ -3,6 +3,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .table {
@@ -122,6 +123,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
   font-size: 0.93rem;
   list-style: none;
 }

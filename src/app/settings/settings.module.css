@@ -5,6 +5,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .card h2 {
@@ -191,13 +192,15 @@ button:disabled {
 .dialog {
   max-width: 30rem;
   padding: var(--space-5);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--radius-m);
+  background: var(--surface);
   color: var(--ink);
+  box-shadow: var(--shadow-pop);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 40%);
+  background: var(--backdrop);
 }
 
 .dialog h3 {
