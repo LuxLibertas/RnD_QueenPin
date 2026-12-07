@@ -83,13 +83,13 @@ The brief sets eight questions the app should answer soon after opening it.
 | Question | Where to look |
 |---|---|
 | 1. Are we working on the right objectives? | Dashboard, Portfolio; Objectives |
-| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio and Needs attention |
+| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio and Needs attention; Portfolio Timeline, Dependency matrix for what holds what up |
 | 3. What are the next important milestones and gates? | Dashboard; Milestones & Gates; Portfolio Timeline |
 | 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab; Risks & Decisions, Evidence tab |
 | 5. Are resources allocated appropriately? | People & Resources, By work and Planned vs actual tabs |
 | 6. Who is overloaded or a single point of failure? | People & Resources, By person tab; Dashboard, Needs attention |
 | 7. What decisions do I need to make? | Dashboard, Decisions needed |
-| 8. What happens if priorities change? | People & Resources, What-if scenarios. It shows the effect on capacity and other work, not on delivery dates |
+| 8. What happens if priorities change? | People & Resources, What-if scenarios, for the effect on capacity and other work. For delivery dates, the Dependency matrix previews what a slip would push back |
 
 ## Screens
 
@@ -101,7 +101,7 @@ The brief sets eight questions the app should answer soon after opening it.
 | Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies |
 | Milestones & Gates | `/milestones-gates` | Every milestone and gate. A gate's page holds its acceptance criteria, evidence, decisions and conditions |
 | People & Resources | `/people` | By person, By work and Planned vs actual tabs, and single points of failure. `/people/allocations` sets who works on what, today or over time. `/people/scenarios` models what-if moves before committing to them |
-| Portfolio Timeline | `/timeline` | Everything on one time axis, with filters, hotspots, dependency lines and drag-to-reschedule |
+| Portfolio Timeline | `/timeline` | Two views of the same plan, sharing the same filters. The Gantt puts everything on one time axis, with hotspots, dependency lines and drag-to-reschedule. The Dependency matrix (`?view=matrix`) shows what waits on what, and previews what a slip would move |
 | Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, a searchable evidence repository, and the activity log |
 | Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
 
@@ -119,6 +119,25 @@ You can drag open milestones, undecided gates and project bars. Dragging a proje
 - Undo covers only the latest move and is lost on reload. After that, move the item back by hand.
 - Baselines never move. Nor can you drag finished items, a started project's start date, a deferred gate or an objective's bar.
 - Dragging needs a pointer. For the keyboard, each marker is also a link to a page with **Move forecast**.
+
+### Reading the dependency matrix
+
+The matrix is a design structure matrix: every objective, project and milestone on show is both a row and a column, and a mark means **the row waits on the column**. Read across a row for what it needs, and down a column for what it holds up. Beside each name, a small bar shows its dates on a shared scale, with today as a red line.
+
+- **Marks** show the state of each dependency by shape as well as colour: a dot is waiting and on course, a triangle is a knock-on that could push a date, a cross means the blocker stopped without delivering, and a tick means already met. A number means several links rolled up into one cell.
+- **Collapsed work stands for its milestones.** Their links show in the work item's row and column. Expand a row to see them one by one.
+- **Arrange** the rows three ways:
+  - **As planned** follows the Gantt's order, with a shaded block for each work item.
+  - **By date** sorts by start, so a mark above the diagonal waits on something that starts later.
+  - **By flow** puts every row below what it waits on, so work at the same depth can run side by side. Work that waits on each other forms a hatched block marked **Loop**. A loop between collapsed items may only be a hand-off between their milestones, and expanding them shows which.
+- **Click a name** to trace everything it waits on (Upstream) and everything waiting on it (Downstream), through chains. The rest of the matrix dims.
+- **If it slipped** previews what a 1, 2, 4 or 8 week slip would push back, and by how much. A work item slips with its open milestones. The preview saves nothing.
+- **Click a cell** to see its dependencies, remove one, or add one between those two items. A dependency that would make a loop is refused before anything is saved. Changes are written to history, as they are anywhere else.
+- **Only linked work** hides everything with no dependencies on show.
+
+The arrangement is kept in the address, like the filters, so a view can be bookmarked.
+
+From the keyboard, the matrix is one stop for Tab, starting on the first name. Arrow keys move around it, **Enter** opens a name or a cell, and **Escape** clears the selection. On a name, **Right** expands it and **Left** collapses it, or goes back to its parent from a milestone.
 
 ### Keyboard shortcuts
 
@@ -145,6 +164,7 @@ Shortcuts don't fire while you're typing in a field.
 | **Hypothesis / approach** | A line of attack on an objective |
 | **Project** | Defined development work with scope, dates and deliverables |
 | **Milestone** | A deliverable or event. Not a gate |
+| **Dependency** | One objective, project or milestone waiting for another to start or to finish. A gate can't be either end |
 | **Gate** | A formal, evidence-based decision point. Its acceptance criteria can be locked in advance |
 | **Gate decision** | GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER |
 | **Allocation** | A share of a person's capacity on a work item over a date range |
@@ -276,6 +296,7 @@ The reasoning is recorded in `docs/decisions/`:
 - [0006: How a scenario is compared and promoted](docs/decisions/0006-scenario-comparison-and-promotion.md)
 - [0007: Trend snapshots](docs/decisions/0007-trend-snapshots.md)
 - [0008: Actual resource consumption is recorded by exception](docs/decisions/0008-actuals-by-exception.md)
+- [0009: The timeline as a dependency matrix](docs/decisions/0009-dependency-matrix.md)
 
 Other documents:
 
@@ -330,6 +351,7 @@ Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it report
 | 1: Core portfolio | Dashboard, timeline, detail pages and editing | Done |
 | 2: Management intelligence | Attention panel, resource views, risks, decision log, dependencies, drag-to-reschedule, version diffs | Done |
 | 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Done |
+| Beyond the brief | The timeline as a dependency matrix, with loop detection, chain tracing and a slip preview | Done |
 
 Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
 
@@ -338,7 +360,9 @@ Out of scope for now: AI features, authentication and multi-user editing, cloud 
 - **Not tested:** real screen-reader use and touch screens.
 - **Undo on the timeline** covers only the latest move and is lost on reload.
 - **Dragging** needs a pointer. Each marker also links to a page with **Move forecast**.
-- **Dependencies** can be added and removed on project and milestone pages. Objective pages show them read-only.
+- **Dependencies** can be added and removed on project and milestone pages, and in the dependency matrix, which also covers objectives. Objective pages show them read-only.
+- **The dependency matrix** gets hard to read beyond about 60 rows. Collapse rows, filter, or use **Only linked work**.
+- **The slip preview** moves one item at a time, and only dates. It doesn't account for people or capacity.
 - **A milestone's own history** doesn't show its dependency changes. They appear in the project's history and in Activity.
 - **Time booked on stopped work** stays on record but raises no prompt. It's listed on the person's page, not counted in load, and doesn't appear in the allocation grid.
 - **History recorded before an upgrade** isn't rewritten. Evidence added to a project before this was fixed still isn't attributed to it.
