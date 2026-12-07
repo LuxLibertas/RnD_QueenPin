@@ -17,7 +17,7 @@ test.describe("reading dependencies", () => {
 
   test("the timeline draws them, and marks a knock-on dashed", async ({ page }) => {
     await page.goto("/timeline");
-    await expect(connectors(page)).toHaveCount(3);
+    await expect(connectors(page)).toHaveCount(5);
     await expect(connectors(page, "knock_on")).toHaveCount(1);
     const dash = await connectors(page, "knock_on").evaluate((element) => getComputedStyle(element).strokeDasharray);
     expect(dash).not.toBe("none");
@@ -28,7 +28,7 @@ test.describe("reading dependencies", () => {
     await page.getByRole("button", { name: "Hide dependency lines" }).click();
     await expect(connectors(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Show dependency lines" }).click();
-    await expect(connectors(page)).toHaveCount(3);
+    await expect(connectors(page)).toHaveCount(5);
   });
 
   test("lines follow markers when rows expand", async ({ page }) => {

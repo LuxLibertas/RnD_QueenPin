@@ -421,6 +421,10 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     createDependency(c, { type: "requires_completion", blocker: { milestoneId: panelMilestone }, blocked: { milestoneId: kitBatch }, note: "The kit protocol uses the 10x run conditions." });
     createDependency(c, { type: "requires_completion", blocker: { milestoneId: stabilityRead }, blocked: { milestoneId: kitProtocol }, note: "Storage conditions come from the stability read-out." });
     createDependency(c, { type: "requires_start", blocker: { workItemId: lnp }, blocked: { workItemId: mrna }, note: "Lead selection needs formulation work under way." });
+    // With the one above, mRNA and LNP wait on each other once their milestones roll up: the matrix shows a loop.
+    createDependency(c, { type: "requires_completion", blocker: { milestoneId: expressionRead }, blocked: { milestoneId: formulationSpec }, note: "The specification is written for the shortlisted sequences." });
+    // Already met, so the matrix has a tick to show.
+    createDependency(c, { type: "requires_completion", blocker: { milestoneId: processDone }, blocked: { milestoneId: analyticsPack }, note: "Release assays run on the locked process." });
     on(-25);
     setMilestoneStatus(c, kitProtocol, "blocked", "Waiting on storage conditions from the stability read-out.");
     setWorkItemStatus(c, kit, "blocked", "The protocol can't be finished without the stability read-out.");
