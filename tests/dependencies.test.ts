@@ -43,6 +43,12 @@ describe("createDependency", () => {
     expect(() => createDependency(ctx, { type: "requires_completion", blocker: { milestoneId: b }, blocked: { milestoneId: a } })).toThrow(/would make a loop: "B" already waits on "A"/);
   });
 
+  it("refuses something waiting on itself, in those words", () => {
+    const { ctx, milestone } = setup();
+    const a = milestone("A");
+    expect(() => createDependency(ctx, { type: "requires_completion", blocker: { milestoneId: a }, blocked: { milestoneId: a } })).toThrow(/"A" can't wait on itself/);
+  });
+
   it("refuses a loop through something else", () => {
     const { ctx, milestone } = setup();
     const [a, b, c] = [milestone("A"), milestone("B"), milestone("C")];

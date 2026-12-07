@@ -40,6 +40,15 @@ export function wouldCreateCycle(dependencies: readonly DependencyFacts[], block
   return false;
 }
 
+export type LinkRefusal = "same_item" | "duplicate" | "loop";
+
+/** Why blocked can't be made to wait on blocker, or null if it can. The one rule: the service and the matrix both ask it. */
+export function linkRefusal(dependencies: readonly DependencyFacts[], blocker: DependencyEnd, blocked: DependencyEnd): LinkRefusal | null {
+  if (keyOf(blocker) === keyOf(blocked)) return "same_item";
+  if (dependencies.some((dependency) => keyOf(dependency.blocker) === keyOf(blocker) && keyOf(dependency.blocked) === keyOf(blocked))) return "duplicate";
+  return wouldCreateCycle(dependencies, blocker, blocked) ? "loop" : null;
+}
+
 interface NodeState {
   name: string;
   /** When it finishes: actual, else forecast. */

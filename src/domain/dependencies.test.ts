@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseDependencies, describeLinks, knockOnFor, wouldCreateCycle, type DependencyEnd, type DependencyFacts } from "./dependencies";
+import { analyseDependencies, describeLinks, knockOnFor, linkRefusal, wouldCreateCycle, type DependencyEnd, type DependencyFacts } from "./dependencies";
 import type { MilestoneFacts, ObjectiveFacts, ProjectFacts } from "./portfolio";
 
 const TODAY = "2026-11-02";
@@ -353,5 +353,30 @@ describe("what counts as started, and as slipping", () => {
 
   it("a project with no dates isn't slipping", () => {
     expect(slipping(projectFact("undated", { baseline: null, forecast: null }))).toEqual([]);
+  });
+});
+
+describe("linkRefusal", () => {
+  const existing = [dependency(milestoneEnd("a"), milestoneEnd("b")), dependency(milestoneEnd("b"), itemEnd("p"))];
+
+  it("allows a new link that closes no loop", () => {
+    expect(linkRefusal(existing, milestoneEnd("a"), itemEnd("q"))).toBeNull();
+  });
+
+  it("refuses a link from something to itself", () => {
+    expect(linkRefusal([], itemEnd("p"), itemEnd("p"))).toBe("same_item");
+  });
+
+  it("refuses a link that already exists, whatever its type", () => {
+    expect(linkRefusal(existing, milestoneEnd("a"), milestoneEnd("b"))).toBe("duplicate");
+  });
+
+  it("refuses a link that would close a loop, directly or through a chain", () => {
+    expect(linkRefusal(existing, milestoneEnd("b"), milestoneEnd("a"))).toBe("loop");
+    expect(linkRefusal(existing, itemEnd("p"), milestoneEnd("a"))).toBe("loop");
+  });
+
+  it("tells a work item from a milestone with the same id", () => {
+    expect(linkRefusal(existing, itemEnd("a"), milestoneEnd("b"))).toBeNull();
   });
 });

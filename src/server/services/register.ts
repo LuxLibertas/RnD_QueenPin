@@ -1,6 +1,6 @@
 import { eq, isNull } from "drizzle-orm";
 import { formatCalendarDate as day } from "@/domain/calendar-date";
-import { wouldCreateCycle, type DependencyEnd as GraphEnd, type DependencyFacts } from "@/domain/dependencies";
+import { linkRefusal, type DependencyEnd as GraphEnd, type DependencyFacts } from "@/domain/dependencies";
 import { riskScore } from "@/domain/risks";
 import type { DecisionCategory, DependencyType, EvidenceKind, RiskStatus } from "@/domain/vocabulary";
 import { decisionLog, dependency, evidence, evidenceLink, gate, hypothesis, milestone, risk, workItem } from "@/server/db/schema";
@@ -60,12 +60,10 @@ export function createDependency(
       }));
     const blockerName = endName(tx, blocker.workItemId, blocker.milestoneId);
     const blockedName = endName(tx, blocked.workItemId, blocked.milestoneId);
-    if (existing.some((row) => row.blocker.id === newBlocker.id && row.blocked.id === newBlocked.id && row.blocker.kind === newBlocker.kind && row.blocked.kind === newBlocked.kind)) {
-      throw new DomainError(`"${blockedName}" already waits on "${blockerName}".`);
-    }
-    if (wouldCreateCycle(existing, newBlocker, newBlocked)) {
-      throw new DomainError(`That would make a loop: "${blockerName}" already waits on "${blockedName}", directly or through something else.`);
-    }
+    const refusal = linkRefusal(existing, newBlocker, newBlocked);
+    if (refusal === "same_item") throw new DomainError(`"${blockedName}" can't wait on itself.`);
+    if (refusal === "duplicate") throw new DomainError(`"${blockedName}" already waits on "${blockerName}".`);
+    if (refusal === "loop") throw new DomainError(`That would make a loop: "${blockerName}" already waits on "${blockedName}", directly or through something else.`);
 
     const id = tx.newId();
     tx.db
