@@ -6,10 +6,13 @@ import { openEvents } from "@/domain/next-event";
 import { buildTimelineRows, findHotspots, NO_FILTERS, parseTimelineFilters } from "@/domain/timeline";
 import { getPageData } from "@/server/queries/page-data";
 import { Badge } from "@/ui/Badge";
+import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDate, pluralise } from "@/ui/format";
 import { EventMark, WorkTypeMark } from "@/ui/Marks";
 import { PageHeader } from "@/ui/PageHeader";
 import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
+import { DependencyMatrix } from "./DependencyMatrix";
+import { parseArrangement, parseTimelineView, timelineHref } from "./href";
 import { TimelineChart } from "./TimelineChart";
 import { TimelineFilterBar } from "./TimelineFilterBar";
 import styles from "./page.module.css";
@@ -21,6 +24,8 @@ function firstOf(value: string | string[] | undefined): string | undefined {
 export default async function TimelinePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const filters = parseTimelineFilters({ owner: firstOf(params.owner), priority: firstOf(params.priority), kind: firstOf(params.kind), status: firstOf(params.status) });
+  const view = parseTimelineView(firstOf(params.view));
+  const arrange = parseArrangement(firstOf(params.arrange));
   const { snapshot, settings, today } = getPageData();
   const rows = buildTimelineRows(snapshot, today, filters);
   const hasAnyWork = buildTimelineRows(snapshot, today, NO_FILTERS).length > 0;
@@ -43,9 +48,25 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
         <EmptyPortfolio />
       ) : (
         <>
-          <TimelineFilterBar filters={filters} people={snapshot.people.map((person) => ({ id: person.id, name: person.name }))} />
-          {rows.length === 0 ? <p className={styles.nothing}>Nothing matches these filters.</p> : <TimelineChart rows={rows} hotspots={hotspots} today={today} links={links} canDrag />}
+          <div className={styles.views}>
+            <FilterTabs
+              label="Timeline view"
+              tabs={[
+                { label: "Gantt", href: timelineHref(filters, "gantt"), isCurrent: view === "gantt" },
+                { label: "Dependency matrix", href: timelineHref(filters, "matrix", arrange), isCurrent: view === "matrix" },
+              ]}
+            />
+          </div>
+          <TimelineFilterBar filters={filters} view={view} people={snapshot.people.map((person) => ({ id: person.id, name: person.name }))} />
+          {rows.length === 0 ? (
+            <p className={styles.nothing}>Nothing matches these filters.</p>
+          ) : view === "matrix" ? (
+            <DependencyMatrix arrange={arrange} rows={rows} links={links} graph={{ dependencies: snapshot.dependencies, milestones: snapshot.milestones, workItems: snapshot.workItems }} today={today} canEdit />
+          ) : (
+            <TimelineChart rows={rows} hotspots={hotspots} today={today} links={links} canDrag />
+          )}
 
+          {view === "gantt" ? (
           <ul className={styles.legend} aria-label="Legend">
             <li>
               <WorkTypeMark kind="objective" /> Objective (hollow bar)
@@ -66,6 +87,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
             <li>Line with an arrow: something waits on something else</li>
             <li>Dashed line: a knock-on, where the wait could push the date</li>
           </ul>
+          ) : null}
 
           {knockOns.length > 0 ? (
             <section aria-labelledby="knock-on-title" className={styles.section}>

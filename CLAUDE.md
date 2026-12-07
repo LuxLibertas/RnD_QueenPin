@@ -106,6 +106,10 @@ Decisions and their reasoning are in `docs/decisions/`.
   saves at once, with Undo, and `refusalFor` in `src/domain/timeline.ts` is the one rule for
   what can move, checked by the server too. Stopped work raises no flags or KPIs, holds nothing up and leaves all load figures
   (`allocationsOnCurrentWork`), but warns whatever still waits on it unless it had already done its part.
+- **Dependency matrix:** the timeline's second view (`?view=matrix&arrange=plan|date|flow`, ADR 0009), built by `buildDsm` in
+  `src/domain/dsm.ts` from the Gantt's own rows and `describeLinks`. A collapsed work item stands for its milestones.
+  `linkRefusal` in `src/domain/dependencies.ts` is the one rule for what can't be linked, used by the matrix and the
+  service. The slip preview (`rippleOf`) runs `analyseDependencies` on a copy of the plan and saves nothing.
 
 | Path | Responsibility |
 |---|---|

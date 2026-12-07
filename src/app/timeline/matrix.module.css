@@ -1,0 +1,772 @@
+/* The dependency matrix (ADR 0009). Tokens only, so both themes come free. */
+
+.matrixView {
+  --cell: 30px;
+  --head-width: 27rem;
+  --head-height: 2.4rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.toolbarGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.segmented button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.segmented button:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+
+/* Pressed differs by weight and fill as well as colour. */
+.segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 500;
+}
+
+.toggle {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover:not(:disabled) {
+  background: var(--row-hover);
+}
+
+.toggle:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+.toggle[aria-pressed="true"]::before {
+  content: "\2713\00a0";
+}
+
+.orderNote {
+  max-width: 62rem;
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 0.93rem;
+  list-style: none;
+}
+
+.stats strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.matrixColumn {
+  min-width: 0;
+}
+
+.readout {
+  min-height: 1.5em;
+  margin: 0 0 var(--space-1);
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scroll {
+  max-height: 72vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* Holds the grid and the two hover bands, which are positioned from --hover-row and --hover-col. */
+.frame {
+  position: relative;
+  width: max-content;
+}
+
+.grid {
+  font-size: 0.87rem;
+}
+
+.headRow,
+.row {
+  display: flex;
+}
+
+.headRow {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: var(--head-height);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-sunken);
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  width: var(--head-width);
+  padding: var(--space-1) var(--space-3);
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.colHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+  width: var(--cell);
+  padding-bottom: var(--space-1);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.colHeadSelected {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rowHead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  width: var(--head-width);
+  height: var(--cell);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.rowHead:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.rowHeadChild {
+  padding-left: var(--space-4);
+}
+
+.rowHeadSelected {
+  background: var(--accent-soft);
+}
+
+.row:hover .rowHead {
+  background: var(--row-hover);
+}
+
+.row:hover .rowHeadSelected {
+  background: var(--accent-soft);
+}
+
+.number {
+  flex: none;
+  width: 1.8rem;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.disclosure:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.disclosure:disabled {
+  visibility: hidden;
+}
+
+.disclosureSpace {
+  flex: none;
+  width: 0.3rem;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.name:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.name[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.chip {
+  flex: none;
+  padding: 0 0.4em;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chipUp,
+.chipDown {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.chipUp::before {
+  content: "\2191\00a0";
+}
+
+.chipDown::before {
+  content: "\2193\00a0";
+}
+
+.chipCoupled {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.chipRipple {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The mini-Gantt: one window for every row, so the strips line up down the page. */
+.strip {
+  flex: none;
+  width: 7rem;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--surface-sunken);
+  overflow: visible;
+}
+
+.stripToday {
+  stroke: var(--status-danger);
+  stroke-width: 1.5;
+}
+
+.stripProject {
+  fill: var(--work-project);
+}
+
+.stripObjective {
+  fill: var(--surface);
+  stroke: var(--work-objective);
+  stroke-width: 1.5;
+}
+
+.stripGate {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.stripMilestone {
+  stroke: var(--ink-muted);
+  stroke-width: 1.5;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--cell);
+  height: var(--cell);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.cell:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The diagonal anchors the eye, so it's the strongest fill in the grid apart from a warning. */
+.diagonal {
+  background: color-mix(in srgb, var(--ink) 13%, var(--surface));
+}
+
+.diagonalMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+
+.sameGroup {
+  background: var(--surface-sunken);
+}
+
+.coupled {
+  background: repeating-linear-gradient(135deg, var(--status-warn-bg), var(--status-warn-bg) 3px, transparent 3px, transparent 6px);
+}
+
+.line {
+  background-color: var(--accent-soft);
+}
+
+.cell_pending {
+  color: var(--ink);
+}
+
+.cell_met {
+  color: var(--ink-muted);
+}
+
+.cell_knock_on {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.cell_stopped {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+/* A link above the diagonal waits on something later in the order, so it gets a corner tick as well as its place. */
+.above::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid currentColor;
+  border-right: 5px solid transparent;
+  content: "";
+}
+
+.dim {
+  opacity: 0.25;
+}
+
+.selected {
+  z-index: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.count {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.glyph_met,
+.glyph_pending,
+.glyph_knock_on,
+.glyph_stopped {
+  flex: none;
+}
+
+/* The crosshair: two translucent bands over the grid, moved by CSS variables so nothing re-renders. */
+.hoverRow,
+.hoverCol {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  pointer-events: none;
+}
+
+.frame[data-hover="on"] .hoverRow,
+.frame[data-hover="on"] .hoverCol,
+.frame[data-hover="row"] .hoverRow {
+  display: block;
+}
+
+.hoverRow {
+  top: calc(var(--head-height) + var(--hover-row, 0) * var(--cell));
+  left: 0;
+  width: 100%;
+  height: var(--cell);
+}
+
+.hoverCol {
+  top: 0;
+  left: calc(var(--head-width) + var(--hover-col, 0) * var(--cell));
+  width: var(--cell);
+  height: 100%;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legendCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+/* The inspector stays in view while the matrix scrolls. */
+.inspector {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: 0.93rem;
+}
+
+.inspectorTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.subTitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.kicker {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.muted {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-muted);
+}
+
+.hint {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.guide ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.1rem;
+}
+
+.guide li + li {
+  margin-top: var(--space-2);
+}
+
+.reasons,
+.links,
+.rippleList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons li + li,
+.rippleList li + li {
+  margin-top: var(--space-1);
+}
+
+.linkLine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.linkLine strong {
+  font-weight: 500;
+}
+
+.linkMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.callout {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--surface-sunken);
+}
+
+.quiet,
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.quiet:hover:not(:disabled),
+.linkButton:hover {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.quiet:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.linkButton {
+  text-align: left;
+}
+
+.ripple {
+  margin-top: var(--space-4);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.ripple .segmented {
+  margin-bottom: var(--space-2);
+}
+
+.rippleList li {
+  display: flex;
+  flex-direction: column;
+}
+
+.rippleDates {
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+}
+
+.rippleDates strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.addForm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.addForm label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+}
+
+.addForm select,
+.addForm input {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.primary {
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.refusal {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--status-neutral-bg);
+  color: var(--ink);
+}
+
+.notice {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.noticeEmpty {
+  margin: 0;
+}
+
+.noticeError {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell,
+  .segmented button {
+    transition: none;
+  }
+}

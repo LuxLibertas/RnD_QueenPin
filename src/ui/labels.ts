@@ -1,4 +1,5 @@
 // Display wording for stored values. The stored values stay stable; only this file is British English prose.
+import type { LinkState } from "@/domain/dependencies";
 import type { WorkItemFacts } from "@/domain/portfolio";
 import type {
   ConfidenceRating,
@@ -25,6 +26,20 @@ export const SCENARIO_STATUS_LABELS: Readonly<Record<ScenarioStatus, string>> = 
 export const DEPENDENCY_TYPE_LABELS: Readonly<Record<DependencyType, string>> = {
   requires_completion: "Until it finishes",
   requires_start: "Until it starts",
+};
+
+/** What the blocker must do, to finish a sentence such as "waits for X to ...". */
+export const DEPENDENCY_TYPE_VERBS: Readonly<Record<DependencyType, string>> = {
+  requires_completion: "finish",
+  requires_start: "start",
+};
+
+/** A dependency's state as the timeline and the matrix draw it. */
+export const LINK_STATE_LABELS: Readonly<Record<LinkState, string>> = {
+  met: "Already met",
+  pending: "Waiting, on course",
+  knock_on: "Knock-on: could push the date",
+  stopped: "Blocker stopped without delivering",
 };
 
 export const RISK_STATUS_LABELS: Readonly<Record<RiskStatus, string>> = {

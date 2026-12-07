@@ -59,6 +59,7 @@ export const SCREENS = [
 /** Tabs within a section: each is a view of its own, but not another stop in the sidebar. */
 export const VIEWS = [
   { path: "/objectives?view=approaches", title: "Objectives" },
+  { path: "/timeline?view=matrix", title: "Portfolio Timeline" },
   { path: "/people?view=work", title: "People & Resources" },
   { path: "/people?view=consumption", title: "People & Resources" },
   { path: "/risks-decisions?tab=decisions", title: "Risks & Decisions" },

@@ -117,3 +117,7 @@
 .knockOnName {
   font-weight: 500;
 }
+
+.views {
+  margin-bottom: var(--space-3);
+}

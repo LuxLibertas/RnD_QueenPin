@@ -4,22 +4,17 @@ import { useRouter } from "next/navigation";
 import { FILTERABLE_STATUSES, NO_FILTERS, type TimelineFilters } from "@/domain/timeline";
 import { PRIORITIES } from "@/domain/vocabulary";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/ui/labels";
+import { parseArrangement, timelineHref, type TimelineView } from "./href";
 import styles from "./filters.module.css";
 
-const PARAMS = { ownerId: "owner", priority: "priority", kind: "kind", status: "status" } as const;
-
 /** Filters live in the URL, so a view can be bookmarked. Moving between them keeps the chart's zoom and open rows. */
-export function TimelineFilterBar({ filters, people }: { filters: TimelineFilters; people: readonly { id: string; name: string }[] }) {
+export function TimelineFilterBar({ filters, people, view }: { filters: TimelineFilters; people: readonly { id: string; name: string }[]; view: TimelineView }) {
   const router = useRouter();
 
   function go(next: TimelineFilters) {
-    const params = new URLSearchParams();
-    for (const key of Object.keys(PARAMS) as (keyof TimelineFilters)[]) {
-      const value = next[key];
-      if (value !== null) params.set(PARAMS[key], value);
-    }
-    const query = params.toString();
-    router.replace(query ? `/timeline?${query}` : "/timeline", { scroll: false });
+    // The matrix changes its arrangement in the URL without a server round trip, so it's read from there, not props.
+    const arrange = parseArrangement(new URLSearchParams(window.location.search).get("arrange"));
+    router.replace(timelineHref(next, view, arrange), { scroll: false });
   }
 
   function set(key: keyof TimelineFilters, value: string) {
