@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import type { DecisionFacts } from "./gate-status";
 import type { GateFacts, MilestoneFacts, ObjectiveFacts, PortfolioSnapshot, ProjectFacts } from "./portfolio";
 import { applyMove, buildTimelineRows, isChange, moveOfBar, moveOfMarker, NO_FILTERS, parseTimelineFilters, refusalFor, type TimelineRow, type TimeScale } from "./timeline";
@@ -61,7 +62,7 @@ function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot
     approaches: [],
     allocations: [],
     unavailability: [],
-    requirements: [],
+    requirements: [], money: NO_MONEY,
     ...overrides,
   };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import type { PortfolioSnapshot, ProjectFacts } from "./portfolio";
 import { personResourceRows, sharedScaleMfte, workResourceRows } from "./resource-views";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -52,7 +53,7 @@ function snapshot(overrides: Partial<PortfolioSnapshot>): PortfolioSnapshot {
     approaches: [],
     allocations: [],
     unavailability: [],
-    requirements: [],
+    requirements: [], money: NO_MONEY,
     ...overrides,
   };
 }

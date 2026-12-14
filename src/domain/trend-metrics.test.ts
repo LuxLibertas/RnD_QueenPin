@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import type { PortfolioSnapshot, ProjectFacts } from "./portfolio";
 import { DEFAULT_SETTINGS } from "./settings";
 import { computeTrendMetrics, isSnapshotDue, niceMax, thresholdChanges, trendSeries, workTrends, type TrendMetrics, type TrendRecord } from "./trend-metrics";
@@ -26,7 +27,7 @@ function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot
     approaches: [],
     allocations: [{ personId: "a", workItemId: "kit", start: "2026-01-01", end: null, mfte: 500 }],
     unavailability: [],
-    requirements: [],
+    requirements: [], money: NO_MONEY,
     ...overrides,
   };
 }

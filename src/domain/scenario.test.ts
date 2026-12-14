@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import { addDays } from "./calendar-date";
 import { capacityMix } from "./capacity-mix";
 import type { PortfolioSnapshot, ProjectFacts } from "./portfolio";
@@ -33,7 +34,7 @@ function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot
       { personId: "c", workItemId: "kit", start: "2026-01-01", end: null, mfte: 200 },
     ],
     unavailability: [],
-    requirements: [],
+    requirements: [], money: NO_MONEY,
     ...overrides,
   };
 }

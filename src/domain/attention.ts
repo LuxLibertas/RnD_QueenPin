@@ -3,6 +3,7 @@
 import { daysBetween, formatCalendarDate, type CalendarDate } from "./calendar-date";
 import { formatCapacity } from "./capacity";
 import { analyseDependencies, knockOnFor, type DependencyEnd, type KnockOn, type StoppedBlocker } from "./dependencies";
+import { compareWithBudget, formatMoney, standingBudget, workItemFinance } from "./finance";
 import { ageInDays, isStale } from "./freshness";
 import { isOverdue } from "./milestone-status";
 import { allocationsOnCurrentWork, isCurrentWork, isOnCurrentWork, personLoads, portfolioRow, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
@@ -10,6 +11,7 @@ import { simultaneousWorkItems } from "./priorities";
 import { isCriticalRisk, isPastReview, riskScore } from "./risks";
 import type { AppSettings } from "./settings";
 import { findSinglePointsOfFailure, type SkillGap, type SolePerson } from "./single-point-of-failure";
+import { workSpan } from "./timeline";
 import { isOverCapacity, nextDaysWindow } from "./utilisation";
 
 export type AttentionGroup = "schedule" | "resources" | "risks" | "freshness";
@@ -120,6 +122,30 @@ function scheduleItems(snapshot: PortfolioSnapshot, today: CalendarDate): Attent
   return items;
 }
 
+/**
+ * Over budget by more than the tolerance in Settings, forecast as the plan stands today (ADR 0011). Only work with a
+ * budget can be over it, so nothing else is costed here.
+ */
+function budgetOverrun(item: WorkItemFacts, snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): { reason: string; weight: number } | null {
+  const budget = standingBudget(snapshot.money.budgets.filter((row) => row.workItemId === item.id));
+  if (budget === null) return null;
+  const finance = workItemFinance(
+    { id: item.id, name: item.name, kind: item.kind, isCurrent: true, span: workSpan(item) },
+    { people: snapshot.people, rates: snapshot.money.rates, lines: snapshot.money.lines, allocations: [...snapshot.allocations, ...snapshot.money.archivedPeopleAllocations], corrections: snapshot.money.corrections },
+    today,
+    settings.planningHorizonMonths,
+  );
+  const comparison = compareWithBudget(finance, budget.amounts, settings.budgetTolerancePercent);
+  if (!comparison.isOverrun || comparison.variance === null || comparison.budgetTotal === null) return null;
+  const money = (amount: number) => formatMoney(amount, settings.currency);
+  const percent = comparison.variancePercent === null ? "" : ` (${comparison.variancePercent.toFixed(1)}%)`;
+  const later = comparison.monthsLater !== null && comparison.monthsLater > 0 ? `, and spending runs ${comparison.monthsLater === 1 ? "1 month" : `${comparison.monthsLater} months`} past it` : "";
+  return {
+    reason: `Over budget: forecast ${money(comparison.forecastTotal)} against ${money(comparison.budgetTotal)}, ${money(comparison.variance)}${percent} over, above the tolerance of ${settings.budgetTolerancePercent}%${later}`,
+    weight: Math.round(comparison.variancePercent ?? 100),
+  };
+}
+
 function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, settings: AppSettings): AttentionItem[] {
   const window = nextDaysWindow(today, settings.utilisationWindowDays);
   const display = (mfte: number) => formatCapacity(mfte, settings.capacityDisplay, settings.standardHoursPerWeek);
@@ -189,6 +215,18 @@ function resourceItems(snapshot: PortfolioSnapshot, today: CalendarDate, setting
   const events: never[] = [];
   for (const item of snapshot.workItems) {
     if (!isCurrentWork(item)) continue;
+    const overrun = budgetOverrun(item, snapshot, today, settings);
+    if (overrun !== null) {
+      add({
+        key: `workItem:${item.id}`,
+        severity: item.isCritical ? "act" : "watch",
+        title: item.name,
+        context: null,
+        subject: { type: "workItem", id: item.id, kind: item.kind },
+        reasons: [overrun.reason],
+        weight: overrun.weight,
+      });
+    }
     const { requiredMfte, allocatedMfte, isUnderResourced } = portfolioRow(item, snapshot, today, settings, events).resources;
     if (isUnderResourced && requiredMfte !== null) {
       add({

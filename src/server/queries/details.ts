@@ -67,6 +67,11 @@ export function listPeopleOptions(db: Db): Named[] {
   return db.select({ id: person.id, name: person.name }).from(person).where(isNull(person.archivedAt)).orderBy(asc(person.name)).all();
 }
 
+/** Everyone, archived too, with their capacity: past bookings still show who did the work. */
+export function listPeopleCapacity(db: Db): { id: string; name: string; capacityMfte: number }[] {
+  return db.select({ id: person.id, name: person.name, capacityMfte: person.capacityMfte }).from(person).orderBy(asc(person.name)).all();
+}
+
 function toRef(row: typeof workItem.$inferSelect): WorkItemRef {
   return { id: row.id, name: row.name, kind: row.kind as WorkItemRef["kind"], status: row.status as WorkItemRef["status"], isArchived: row.archivedAt !== null };
 }
@@ -814,7 +819,14 @@ export function getPersonDetail(db: Db, id: string): PersonDetail | null {
     unavailability: db.select().from(unavailability).where(eq(unavailability.personId, id)).orderBy(asc(unavailability.startDate)).all(),
     allocations: loadAllocations(db, eq(allocation.personId, id)),
     owned: db.select().from(workItem).where(and(eq(workItem.ownerId, id), isNull(workItem.archivedAt))).orderBy(asc(workItem.name)).all().map(toRef),
-    changes: db.select().from(changeEvent).where(and(eq(changeEvent.entityType, "person"), eq(changeEvent.entityId, id))).orderBy(desc(changeEvent.occurredAt)).all().map(toChange),
+    // Changes to their monthly cost are theirs too, logged against the person rather than any work.
+    changes: db
+      .select()
+      .from(changeEvent)
+      .where(and(inArray(changeEvent.entityType, ["person", "cost_rate"]), eq(changeEvent.entityId, id)))
+      .orderBy(desc(changeEvent.occurredAt))
+      .all()
+      .map(toChange),
   };
 }
 

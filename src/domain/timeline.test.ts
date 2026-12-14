@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import type { PortfolioEvent } from "./next-event";
 import type { GateFacts, MilestoneFacts, ObjectiveFacts, PortfolioSnapshot, ProjectFacts } from "./portfolio";
 import { buildScale, buildTicks, buildTimelineRows, findHotspots, timelineDates, xOf } from "./timeline";
@@ -54,7 +55,7 @@ function gate(overrides: Partial<GateFacts> = {}): GateFacts {
 }
 
 function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot {
-  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, risks: [], dependencies: [], personSkills: [], requiredSkills: [], approaches: [], allocations: [], unavailability: [], requirements: [], ...overrides };
+  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, risks: [], dependencies: [], personSkills: [], requiredSkills: [], approaches: [], allocations: [], unavailability: [], requirements: [], money: NO_MONEY, ...overrides };
 }
 
 function event(date: string, overrides: Partial<PortfolioEvent> = {}): PortfolioEvent {

@@ -5,6 +5,7 @@ import { isDeliveredStatus, milestoneHasStarted, wasMetBeforeArchiving, type Dep
 import type { CriterionFacts } from "@/domain/objective-progress";
 import type { GateFacts, MilestoneFacts, PortfolioSnapshot, SignalFacts, WorkItemFacts } from "@/domain/portfolio";
 import type { Db } from "@/server/db/client";
+import { getMoneyFacts } from "./finance";
 import {
   allocation,
   changeEvent,
@@ -246,6 +247,7 @@ export function getPortfolioSnapshot(db: Db): PortfolioSnapshot {
       .all()
       .filter(isActive)
       .map((row) => ({ workItemId: row.workItemId, skillId: row.skillId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
+    money: getMoneyFacts(db, activeIds, personIds),
   };
 }
 

@@ -76,8 +76,17 @@ describe("resources and people", () => {
       "In vitro transcription",
       "LC-MS",
       "LNP formulation",
+      "LNP formulation optimisation",
       "Predict mRNA stability from sequence",
     ]);
+  });
+
+  it("flags work whose forecast has run over its budget, with the figures", () => {
+    const row = find(seeded().attention().resources, "LNP formulation optimisation");
+    // Critical work, so it's one to act on.
+    expect(row.severity).toBe("act");
+    expect(row.reasons).toHaveLength(1);
+    expect(row.reasons[0]).toMatch(/^Over budget: forecast £[\d,]+ against £[\d,]+, £[\d,]+ \([\d.]+%\) over, above the tolerance of 5%/);
   });
 
   it("merges over capacity and too many priorities for one person", () => {

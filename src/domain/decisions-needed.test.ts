@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_MONEY } from "./finance";
 import { decisionsNeeded } from "./decisions-needed";
 import type { DecisionFacts } from "./gate-status";
 import { computeKpis, gatesAwaitingDecision } from "./kpis";
@@ -39,7 +40,7 @@ function milestone(overrides: Partial<MilestoneFacts> = {}): MilestoneFacts {
 }
 
 function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot {
-  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, risks: [], dependencies: [], personSkills: [], requiredSkills: [], approaches: [], allocations: [], unavailability: [], requirements: [], ...overrides };
+  return { people: [], workItems: [project()], milestones: [], gates: [], signals: [], criteria: {}, projectObjectiveLinks: [], archivedPeopleNames: {}, risks: [], dependencies: [], personSkills: [], requiredSkills: [], approaches: [], allocations: [], unavailability: [], requirements: [], money: NO_MONEY, ...overrides };
 }
 
 function objective(overrides: Partial<ObjectiveFacts> = {}): ObjectiveFacts {

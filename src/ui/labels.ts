@@ -1,8 +1,12 @@
 // Display wording for stored values. The stored values stay stable; only this file is British English prose.
 import type { LinkState } from "@/domain/dependencies";
+import type { UnplacedReason } from "@/domain/finance";
 import type { WorkItemFacts } from "@/domain/portfolio";
 import type {
+  BudgetCategory,
   ConfidenceRating,
+  CostProfile,
+  CostTiming,
   DecisionCategory,
   DependencyType,
   EvidenceKind,
@@ -128,4 +132,43 @@ export const OUTCOME_LABELS: Readonly<Record<GateOutcome, string>> = {
   pivot: "PIVOT",
   no_go: "NO-GO",
   defer: "DEFER",
+};
+
+export const COST_CATEGORY_LABELS: Readonly<Record<BudgetCategory, string>> = {
+  people: "People",
+  materials: "Materials and consumables",
+  external_services: "External services",
+  equipment: "Equipment",
+  other: "Other",
+};
+
+/** How a line's money falls across its months, as a choice in a form. */
+export const COST_PROFILE_LABELS: Readonly<Record<CostProfile, string>> = {
+  monthly: "The same amount every month",
+  spread: "A total, spread evenly (one-off costs too)",
+  ramp_up: "A total, ramping up",
+  ramp_down: "A total, ramping down",
+  ramp_up_down: "A total, rising to a peak then falling",
+  custom: "Month by month",
+};
+
+/** The same, short enough for a table. */
+export const COST_PROFILE_SHORT_LABELS: Readonly<Record<CostProfile, string>> = {
+  monthly: "Monthly",
+  spread: "Spread evenly",
+  ramp_up: "Ramp up",
+  ramp_down: "Ramp down",
+  ramp_up_down: "Up then down",
+  custom: "Month by month",
+};
+
+export const COST_TIMING_LABELS: Readonly<Record<CostTiming, string>> = {
+  follows_work: "Follows the work's dates",
+  set_months: "Set months",
+};
+
+export const UNPLACED_REASON_LABELS: Readonly<Record<UnplacedReason, string>> = {
+  no_start: "The work has no start date, so this line can't be placed. Set months on it, or give the work dates.",
+  no_end: "The work has no end date, so this line can't be placed. Set months on it, or give the work an end.",
+  ends_before_start: "The work's dates cross (it ends before it starts), so this line can't be placed.",
 };

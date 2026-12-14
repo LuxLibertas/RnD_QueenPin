@@ -5,6 +5,7 @@ import { addDays, startOfMonth } from "@/domain/calendar-date";
 import type { AppDatabase } from "@/server/db/client";
 import { recordActual } from "@/server/services/actuals";
 import type { ServiceContext } from "@/server/services/context";
+import { createCostLine, setBudget, setCostRate } from "@/server/services/finance";
 import {
   addGateCriterion,
   createGate,
@@ -562,6 +563,58 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 500, today: day(-3) });
     on(-1);
     recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 450, note: "Corrected after checking the batch records.", today: day(-1) });
+
+    // ---- Money (ADR 0011). Early in the story, so no item looks fresher than it should. Michal has no monthly cost,
+    // so the platform objective shows what an uncosted person looks like. ---------------------------------------------
+    on(-150);
+    const month = (offset: number) => startOfMonth(day(offset));
+    for (const [personId, monthlyCost] of [
+      [anika, 7200],
+      [ben, 8100],
+      [chiara, 6400],
+      [daniel, 6600],
+      [elena, 7400],
+      [farid, 6000],
+    ] as const) {
+      setCostRate(c, { personId, effectiveFrom: month(-200), monthlyCost });
+    }
+    setCostRate(c, { personId: anika, effectiveFrom: month(40), monthlyCost: 7600 });
+    createCostLine(c, dna.id, { name: "Synthetic test constructs", category: "external_services", profile: "monthly", timing: "follows_work", amount: 2500, fromMonth: null, toMonth: null, monthAmounts: [] });
+
+    on(-100);
+    const lineFollowing = (name: string, category: "materials" | "external_services" | "equipment" | "other", amount: number) =>
+      ({ name, category, profile: "monthly", timing: "follows_work", amount, fromMonth: null, toMonth: null, monthAmounts: [] }) as const;
+    createCostLine(c, mrna, lineFollowing("IVT reagents and enzymes", "materials", 6500));
+    createCostLine(c, mrna, { name: "Cell culture for expression", category: "materials", profile: "ramp_up", timing: "set_months", amount: 24000, fromMonth: month(-60), toMonth: month(30), monthAmounts: [] });
+    createCostLine(c, mrna, {
+      name: "Sequencing runs",
+      category: "external_services",
+      profile: "custom",
+      timing: "set_months",
+      amount: null,
+      fromMonth: month(-90),
+      toMonth: month(0),
+      monthAmounts: [
+        { month: month(-90), amount: 4200 },
+        { month: month(-30), amount: 3100 },
+        { month: month(0), amount: 5600 },
+      ],
+    });
+    createCostLine(c, lnp, lineFollowing("Lipids and consumables", "materials", 4000));
+    createCostLine(c, lnp, { name: "Stability chamber hire", category: "equipment", profile: "spread", timing: "set_months", amount: 18000, fromMonth: month(-90), toMonth: month(30), monthAmounts: [] });
+    createCostLine(c, kit, { name: "Polymerase, bulk order", category: "materials", profile: "spread", timing: "set_months", amount: 12000, fromMonth: month(20), toMonth: month(40), monthAmounts: [], note: "One invoice, spread over three months for finance." });
+    on(-95);
+    setBudget(c, { workItemId: mrna, today: day(-95), reason: "" });
+    setBudget(c, { workItemId: lnp, today: day(-95), reason: "Agreed with finance at the portfolio review." });
+
+    // The capping pivot adds the analogue, and the budget is re-baselined to take it in.
+    on(-29);
+    createCostLine(c, mrna, { name: "Cap analogue", category: "materials", profile: "spread", timing: "set_months", amount: 15000, fromMonth: month(-29), toMonth: month(60), monthAmounts: [] });
+    setBudget(c, { workItemId: mrna, today: day(-29), reason: "The capping pivot adds the cap analogue, agreed at the gate." });
+
+    // The freezer excursion forces a repeat stability arm. Nobody has re-baselined, so the project shows over budget.
+    on(-30);
+    createCostLine(c, lnp, { name: "Repeat stability arm (external lab)", category: "external_services", profile: "spread", timing: "set_months", amount: 26000, fromMonth: month(-30), toMonth: month(30), monthAmounts: [], note: "After the freezer excursion." });
 
     // ---- A what-if scenario, ready for Phase 3 -------------------------------------------------------------------
     const whatIf = createScenario(c, { name: "Move Anika 20% to the difficult-DNA objective", description: "Takes time from the kit while it's blocked." });

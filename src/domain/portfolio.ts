@@ -2,6 +2,7 @@
 import { countApproaches, type ApproachCounts, type ApproachFacts } from "./approach-evidence";
 import { daysBetween, type CalendarDate } from "./calendar-date";
 import type { DependencyFacts } from "./dependencies";
+import type { MoneyFacts } from "./finance";
 import { ageInDays, isStale } from "./freshness";
 import type { ConditionFacts, GateDates } from "./gate-status";
 import type { MilestoneDates } from "./milestone-status";
@@ -98,6 +99,8 @@ export interface PortfolioSnapshot {
   allocations: readonly (MfteRange & { personId: string; workItemId: string })[];
   unavailability: readonly (UnavailabilityRange & { personId: string })[];
   requirements: readonly (RequirementRange & { workItemId: string })[];
+  /** Cost lines, rates, recorded actuals and budgets. People cost comes from `allocations` above. */
+  money: MoneyFacts;
 }
 
 /** A person's name for display. Null means nobody is set, not that they've left. */
