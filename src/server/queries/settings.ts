@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, type AppSettings } from "@/domain/settings";
 import type { CapacityDisplayUnit } from "@/domain/capacity";
+import type { Currency } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import { settings } from "@/server/db/schema";
 import { defaultBackupDir } from "@/server/paths";
@@ -23,6 +24,8 @@ export function getSettings(db: Db): AppSettings {
     hotspotWindowDays: row.hotspotWindowDays,
     planningHorizonMonths: row.planningHorizonMonths,
     snapshotIntervalDays: row.snapshotIntervalDays,
+    currency: row.currency as Currency,
+    budgetTolerancePercent: row.budgetTolerancePercent,
   };
 }
 

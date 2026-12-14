@@ -3,6 +3,7 @@
 
 export const APPEND_ONLY_TABLES = [
   "actual_consumption",
+  "budget_baseline",
   "change_event",
   "criterion_measurement",
   "criterion_version",
@@ -16,6 +17,7 @@ export const APPEND_ONLY_TABLES = [
 ] as const;
 
 export const NO_DELETE_TABLES = [
+  "cost_line",
   "evidence",
   "gate",
   "hypothesis",
@@ -34,7 +36,9 @@ export const NO_DELETE_TABLES = [
  */
 export const REPLACE_GUARDED_KEYS: Readonly<Record<(typeof APPEND_ONLY_TABLES)[number] | (typeof NO_DELETE_TABLES)[number], readonly (readonly string[])[]>> = {
   actual_consumption: [["id"], ["supersedes_id"]],
+  budget_baseline: [["id"], ["supersedes_id"]],
   change_event: [["id"]],
+  cost_line: [["id"]],
   criterion_measurement: [["id"]],
   criterion_version: [["objective_version_id", "criterion_id"]],
   decision_log: [["id"]],
@@ -62,6 +66,7 @@ export const GUARD_TRIGGERS = [
   "allocation_scenario_frozen_delete",
   "allocation_scenario_frozen_insert",
   "allocation_scenario_frozen_update",
+  "budget_baseline_supersedes_standing",
   "gate_baseline_guard",
   "gate_criteria_lock_guard",
   "gate_criterion_post_hoc_guard",
@@ -84,9 +89,11 @@ export const EXPECTED_UNIQUE_INDEXES = [
   "actual_consumption_supersedes_unique",
   "allocation_real_plan_unique",
   "allocation_scenario_unique",
+  "budget_baseline_supersedes_unique",
   "evidence_link_gate_unique",
   "evidence_link_hypothesis_unique",
   "evidence_link_milestone_unique",
   "evidence_link_work_item_unique",
+  "person_cost_rate_person_month_unique",
   "trend_snapshot_taken_on_unique",
 ] as const;

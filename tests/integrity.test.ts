@@ -344,6 +344,135 @@ describe("baseline guard", () => {
   });
 });
 
+describe("budget guard", () => {
+  function setup() {
+    const test = createTestDatabase();
+    insertWorkItem(test.sqlite);
+    insertWorkItem(test.sqlite, "w2");
+    const budget = (id: string, supersedes: string | null, reason = "", workItem = "w1") =>
+      test.sqlite
+        .prepare(`INSERT INTO budget_baseline (id, work_item_id, set_on, reason, supersedes_id, total, amounts, created_at) VALUES (?, ?, '2026-01-01', ?, ?, 100, '[]', ?)`)
+        .run(id, workItem, reason, supersedes, NOW);
+    return { ...test, budget };
+  }
+
+  it("allows a first budget and a re-baseline of the standing one", () => {
+    const { budget } = setup();
+    budget("b1", null);
+    expect(() => budget("b2", "b1", "Scope added")).not.toThrow();
+    expect(() => budget("b3", "b2", "Again")).not.toThrow();
+  });
+
+  it("refuses a second budget that supersedes nothing", () => {
+    const { budget } = setup();
+    budget("b1", null);
+    expect(() => budget("b2", null)).toThrow(/re-baseline of the budget in force/);
+  });
+
+  it("refuses superseding a budget that is no longer in force", () => {
+    const { budget } = setup();
+    budget("b1", null);
+    budget("b2", "b1", "Scope added");
+    expect(() => budget("b3", "b1", "Branching history")).toThrow(/re-baseline of the budget in force/);
+  });
+
+  it("refuses superseding another work item's budget", () => {
+    const { budget } = setup();
+    budget("b1", null);
+    expect(() => budget("b2", "b1", "Wrong item", "w2")).toThrow(/re-baseline of the budget in force/);
+  });
+
+  it("refuses a re-baseline with no reason", () => {
+    const { budget } = setup();
+    budget("b1", null);
+    expect(() => budget("b2", "b1", "  ")).toThrow(/CHECK constraint failed/);
+  });
+
+  it("refuses amounts that aren't a JSON array, and a negative total", () => {
+    const { sqlite } = setup();
+    const insert = (amounts: string, total: number) =>
+      sqlite
+        .prepare(`INSERT INTO budget_baseline (id, work_item_id, set_on, total, amounts, created_at) VALUES ('b1', 'w1', '2026-01-01', ?, ?, ?)`)
+        .run(total, amounts, NOW);
+    expect(() => insert("{}", 0)).toThrow(/CHECK constraint failed/);
+    expect(() => insert("not json", 0)).toThrow(/CHECK constraint failed/);
+    expect(() => insert("[]", -1)).toThrow(/CHECK constraint failed/);
+  });
+});
+
+describe("cost lines and rates", () => {
+  function setup() {
+    const test = createTestDatabase();
+    insertWorkItem(test.sqlite);
+    insertPerson(test.sqlite);
+    const line = (values: { id?: string; profile?: string; timing?: string; amount?: number | null; from?: string | null; to?: string | null; category?: string }) =>
+      test.sqlite
+        .prepare(
+          `INSERT INTO cost_line (id, work_item_id, name, category, profile, timing, amount, from_month, to_month, created_at) VALUES (?, 'w1', 'Line', ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          values.id ?? "c1",
+          values.category ?? "materials",
+          values.profile ?? "monthly",
+          values.timing ?? "set_months",
+          values.amount === undefined ? 100 : values.amount,
+          values.from === undefined ? "2026-01-01" : values.from,
+          values.to === undefined ? "2026-03-01" : values.to,
+          NOW,
+        );
+    return { ...test, line };
+  }
+
+  it("accepts a well-formed line of either timing", () => {
+    const { line } = setup();
+    expect(() => line({})).not.toThrow();
+    expect(() => line({ id: "c2", timing: "follows_work", from: null, to: null })).not.toThrow();
+    expect(() => line({ id: "c3", profile: "custom", amount: null })).not.toThrow();
+  });
+
+  it.each([
+    ["an unknown category", { category: "salaries" }],
+    ["an unknown profile", { profile: "quarterly" }],
+    ["a custom line with an amount", { profile: "custom", amount: 100 }],
+    ["a non-custom line without an amount", { amount: null }],
+    ["a custom line that follows the work", { profile: "custom", amount: null, timing: "follows_work", from: null, to: null }],
+    ["set months with no months", { from: null, to: null }],
+    ["following the work with months", { timing: "follows_work" }],
+    ["a month that isn't the first", { from: "2026-01-15" }],
+    ["months in the wrong order", { from: "2026-04-01", to: "2026-03-01" }],
+    ["a negative amount", { amount: -1 }],
+    ["an amount over the ceiling", { amount: 1_000_000_001 }],
+  ])("refuses %s", (_label, values) => {
+    const { line } = setup();
+    expect(() => line(values)).toThrow(/CHECK constraint failed/);
+  });
+
+  it("refuses a custom month that isn't the first, or a negative amount", () => {
+    const { sqlite, line } = setup();
+    line({ profile: "custom", amount: null });
+    const month = (value: string, amount: number) => sqlite.prepare(`INSERT INTO cost_line_month (cost_line_id, month, amount) VALUES ('c1', ?, ?)`).run(value, amount);
+    expect(() => month("2026-01-02", 10)).toThrow(/CHECK constraint failed/);
+    expect(() => month("2026-01-01", -10)).toThrow(/CHECK constraint failed/);
+    expect(() => month("2026-01-01", 10)).not.toThrow();
+  });
+
+  it("keeps a line's id fixed", () => {
+    const { sqlite, line } = setup();
+    line({});
+    expect(() => sqlite.prepare(`UPDATE cost_line SET id = 'c9' WHERE id = 'c1'`).run()).toThrow(/a key never changes/);
+  });
+
+  it("holds one rate per person and month, dated from a first of the month", () => {
+    const { sqlite } = setup();
+    const rate = (id: string, from: string, cost: number) =>
+      sqlite.prepare(`INSERT INTO person_cost_rate (id, person_id, effective_from, monthly_cost, created_at) VALUES (?, 'p1', ?, ?, ?)`).run(id, from, cost, NOW);
+    rate("r1", "2026-01-01", 6000);
+    expect(() => rate("r2", "2026-01-01", 6500)).toThrow(/UNIQUE/);
+    expect(() => rate("r3", "2026-02-15", 6500)).toThrow(/CHECK constraint failed/);
+    expect(() => rate("r4", "2026-03-01", -1)).toThrow(/CHECK constraint failed/);
+  });
+});
+
 describe("gate pre-registration", () => {
   function setup() {
     const test = createTestDatabase();

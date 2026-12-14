@@ -1,4 +1,5 @@
 import type { CapacityDisplayUnit } from "./capacity";
+import type { Currency } from "./vocabulary";
 
 /** Thresholds and display preferences. Components read these; they never hard-code a threshold. */
 export interface AppSettings {
@@ -18,6 +19,10 @@ export interface AppSettings {
   planningHorizonMonths: number;
   /** A trend snapshot is taken when the app is opened and the last one is at least this old. */
   snapshotIntervalDays: number;
+  /** Money is shown in this currency. Changing it relabels amounts; it doesn't convert them. */
+  currency: Currency;
+  /** A forecast more than this whole percentage over its budget is flagged. */
+  budgetTolerancePercent: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -35,4 +40,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hotspotWindowDays: 7,
   planningHorizonMonths: 6,
   snapshotIntervalDays: 7,
+  currency: "GBP",
+  budgetTolerancePercent: 5,
 };

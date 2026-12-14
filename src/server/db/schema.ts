@@ -21,6 +21,10 @@ import {
   CAPACITY_DISPLAY_UNITS,
   CHANGE_ENTITY_TYPES,
   CONDITION_STATUSES,
+  COST_CATEGORIES,
+  COST_PROFILES,
+  COST_TIMINGS,
+  CURRENCIES,
   CONFIDENCE_RATINGS,
   DECISION_CATEGORIES,
   DEPENDENCY_TYPES,
@@ -675,6 +679,125 @@ export const requirement = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
+// Finance (ADR 0011). Whole currency units throughout. People cost isn't stored: it's allocations x rates.
+// ---------------------------------------------------------------------------
+
+/** A month column holds the first of a month. NULL passes, like the date checks. */
+function isFirstOfMonth(table: string, column: string) {
+  return check(`${table}_${column}_is_month`, sql.raw(`"${column}" IS NULL OR strftime('%d', "${column}") = '01'`));
+}
+
+const MAX_AMOUNT_SQL = "1000000000";
+
+/** A person's fully loaded monthly cost at 1.0 FTE, from a month on. An input, so it can be corrected or removed. */
+export const personCostRate = sqliteTable(
+  "person_cost_rate",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "restrict" }),
+    effectiveFrom: text("effective_from").notNull(),
+    monthlyCost: integer("monthly_cost").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    isCalendarDate("person_cost_rate", "effective_from"),
+    isFirstOfMonth("person_cost_rate", "effective_from"),
+    check("person_cost_rate_amount_range", sql.raw(`"monthly_cost" BETWEEN 0 AND ${MAX_AMOUNT_SQL}`)),
+    uniqueIndex("person_cost_rate_person_month_unique").on(t.personId, t.effectiveFrom),
+  ],
+);
+
+/** Planned spend on something other than people. Archived, never deleted. */
+export const costLine = sqliteTable(
+  "cost_line",
+  {
+    id: text("id").primaryKey(),
+    workItemId: text("work_item_id")
+      .notNull()
+      .references(() => workItem.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    profile: text("profile").notNull(),
+    timing: text("timing").notNull(),
+    // Per month for "monthly", the total for the shared profiles, null for "custom".
+    amount: integer("amount"),
+    fromMonth: text("from_month"),
+    toMonth: text("to_month"),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+    archivedAt: archivedAt(),
+  },
+  (t) => [
+    isOneOf("cost_line", "category", COST_CATEGORIES),
+    isOneOf("cost_line", "profile", COST_PROFILES),
+    isOneOf("cost_line", "timing", COST_TIMINGS),
+    check("cost_line_name_present", sql.raw(`length(trim("name")) > 0`)),
+    check("cost_line_amount_matches_profile", sql.raw(`("profile" = 'custom') = ("amount" IS NULL)`)),
+    check("cost_line_amount_range", sql.raw(`"amount" IS NULL OR "amount" BETWEEN 0 AND ${MAX_AMOUNT_SQL}`)),
+    check("cost_line_custom_on_set_months", sql.raw(`"profile" <> 'custom' OR "timing" = 'set_months'`)),
+    check(
+      "cost_line_months_match_timing",
+      sql.raw(`("timing" = 'set_months' AND "from_month" IS NOT NULL AND "to_month" IS NOT NULL) OR ("timing" = 'follows_work' AND "from_month" IS NULL AND "to_month" IS NULL)`),
+    ),
+    isCalendarDate("cost_line", "from_month"),
+    isCalendarDate("cost_line", "to_month"),
+    isFirstOfMonth("cost_line", "from_month"),
+    isFirstOfMonth("cost_line", "to_month"),
+    isOrdered("cost_line", "from_month", "to_month"),
+    index("cost_line_work_item_idx").on(t.workItemId),
+  ],
+);
+
+/** A "custom" line's amount for one month. A month with no row is nothing. */
+export const costLineMonth = sqliteTable(
+  "cost_line_month",
+  {
+    costLineId: text("cost_line_id")
+      .notNull()
+      .references(() => costLine.id, { onDelete: "restrict" }),
+    month: text("month").notNull(),
+    amount: integer("amount").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.costLineId, t.month] }),
+    isCalendarDate("cost_line_month", "month"),
+    isFirstOfMonth("cost_line_month", "month"),
+    check("cost_line_month_amount_range", sql.raw(`"amount" BETWEEN 0 AND ${MAX_AMOUNT_SQL}`)),
+  ],
+);
+
+/**
+ * A budget: the forecast frozen on the day it was set, month by month and category by category. Append-only: a new
+ * budget supersedes the standing one and needs a reason, so the first is never lost. The amounts are a frozen record
+ * that nothing queries inside, so they're JSON, as trend snapshots are (ADR 0007).
+ */
+export const budgetBaseline = sqliteTable(
+  "budget_baseline",
+  {
+    id: text("id").primaryKey(),
+    workItemId: text("work_item_id")
+      .notNull()
+      .references(() => workItem.id, { onDelete: "restrict" }),
+    setOn: text("set_on").notNull(),
+    reason: text("reason").notNull().default(""),
+    supersedesId: text("supersedes_id").references((): AnySQLiteColumn => budgetBaseline.id, { onDelete: "restrict" }),
+    total: integer("total").notNull(),
+    amounts: text("amounts").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    isCalendarDate("budget_baseline", "set_on"),
+    check("budget_baseline_amounts_is_json", sql.raw(`json_valid("amounts") AND json_type("amounts") = 'array'`)),
+    check("budget_baseline_total_non_negative", sql.raw(`"total" >= 0`)),
+    check("budget_baseline_reason_for_rebaseline", sql.raw(`"supersedes_id" IS NULL OR length(trim("reason")) > 0`)),
+    uniqueIndex("budget_baseline_supersedes_unique").on(t.supersedesId).where(sql.raw(`"supersedes_id" IS NOT NULL`)),
+    index("budget_baseline_work_item_idx").on(t.workItemId),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // Dependencies, risks, decisions, evidence, history, settings
 // ---------------------------------------------------------------------------
 
@@ -871,6 +994,8 @@ export const settings = sqliteTable(
     hotspotWindowDays: integer("hotspot_window_days").notNull().default(7),
     planningHorizonMonths: integer("planning_horizon_months").notNull().default(6),
     snapshotIntervalDays: integer("snapshot_interval_days").notNull().default(7),
+    currency: text("currency").notNull().default("GBP"),
+    budgetTolerancePercent: integer("budget_tolerance_percent").notNull().default(5),
   },
   () => [
     check("settings_single_row", sql.raw(`"id" = 1`)),
@@ -881,5 +1006,7 @@ export const settings = sqliteTable(
     check("settings_priorities_positive", sql.raw(`"max_simultaneous_priorities" > 0`)),
     check("settings_tolerance_non_negative", sql.raw(`"over_allocation_tolerance_percent" >= 0`)),
     check("settings_critical_risk_range", sql.raw(`"critical_risk_score" BETWEEN 1 AND 25`)),
+    isOneOf("settings", "currency", CURRENCIES),
+    check("settings_budget_tolerance_range", sql.raw(`"budget_tolerance_percent" BETWEEN 0 AND 100`)),
   ],
 );
