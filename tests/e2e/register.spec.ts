@@ -119,8 +119,8 @@ test.describe("keeping the register", () => {
     await expect(riskRow(page, NAME)).toContainText("25 (5 × 5)");
   });
 
-  test("a new critical risk reaches the dashboard, with its reason", async ({ page }) => {
-    await page.goto("/");
+  test("a new critical risk reaches the attention list, with its reason", async ({ page }) => {
+    await page.goto("/attention");
     await expect(page.getByRole("region", { name: "Risks", exact: true })).toContainText(NAME);
     await expect(page.getByRole("region", { name: "Risks", exact: true })).toContainText("Scores 25 (5 × 5)");
   });

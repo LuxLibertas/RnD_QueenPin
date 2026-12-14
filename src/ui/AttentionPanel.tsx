@@ -1,20 +1,18 @@
 import Link from "next/link";
-import type { AttentionGroups, AttentionItem, AttentionSubject } from "@/domain/attention";
+import type { AttentionGroup, AttentionGroups, AttentionItem, AttentionSubject } from "@/domain/attention";
 import styles from "./AttentionPanel.module.css";
 import { Badge } from "./Badge";
 import { workItemHref } from "./detail/parts";
 import { EventMark, WorkTypeMark } from "./Marks";
 
-const VISIBLE_PER_GROUP = 3;
-
-const GROUPS = [
+export const ATTENTION_GROUPS = [
   { key: "schedule", title: "Schedule" },
   { key: "resources", title: "Resources and people" },
   { key: "risks", title: "Risks" },
   { key: "freshness", title: "Freshness" },
 ] as const;
 
-function hrefOf(subject: AttentionSubject): string {
+export function attentionHref(subject: AttentionSubject): string {
   switch (subject.type) {
     case "milestone":
       return `/milestones/${subject.id}`;
@@ -29,7 +27,7 @@ function hrefOf(subject: AttentionSubject): string {
   }
 }
 
-function SubjectMark({ subject }: { subject: AttentionSubject }) {
+export function SubjectMark({ subject }: { subject: AttentionSubject }) {
   if (subject.type === "milestone") return <EventMark kind="milestone" />;
   if (subject.type === "workItem") return <WorkTypeMark kind={subject.kind} />;
   return null;
@@ -41,7 +39,7 @@ function Row({ item }: { item: AttentionItem }) {
       <div className={styles.head}>
         <div>
           <SubjectMark subject={item.subject} />{" "}
-          <Link href={hrefOf(item.subject)} className={styles.title}>
+          <Link href={attentionHref(item.subject)} className={styles.title}>
             {item.title}
           </Link>
         </div>
@@ -57,41 +55,31 @@ function Row({ item }: { item: AttentionItem }) {
   );
 }
 
-function Group({ title, items }: { title: string; items: readonly AttentionItem[] }) {
-  const rest = items.slice(VISIBLE_PER_GROUP);
+function Group({ groupKey, title, items }: { groupKey: AttentionGroup; title: string; items: readonly AttentionItem[] }) {
   return (
-    <section aria-label={title} className={styles.group}>
-      <h3 className={styles.groupTitle}>
+    <section aria-label={title} id={`attention-${groupKey}`} className={styles.group}>
+      <h2 className={styles.groupTitle}>
         {title} <span className={styles.count}>{items.length}</span>
-      </h3>
+      </h2>
       {items.length === 0 ? (
         <p className={styles.nothing}>Nothing flagged.</p>
       ) : (
         <ul className={styles.items}>
-          {items.slice(0, VISIBLE_PER_GROUP).map((item) => (
+          {items.map((item) => (
             <Row key={item.key} item={item} />
           ))}
         </ul>
       )}
-      {rest.length > 0 ? (
-        <details className={styles.more}>
-          <summary>Show all {items.length}</summary>
-          <ul className={styles.items}>
-            {rest.map((item) => (
-              <Row key={item.key} item={item} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
     </section>
   );
 }
 
+/** Every flag with every reason. The dashboard shows a summary of the same groups and links here. */
 export function AttentionPanel({ attention }: { attention: AttentionGroups }) {
   return (
     <div className={styles.groups}>
-      {GROUPS.map((group) => (
-        <Group key={group.key} title={group.title} items={attention[group.key]} />
+      {ATTENTION_GROUPS.map((group) => (
+        <Group key={group.key} groupKey={group.key} title={group.title} items={attention[group.key]} />
       ))}
     </div>
   );

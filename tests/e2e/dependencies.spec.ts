@@ -131,7 +131,7 @@ test.describe("keeping dependencies", () => {
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    await page.goto("/");
+    await page.goto("/attention");
     const row = page.getByRole("region", { name: "Schedule", exact: true }).getByRole("listitem").filter({ has: page.getByRole("link", { name: "Draft kit protocol" }) }).first();
     await expect(row).toContainText('but "LNP formulation optimisation" was cancelled');
     await expect(row).toContainText("Act");

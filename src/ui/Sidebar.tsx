@@ -13,6 +13,7 @@ const RECORD_SECTIONS: readonly (readonly [string, string])[] = [
   ["/milestones/", "/milestones-gates"],
   ["/gates/", "/milestones-gates"],
   ["/trends", "/"],
+  ["/attention", "/"],
 ];
 
 export function Sidebar() {

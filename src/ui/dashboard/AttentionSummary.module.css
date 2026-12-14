@@ -1,0 +1,107 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.tile.hasAct {
+  border-top-color: var(--status-danger);
+}
+
+.tileTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.count {
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0 0 var(--space-1);
+  font-size: 0.85rem;
+}
+
+.act {
+  color: var(--status-danger);
+}
+
+.watch {
+  color: var(--status-warn);
+}
+
+.nothing {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.nothing svg {
+  color: var(--status-ok);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.title a {
+  font-weight: 500;
+}
+
+/* One line on screen; the tooltip and the attention page hold every reason. */
+.reason {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moreReasons {
+  color: var(--ink-muted);
+}
+
+.all {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  font-size: 0.87rem;
+}

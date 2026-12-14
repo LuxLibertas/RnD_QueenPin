@@ -73,11 +73,3 @@
 .reasons li {
   margin-left: 0.9em;
 }
-
-.more summary {
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--line);
-  color: var(--accent);
-  font-size: 0.9rem;
-  cursor: pointer;
-}

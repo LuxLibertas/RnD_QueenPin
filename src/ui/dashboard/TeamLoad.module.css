@@ -1,0 +1,112 @@
+.panel {
+  height: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.caption {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* Every row shares one set of columns, so each bar's track is the same width and 100% lines up. */
+.rows {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) minmax(4.5rem, auto);
+  column-gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 0.3rem var(--space-1);
+  border-radius: var(--radius-s);
+  color: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--row-hover);
+}
+
+.row:hover .name {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--chart-series);
+}
+
+.bar.over {
+  background: var(--status-danger);
+}
+
+.fullLine {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px solid var(--ink);
+  transform: translateX(-1px);
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.overText {
+  color: var(--status-danger);
+  font-weight: 500;
+}
+
+/* Said to screen readers, where the cross and the colour can't be seen. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,4 +1,5 @@
-// The Phase 1 done-when: success questions 1, 2, 3 and 7, answered from the dashboard and timeline alone.
+// The Phase 1 done-when, success questions 1, 2, 3 and 7. The dashboard summarises (ADR 0010); the rows behind
+// each summary are one click away on the objectives and projects lists, which share the portfolio table.
 import type { Locator, Page } from "@playwright/test";
 import { baseUrl, expect, test } from "./helpers";
 
@@ -50,7 +51,7 @@ test.describe("KPI cards", () => {
 
 test.describe("Q1: are we working on the right objectives?", () => {
   test("rows show importance, priority, progress and confidence", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     const dna = row(page, "Improve yield in difficult DNA constructs");
     await expect(dna).toContainText("High");
     await expect(dna).toContainText("High importance");
@@ -60,27 +61,27 @@ test.describe("Q1: are we working on the right objectives?", () => {
   });
 
   test("a target that moved between versions is called out", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     await expect(row(page, "Improve yield in difficult DNA constructs")).toContainText("Target moved");
     await expect(row(page, "Deliver a clinical-grade mRNA candidate")).not.toContainText("Target moved");
   });
 
   test("an objective with no project still appears, flagged as stale", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     const stability = row(page, "Predict mRNA stability from sequence");
     await expect(stability).toContainText("Low confidence");
     await expect(stability).toContainText("Stale");
   });
 
   test("there's no overall percentage anywhere in an objective's progress", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     await expect(row(page, "Improve yield in difficult DNA constructs").getByText(/\d+% complete/)).toHaveCount(0);
   });
 });
 
 test.describe("Q2: which projects are progressing, delayed or blocked?", () => {
   test("mRNA reads on track and on schedule", async ({ page }) => {
-    await page.goto("/?view=projects");
+    await page.goto("/projects");
     const mrna = row(page, "mRNA lead molecule");
     await expect(mrna).toContainText("Active");
     await expect(mrna).toContainText("On track");
@@ -88,14 +89,14 @@ test.describe("Q2: which projects are progressing, delayed or blocked?", () => {
   });
 
   test("LNP reads at risk with its real slip", async ({ page }) => {
-    await page.goto("/?view=projects");
+    await page.goto("/projects");
     const lnp = row(page, "LNP formulation optimisation");
     await expect(lnp).toContainText("At risk");
     await expect(lnp).toContainText("21 days behind");
   });
 
   test("the kit reads blocked, off track and under-resourced", async ({ page }) => {
-    await page.goto("/?view=projects");
+    await page.goto("/projects");
     const kit = row(page, "GC-rich assembly kit");
     await expect(kit).toContainText("Blocked");
     await expect(kit).toContainText("Off track");
@@ -104,25 +105,49 @@ test.describe("Q2: which projects are progressing, delayed or blocked?", () => {
     await expect(kit).toContainText("50 of 150% FTE");
   });
 
-  test("the view toggle separates objectives and projects", async ({ page }) => {
+  test("the dashboard sums projects up by health, and each card opens its project", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Objectives" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
-    await page.getByRole("navigation", { name: "Portfolio view" }).getByRole("link", { name: "Projects" }).click();
-    await expect(page.getByRole("heading", { name: "Objectives" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    const projects = page.getByRole("region", { name: /^Project Projects/ });
+    await expect(projects.getByRole("list", { name: "Projects by health" })).toContainText("1On track");
+    await expect(projects.getByRole("list", { name: "Projects by health" })).toContainText("2At risk");
+    await expect(projects.getByRole("list", { name: "Projects by health" })).toContainText("1Off track");
+    const kit = projects.getByRole("listitem").filter({ has: page.getByRole("link", { name: "GC-rich assembly kit" }) });
+    await expect(kit).toContainText("Off track");
+    await expect(kit).toContainText("30 days behind");
+    await expect(kit).toContainText("Blocked");
+    await expect(kit).toContainText("Under-resourced");
+    await kit.getByRole("link", { name: "GC-rich assembly kit" }).click();
+    await expect(page.locator("h1")).toHaveText("GC-rich assembly kit");
+  });
+
+  test("the dashboard shows objectives by confidence, with their furthest criterion", async ({ page }) => {
+    await page.goto("/");
+    const objectives = page.getByRole("region", { name: /^Objective Objectives/ });
+    await expect(objectives.getByRole("list", { name: "Objectives by confidence" })).toContainText("1Low confidence");
+    const dna = objectives.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Improve yield in difficult DNA constructs" }) });
+    await expect(dna).toContainText("Medium confidence");
+    await expect(dna).toContainText("41.5% of 60%");
+    await expect(objectives.getByRole("listitem").filter({ hasText: "Predict mRNA stability from sequence" })).toContainText("Stale");
+  });
+
+  test("each group leads to its full table", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("region", { name: /^Project Projects/ }).getByRole("link", { name: "Full table" }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(row(page, "mRNA lead molecule")).toContainText("On track");
   });
 });
 
 test.describe("Q3: what are the next milestones and gates?", () => {
   test("each row names what's next", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/projects");
     await expect(row(page, "LNP formulation optimisation")).toContainText("Formulation go/no-go");
+    await page.goto("/objectives");
     await expect(row(page, "Improve yield in difficult DNA constructs")).toContainText("10x runs complete");
   });
 
   test("overdue next steps say so", async ({ page }) => {
-    await page.goto("/?view=projects");
+    await page.goto("/projects");
     await expect(row(page, "GC-rich assembly kit")).toContainText("Draft kit protocol");
     await expect(row(page, "GC-rich assembly kit")).toContainText("Overdue");
   });
@@ -207,9 +232,55 @@ test.describe("Q7: what decisions do I need to make?", () => {
     await expect(panel(page)).not.toContainText("Document the clean-up");
   });
 
+  test("each decision sits on one time axis, overdue before today", async ({ page }) => {
+    await page.goto("/");
+    const items = panel(page).getByRole("listitem");
+    await expect(items.first()).toContainText("5 days overdue");
+    await expect(items.nth(1)).toContainText("In 12 days");
+    const overdue = await items.first().locator('[class*="diamond"]').boundingBox();
+    const upcoming = await items.nth(1).locator('[class*="diamond"]').boundingBox();
+    const today = await items.first().locator('[class*="todayLine"]').boundingBox();
+    expect(overdue?.x).toBeLessThan(today?.x ?? 0);
+    expect(upcoming?.x).toBeGreaterThan(today?.x ?? 0);
+  });
+
+  test("a decision opens its gate", async ({ page }) => {
+    await page.goto("/");
+    await panel(page).getByRole("link", { name: "Scale-up readiness" }).click();
+    await expect(page.locator("h1")).toContainText("Scale-up readiness");
+  });
+
   test("the panel is visible without scrolling", async ({ page }) => {
     await page.goto("/");
     await expect(panel(page).getByRole("heading")).toBeInViewport();
     await expect(panel(page).getByRole("listitem").first()).toBeInViewport();
+  });
+});
+
+test.describe("Q5 and Q6 at a glance: team load", () => {
+  function team(page: Page): Locator {
+    return page.getByRole("region", { name: "Team load" });
+  }
+
+  test("lists everyone, over capacity first, and says so in words", async ({ page }) => {
+    await page.goto("/");
+    const links = team(page).getByRole("listitem").getByRole("link");
+    await expect(links).toHaveCount(7);
+    await expect(links.first()).toHaveAccessibleName(/^Daniel Osei \d+% over capacity$/);
+    await expect(team(page).getByRole("link", { name: /^Elena Petrova \d+%$/ })).toBeVisible();
+  });
+
+  test("a person's bar opens that person", async ({ page }) => {
+    await page.goto("/");
+    await team(page).getByRole("link", { name: /^Chiara Conti/ }).click();
+    await expect(page.locator("h1")).toHaveText("Chiara Conti");
+  });
+
+  test("sits beside the decisions on a wide screen", async ({ page }) => {
+    await page.goto("/");
+    const decisions = await page.getByRole("heading", { name: "Decisions needed" }).boundingBox();
+    const load = await page.getByRole("heading", { name: "Team load" }).boundingBox();
+    expect(load?.y).toBe(decisions?.y);
+    expect(load?.x).toBeGreaterThan(decisions?.x ?? 0);
   });
 });

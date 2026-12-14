@@ -1,6 +1,6 @@
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: var(--space-3);
 }
 
@@ -118,65 +118,38 @@
   font-weight: 500;
 }
 
-.groupTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: 1rem;
-  font-weight: 500;
+.sectionLink {
+  font-size: 0.87rem;
 }
 
 .nothing {
-  margin: 0;
-  color: var(--ink-muted);
-}
-
-.decisions {
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
-  list-style: none;
-}
-
-.decision {
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  font-size: 0.93rem;
-  line-height: 1.35;
-}
-
-.decision:last-child {
-  border-bottom: 0;
-}
-
-.decisionDate {
-  color: var(--ink-muted);
-  font-size: 0.93em;
-  white-space: nowrap;
-}
-
-.decisionTitle {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.decisionTitle a {
-  font-weight: 500;
-}
-
-.decisionParent {
+  margin: 0;
   color: var(--ink-muted);
 }
 
-.decisionWhy {
-  color: var(--ink-muted);
+.nothing svg {
+  color: var(--status-ok);
+}
+
+/* Decisions beside the team: the two things a lead acts on this week. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr);
+  gap: var(--space-4);
+}
+
+.pair > .section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 75rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }

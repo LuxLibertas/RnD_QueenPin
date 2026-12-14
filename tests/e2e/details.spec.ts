@@ -53,7 +53,7 @@ test.describe("objective page", () => {
   });
 
   test("an objective served through projects shows what's next on them", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     const row = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Deliver a clinical-grade mRNA candidate" }) });
     await expect(row).toContainText("via Enzymatic capping route");
   });

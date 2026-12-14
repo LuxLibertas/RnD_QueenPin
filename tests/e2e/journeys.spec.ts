@@ -64,7 +64,7 @@ test.describe("a new install", () => {
 
     await page.goto("/");
     await expect(guide).toHaveCount(0);
-    await expect(page.getByRole("row", { name: /First objective/ })).toContainText("Priya Shah");
+    await expect(page.getByRole("region", { name: "Portfolio" }).getByRole("listitem").filter({ hasText: "First objective" })).toContainText("Priya Shah");
   });
 });
 

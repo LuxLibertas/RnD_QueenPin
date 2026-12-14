@@ -1,0 +1,176 @@
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.group {
+  min-width: 0;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.groupCount {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  font-size: 0.87rem;
+}
+
+.mix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0;
+  padding: 0;
+  font-size: 0.87rem;
+  list-style: none;
+}
+
+.mixItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--ink);
+}
+
+.mixCount {
+  font-size: 1.15rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The edge carries the tone; the badge beside the name carries its shape and words. */
+.card {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.card.neutral {
+  border-left-color: var(--line-strong);
+}
+
+.card.ok {
+  border-left-color: var(--status-ok);
+}
+
+.card.warn {
+  border-left-color: var(--status-warn);
+}
+
+.card.danger {
+  border-left-color: var(--status-danger);
+}
+
+.card.info {
+  border-left-color: var(--status-info);
+}
+
+.mixItem.ok svg {
+  color: var(--status-ok);
+}
+
+.mixItem.warn svg {
+  color: var(--status-warn);
+}
+
+.mixItem.danger svg {
+  color: var(--status-danger);
+}
+
+.mixItem.info svg {
+  color: var(--status-info);
+}
+
+.mixItem.neutral svg {
+  color: var(--ink-muted);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.cardBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 0.15rem;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+}
+
+.owner {
+  color: var(--ink-muted);
+}
+
+.criterion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.criterionText {
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  flex: none;
+  width: 3.5rem;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--paper);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  background: var(--work-objective);
+}
+
+.nothing {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+}

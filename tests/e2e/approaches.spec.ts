@@ -10,13 +10,13 @@ function row(page: Page, name: string) {
 
 test.describe("Q4: what evidence supports continuing our current approaches?", () => {
   test("each objective row says how many approaches have evidence", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     await expect(row(page, "Improve yield in difficult DNA constructs")).toContainText("2 current approaches, 1 with no evidence");
     await expect(row(page, "Predict mRNA stability from sequence")).toContainText("1 current approach, with no evidence");
   });
 
   test("the row leads to the view, at that objective", async ({ page }) => {
-    await page.goto("/?view=objectives");
+    await page.goto("/objectives");
     await row(page, "Predict mRNA stability from sequence").getByRole("link", { name: /current approach/ }).click();
     await expect(page).toHaveURL(/\/objectives\?view=approaches#objective-/);
     await expect(page.getByRole("region", { name: "Predict mRNA stability from sequence" })).toBeInViewport();

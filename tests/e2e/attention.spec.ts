@@ -16,9 +16,6 @@ async function resourceFlagCount(page: Page): Promise<number> {
   return count;
 }
 
-function showAll(page: Page): Locator {
-  return group(page, "Resources and people").getByText(/^Show all \d+$/);
-}
 
 function row(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
@@ -33,19 +30,30 @@ test.describe("attention panel", () => {
     await resourceFlagCount(page);
     await expect(group(page, "Risks").getByRole("heading")).toContainText("1");
     await expect(group(page, "Freshness").getByRole("heading")).toContainText("1");
-    await expect(group(page, "Resources and people").getByRole("listitem").filter({ visible: true }).getByRole("link")).toHaveCount(3);
+    await expect(group(page, "Resources and people").getByRole("listitem").getByRole("link")).toHaveCount(3);
   });
 
-  test("Show all reveals the rest", async ({ page }) => {
+  test("says how many to act on and to watch, and gives each its first reason", async ({ page }) => {
     await page.goto("/");
-    const resources = group(page, "Resources and people");
+    await expect(group(page, "Schedule")).toContainText("2 to act on");
+    await expect(group(page, "Schedule")).toContainText("1 to watch");
+    const item = group(page, "Schedule").getByRole("listitem").filter({ has: page.getByRole("link", { name: "Draft kit protocol" }) });
+    await expect(item).toContainText(/Overdue by \d+ days \(\+3 more\)/);
+    await expect(item).not.toContainText("Marked as blocked");
+  });
+
+  test("the full list has every flag, and the dashboard leads to it", async ({ page }) => {
+    await page.goto("/");
     const count = await resourceFlagCount(page);
-    await resources.getByText(`Show all ${count}`).click();
-    await expect(resources.getByRole("link").filter({ visible: true })).toHaveCount(count);
+    await group(page, "Resources and people").getByRole("link", { name: `All ${count}, with reasons` }).click();
+    await expect(page).toHaveURL(/\/attention#attention-resources$/);
+    await expect(page.locator("h1")).toHaveText("Needs attention");
+    await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toContainText("Executive Dashboard");
+    await expect(group(page, "Resources and people").getByRole("listitem").getByRole("link")).toHaveCount(count);
   });
 
   test("gives one row to one thing, with every reason", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/attention");
     const schedule = group(page, "Schedule");
     await expect(schedule.getByRole("link", { name: "Draft kit protocol" })).toHaveCount(1);
     const item = schedule.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Draft kit protocol" }) }).first();
@@ -140,9 +148,8 @@ test.describe("Q6: who is overloaded or a single point of failure?", () => {
   });
 
   test("a skill flag on the dashboard goes to that list", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/attention");
     const resources = group(page, "Resources and people");
-    await showAll(page).click();
     await resources.getByRole("link", { name: "LC-MS" }).click();
     await expect(page).toHaveURL(/\/people#single-points$/);
     await expect(page.getByRole("region", { name: "Single points of failure" })).toBeInViewport();
@@ -179,9 +186,8 @@ test.describe("flags respond to the data", () => {
   });
 
   test("a change in Settings changes what fires", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/attention");
     const resources = group(page, "Resources and people");
-    await showAll(page).click();
     const chiara = resources.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Chiara Conti", exact: true }) });
     await expect(chiara).toContainText("Spread across 4 work items");
 
@@ -192,10 +198,32 @@ test.describe("flags respond to the data", () => {
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    await page.goto("/");
-    await showAll(page).click();
+    await page.goto("/attention");
     await expect(chiara).toContainText("Over capacity");
     await expect(chiara).not.toContainText("Spread across");
     await expect(group(page, "Freshness")).toContainText("Nothing flagged.");
+  });
+});
+
+for (const [database, server] of [["seed data", "seeded"], ["an empty database", "empty"]] as const) {
+  test.describe(`the attention page with ${database}`, () => {
+    test.use({ baseURL: baseUrl(server) });
+
+    test("loads under the dashboard, with no serious accessibility problems", async ({ page }) => {
+      const response = await page.goto("/attention");
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("h1")).toHaveText("Needs attention");
+      await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toContainText("Executive Dashboard");
+      expect(await accessibilityViolations(page)).toEqual([]);
+    });
+  });
+}
+
+test.describe("the attention page with an empty database", () => {
+  test.use({ baseURL: baseUrl("empty") });
+
+  test("teaches rather than showing a blank", async ({ page }) => {
+    await page.goto("/attention");
+    await expect(page.getByText("npm run seed")).toBeVisible();
   });
 });

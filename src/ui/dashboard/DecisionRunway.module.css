@@ -1,0 +1,189 @@
+.panel {
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* One grid for the axis and every row, so the tracks line up under the axis labels. */
+.axis,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 34%) 7.5rem;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 0 var(--space-3);
+}
+
+.axis {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.axisTrack {
+  position: relative;
+  height: 1.1rem;
+}
+
+.axisEnd,
+.axisToday {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.axisEnd {
+  right: 0;
+}
+
+.axisToday {
+  transform: translateX(-50%);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.axisTodayAtStart {
+  transform: none;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:hover {
+  background: var(--row-hover);
+}
+
+.what {
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.title a {
+  font-weight: 500;
+}
+
+.parent {
+  color: var(--ink-muted);
+}
+
+/* The reason stays in full for search and screen readers, but takes one line on screen. */
+.why {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 1.25rem;
+}
+
+.track::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+  content: "";
+}
+
+.pastZone {
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: 0;
+  border-radius: 3px;
+  background: var(--status-danger-bg);
+}
+
+.todayLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--ink);
+  transform: translateX(-1px);
+}
+
+.diamond {
+  position: absolute;
+  top: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--surface);
+  background: var(--accent);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.diamond.overdue {
+  background: var(--status-danger);
+}
+
+/* Pinned to the edge because the date lies beyond the axis: drawn hollow, and the words say how far. */
+.diamond.clipped {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.diamond.overdue.clipped {
+  border-color: var(--status-danger);
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  font-size: 0.87rem;
+  line-height: 1.25;
+}
+
+.whenText {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .axis {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .track {
+    display: none;
+  }
+}

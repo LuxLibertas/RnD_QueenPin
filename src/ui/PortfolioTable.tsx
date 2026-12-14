@@ -16,7 +16,7 @@ export interface CapacityDisplay {
   standardHoursPerWeek: number;
 }
 
-function scheduleText(schedule: SchedulePosition): string {
+export function scheduleText(schedule: SchedulePosition): string {
   if (schedule.basis === "not_set") return "No schedule set";
   if (schedule.slipDays === 0) return "On schedule";
   if (schedule.slipDays < 0) return `${pluralise(-schedule.slipDays, "day")} ahead`;

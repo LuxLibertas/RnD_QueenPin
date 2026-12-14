@@ -30,13 +30,13 @@ export function MilestoneStatusBadge({ status }: { status: MilestoneStatus }) {
   return <Badge tone={MILESTONE_TONES[status]}>{MILESTONE_STATUS_LABELS[status]}</Badge>;
 }
 
-const HEALTH_TONES: Readonly<Record<HealthRating, Tone>> = { on_track: "ok", at_risk: "warn", off_track: "danger" };
+export const HEALTH_TONES: Readonly<Record<HealthRating, Tone>> = { on_track: "ok", at_risk: "warn", off_track: "danger" };
 
 export function HealthBadge({ rating }: { rating: HealthRating }) {
   return <Badge tone={HEALTH_TONES[rating]}>{HEALTH_LABELS[rating]}</Badge>;
 }
 
-const CONFIDENCE_TONES: Readonly<Record<ConfidenceRating, Tone>> = { low: "warn", medium: "info", high: "ok" };
+export const CONFIDENCE_TONES: Readonly<Record<ConfidenceRating, Tone>> = { low: "warn", medium: "info", high: "ok" };
 
 export function ConfidenceBadge({ rating }: { rating: ConfidenceRating }) {
   return <Badge tone={CONFIDENCE_TONES[rating]}>{CONFIDENCE_LABELS[rating]}</Badge>;
