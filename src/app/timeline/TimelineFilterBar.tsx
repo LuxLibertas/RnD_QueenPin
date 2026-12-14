@@ -4,17 +4,18 @@ import { useRouter } from "next/navigation";
 import { FILTERABLE_STATUSES, NO_FILTERS, type TimelineFilters } from "@/domain/timeline";
 import { PRIORITIES } from "@/domain/vocabulary";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/ui/labels";
+import type { PeriodSize } from "@/domain/finance";
 import { parseArrangement, timelineHref, type TimelineView } from "./href";
 import styles from "./filters.module.css";
 
 /** Filters live in the URL, so a view can be bookmarked. Moving between them keeps the chart's zoom and open rows. */
-export function TimelineFilterBar({ filters, people, view }: { filters: TimelineFilters; people: readonly { id: string; name: string }[]; view: TimelineView }) {
+export function TimelineFilterBar({ filters, people, view, period = "month" }: { filters: TimelineFilters; people: readonly { id: string; name: string }[]; view: TimelineView; period?: PeriodSize }) {
   const router = useRouter();
 
   function go(next: TimelineFilters) {
     // The matrix changes its arrangement in the URL without a server round trip, so it's read from there, not props.
     const arrange = parseArrangement(new URLSearchParams(window.location.search).get("arrange"));
-    router.replace(timelineHref(next, view, arrange), { scroll: false });
+    router.replace(timelineHref(next, view, arrange, period), { scroll: false });
   }
 
   function set(key: keyof TimelineFilters, value: string) {

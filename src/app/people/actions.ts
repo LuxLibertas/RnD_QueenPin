@@ -4,6 +4,7 @@ import { z } from "zod";
 import { UNAVAILABILITY_KINDS } from "@/domain/vocabulary";
 import { capacityToMfte, fields, runAction } from "@/server/action-helpers";
 import { recordActual } from "@/server/services/actuals";
+import { removeCostRate, setCostRate } from "@/server/services/finance";
 import { addUnavailability, archivePerson, createPerson, removeUnavailability, unarchivePerson, updatePerson } from "@/server/services/people";
 import { setAllocationFromToday, setAllocationPeriod } from "@/server/services/resources";
 import type { ActionResult } from "@/ui/action-result";
@@ -114,5 +115,34 @@ export async function setAllocationAction(_previous: ActionResult, formData: For
   return runAction(z.object({ personId: z.string(), workItemId: z.string(), value: z.coerce.number().min(0, "An allocation can't be negative.") }), formData, (input, { ctx, today, settings }) => {
     setAllocationFromToday(ctx, { personId: input.personId, workItemId: input.workItemId, mfte: capacityToMfte(input.value, settings), today });
     return { message: "Saved." };
+  });
+}
+
+export async function setCostRateAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(
+    z.object({
+      id: z.string(),
+      effectiveFrom: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/, "Choose the first month it applies to.")
+        .transform((value) => `${value}-01`),
+      monthlyCost: z
+        .string()
+        .transform((value) => value.replace(/[,\s]/g, ""))
+        .refine((value) => /^\d+$/.test(value), "The monthly cost is a whole number, with no pence.")
+        .transform(Number),
+    }),
+    formData,
+    (input, { ctx }) => {
+      setCostRate(ctx, { personId: input.id, effectiveFrom: input.effectiveFrom, monthlyCost: input.monthlyCost });
+      return { message: "Monthly cost saved." };
+    },
+  );
+}
+
+export async function removeCostRateAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  return runAction(z.object({ rateId: z.string() }), formData, (input, { ctx }) => {
+    removeCostRate(ctx, input.rateId);
+    return { message: "Removed." };
   });
 }

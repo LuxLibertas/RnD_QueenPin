@@ -4,6 +4,7 @@ import { daysBetween } from "@/domain/calendar-date";
 import { analyseDependencies, describeLinks, knockOnFor } from "@/domain/dependencies";
 import { openEvents } from "@/domain/next-event";
 import { buildTimelineRows, findHotspots, NO_FILTERS, parseTimelineFilters } from "@/domain/timeline";
+import { getConnection } from "@/server/db/client";
 import { getPageData } from "@/server/queries/page-data";
 import { Badge } from "@/ui/Badge";
 import { FilterTabs } from "@/ui/FilterTabs";
@@ -12,7 +13,8 @@ import { EventMark, WorkTypeMark } from "@/ui/Marks";
 import { PageHeader } from "@/ui/PageHeader";
 import { EmptyPortfolio } from "@/ui/SectionPlaceholder";
 import { DependencyMatrix } from "./DependencyMatrix";
-import { parseArrangement, parseTimelineView, timelineHref } from "./href";
+import { isLayerView, parseArrangement, parsePeriodSize, parseTimelineView, timelineHref } from "./href";
+import { PortfolioLayers } from "./PortfolioLayers";
 import { TimelineChart } from "./TimelineChart";
 import { TimelineFilterBar } from "./TimelineFilterBar";
 import styles from "./page.module.css";
@@ -26,6 +28,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
   const filters = parseTimelineFilters({ owner: firstOf(params.owner), priority: firstOf(params.priority), kind: firstOf(params.kind), status: firstOf(params.status) });
   const view = parseTimelineView(firstOf(params.view));
   const arrange = parseArrangement(firstOf(params.arrange));
+  const period = parsePeriodSize(firstOf(params.period));
   const { snapshot, settings, today } = getPageData();
   const rows = buildTimelineRows(snapshot, today, filters);
   const hasAnyWork = buildTimelineRows(snapshot, today, NO_FILTERS).length > 0;
@@ -43,7 +46,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Portfolio Timeline" intro="Where objectives, projects, milestones and gates fall, and where decisions pile up." />
+      <PageHeader title="Portfolio Timeline" intro="Where objectives, projects, milestones and gates fall, who works on them, what they cost, and where decisions pile up." />
       {!hasAnyWork ? (
         <EmptyPortfolio />
       ) : (
@@ -53,13 +56,18 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
               label="Timeline view"
               tabs={[
                 { label: "Gantt", href: timelineHref(filters, "gantt"), isCurrent: view === "gantt" },
+                { label: "People", href: timelineHref(filters, "people", arrange, period), isCurrent: view === "people" },
+                { label: "Costs", href: timelineHref(filters, "costs", arrange, period), isCurrent: view === "costs" },
+                { label: "Combined", href: timelineHref(filters, "combined", arrange, period), isCurrent: view === "combined" },
                 { label: "Dependency matrix", href: timelineHref(filters, "matrix", arrange), isCurrent: view === "matrix" },
               ]}
             />
           </div>
-          <TimelineFilterBar filters={filters} view={view} people={snapshot.people.map((person) => ({ id: person.id, name: person.name }))} />
+          <TimelineFilterBar filters={filters} view={view} period={period} people={snapshot.people.map((person) => ({ id: person.id, name: person.name }))} />
           {rows.length === 0 ? (
             <p className={styles.nothing}>Nothing matches these filters.</p>
+          ) : isLayerView(view) ? (
+            <PortfolioLayers db={getConnection().db} rows={rows} view={view} filters={filters} periodSize={period} today={today} settings={settings} />
           ) : view === "matrix" ? (
             <DependencyMatrix arrange={arrange} rows={rows} links={links} graph={{ dependencies: snapshot.dependencies, milestones: snapshot.milestones, workItems: snapshot.workItems }} today={today} canEdit />
           ) : (
@@ -89,7 +97,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
           </ul>
           ) : null}
 
-          {knockOns.length > 0 ? (
+          {knockOns.length > 0 && !isLayerView(view) ? (
             <section aria-labelledby="knock-on-title" className={styles.section}>
               <h2 id="knock-on-title" className={styles.title}>
                 Knock-on effects
@@ -105,7 +113,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
             </section>
           ) : null}
 
-          {hotspots.length > 0 ? (
+          {hotspots.length > 0 && !isLayerView(view) ? (
             <section aria-labelledby="hotspots-title" className={styles.section}>
               <h2 id="hotspots-title" className={styles.title}>
                 Decision congestion
@@ -121,6 +129,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
             </section>
           ) : null}
 
+          {isLayerView(view) ? null : (
           <section aria-labelledby="upcoming-title" className={styles.section}>
             <h2 id="upcoming-title" className={styles.title}>
               Upcoming milestones and gates
@@ -170,6 +179,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
               <p className={styles.nothing}>Nothing scheduled.</p>
             )}
           </section>
+          )}
         </>
       )}
     </>

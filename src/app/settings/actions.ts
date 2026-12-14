@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { CAPACITY_DISPLAY_UNITS } from "@/domain/vocabulary";
+import { CAPACITY_DISPLAY_UNITS, CURRENCIES } from "@/domain/vocabulary";
 import { fields, runAction } from "@/server/action-helpers";
 import { saveSettings } from "@/server/services/settings";
 import { backupDatabase, InvalidDataFileError, listBackups, restoreDatabase } from "@/server/data-transfer/backup";
@@ -48,6 +48,8 @@ export async function savePreferences(_previous: ActionResult, formData: FormDat
       hotspotWindowDays: z.coerce.number().int().min(1, "The hotspot window needs at least one day."),
       planningHorizonMonths: z.coerce.number().int().min(1, "The planning horizon must be between 1 and 24 months.").max(24, "The planning horizon must be between 1 and 24 months."),
       snapshotIntervalDays: z.coerce.number().int().min(1, "Snapshots need to be at least a day apart."),
+      currency: z.enum(CURRENCIES),
+      budgetTolerancePercent: z.coerce.number().int("The budget tolerance must be a whole percentage.").min(0, "The budget tolerance must be between 0 and 100%.").max(100, "The budget tolerance must be between 0 and 100%."),
       backupDir: fields.optionalText,
     }),
     formData,

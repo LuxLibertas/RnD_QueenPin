@@ -7,6 +7,8 @@ import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
 import { archiveWorkItemAction, unarchiveWorkItemAction, unlinkProjectAction } from "@/app/objectives/actions";
 import { AddDependencyPanel } from "@/app/_panels/dependency-panels";
 import { removeDependencyAction } from "@/app/timeline/actions";
+import { parsePeriodSize } from "@/app/timeline/href";
+import { WorkItemCostsTab } from "@/app/_finance/WorkItemCostsTab";
 import { TimelineChart } from "@/app/timeline/TimelineChart";
 import { waitingReasons } from "@/domain/attention";
 import { analyseDependencies, knockOnFor } from "@/domain/dependencies";
@@ -36,6 +38,7 @@ const TABS = [
   { key: "timeline", label: "Timeline" },
   { key: "milestones-gates", label: "Milestones & Gates" },
   { key: "team", label: "Team & Resources" },
+  { key: "costs", label: "Costs" },
   { key: "risks", label: "Risks" },
   { key: "evidence", label: "Evidence & Decisions" },
 ] as const;
@@ -53,7 +56,8 @@ function slipText(days: number): string {
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
-  const tab = parseTab((await searchParams).tab);
+  const query = await searchParams;
+  const tab = parseTab(query.tab);
   const { db } = getConnection();
   const detail = getProjectDetail(db, id);
   if (!detail) notFound();
@@ -267,6 +271,19 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         ) : (
           <p className={styles.empty}>This project isn&apos;t current work, so it isn&apos;t on the timeline. Its milestones and gates are on the Milestones &amp; Gates tab.</p>
         )
+      ) : null}
+
+      {tab === "costs" ? (
+        <WorkItemCostsTab
+          db={db}
+          workItemId={id}
+          basePath={`/projects/${id}`}
+          periodSize={parsePeriodSize(typeof query.period === "string" ? query.period : undefined)}
+          today={today}
+          settings={settings}
+          timelineRow={timelineRow[0] ?? null}
+          canEdit={isActive}
+        />
       ) : null}
 
       {tab === "milestones-gates" ? (

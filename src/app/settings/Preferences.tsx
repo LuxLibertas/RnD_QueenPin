@@ -7,6 +7,13 @@ import { EventMark, WorkTypeMark } from "@/ui/Marks";
 import { savePreferences } from "./actions";
 import styles from "./settings.module.css";
 
+const CURRENCY_LABELS: Readonly<Record<AppSettings["currency"], string>> = {
+  GBP: "Pounds sterling (£)",
+  EUR: "Euros (€)",
+  USD: "US dollars ($)",
+  CHF: "Swiss francs (CHF)",
+};
+
 const UNIT_LABELS: Readonly<Record<AppSettings["capacityDisplay"], string>> = {
   fte_percent: "FTE %",
   hours_per_week: "Hours per week",
@@ -26,6 +33,8 @@ export function Preferences({ settings }: { settings: AppSettings }) {
     ["Decision congestion means", `${settings.hotspotMinEvents} or more within ${settings.hotspotWindowDays} days`],
     ["Planning looks ahead", `${settings.planningHorizonMonths} months`],
     ["Trend snapshots are taken every", `${settings.snapshotIntervalDays} days, when the app is opened`],
+    ["Money is shown in", CURRENCY_LABELS[settings.currency]],
+    ["Over budget means more than", `${settings.budgetTolerancePercent}% above it`],
     ["Backups are saved to", settings.backupDir ?? "The default folder, beside the database"],
   ];
 
@@ -57,6 +66,15 @@ export function Preferences({ settings }: { settings: AppSettings }) {
             <NumberField label="Hotspot: within this many days" name="hotspotWindowDays" required min={1} step={1} defaultValue={settings.hotspotWindowDays} />
             <NumberField label="Planning horizon (months)" name="planningHorizonMonths" required min={1} max={24} step={1} defaultValue={settings.planningHorizonMonths} />
             <NumberField label="Days between trend snapshots" name="snapshotIntervalDays" required min={1} step={1} defaultValue={settings.snapshotIntervalDays} />
+            <SelectField
+              label="Currency"
+              name="currency"
+              required
+              hint="Relabels amounts. It doesn't convert them."
+              defaultValue={settings.currency}
+              options={Object.entries(CURRENCY_LABELS).map(([value, label]) => ({ value, label }))}
+            />
+            <NumberField label="Budget tolerance (%)" name="budgetTolerancePercent" required min={0} max={100} step={1} defaultValue={settings.budgetTolerancePercent} />
             <TextField label="Backup folder" name="backupDir" hint="Leave empty for the default folder beside the database." defaultValue={settings.backupDir} />
           </SidePanel>
         </div>
