@@ -82,12 +82,12 @@ The brief sets eight questions the app should answer soon after opening it.
 
 | Question | Where to look |
 |---|---|
-| 1. Are we working on the right objectives? | Dashboard, Portfolio; Objectives |
-| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio and Needs attention; Portfolio Timeline, Dependency matrix for what holds what up |
-| 3. What are the next important milestones and gates? | Dashboard; Milestones & Gates; Portfolio Timeline |
+| 1. Are we working on the right objectives? | Dashboard, Portfolio health board; Objectives |
+| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio health board and Needs attention; Projects; Portfolio Timeline, Dependency matrix for what holds what up |
+| 3. What are the next important milestones and gates? | Dashboard, Decisions needed; Milestones & Gates; Portfolio Timeline |
 | 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab; Risks & Decisions, Evidence tab |
-| 5. Are resources allocated appropriately? | People & Resources, By work and Planned vs actual tabs |
-| 6. Who is overloaded or a single point of failure? | People & Resources, By person tab; Dashboard, Needs attention |
+| 5. Are resources allocated appropriately? | Dashboard, Team load; People & Resources, By work and Planned vs actual tabs |
+| 6. Who is overloaded or a single point of failure? | Dashboard, Team load and Needs attention; People & Resources, By person tab |
 | 7. What decisions do I need to make? | Dashboard, Decisions needed |
 | 8. What happens if priorities change? | People & Resources, What-if scenarios, for the effect on capacity and other work. For delivery dates, the Dependency matrix previews what a slip would push back |
 
@@ -95,7 +95,8 @@ The brief sets eight questions the app should answer soon after opening it.
 
 | Screen | Address | What it's for |
 |---|---|---|
-| Executive Dashboard | `/` | Headline figures, Decisions needed, Needs attention, and the Portfolio |
+| Executive Dashboard | `/` | One summary for each question, each leading to the items behind it. See [The executive dashboard](#the-executive-dashboard) |
+| Needs attention | `/attention` | Every automatic flag, with every reason. Opened from the dashboard |
 | Trends | `/trends` | How the portfolio has moved between snapshots, including capacity by priority and importance. Opened from the dashboard |
 | Objectives | `/objectives` | Outcomes and their success criteria. The Approaches and evidence tab shows each current hypothesis and what supports it. An objective's page shows its versions and what changed between them |
 | Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies |
@@ -105,9 +106,19 @@ The brief sets eight questions the app should answer soon after opening it.
 | Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, a searchable evidence repository, and the activity log |
 | Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
 
+### The executive dashboard
+
+The dashboard summarises, and everything on it opens the items behind it ([ADR 0010](docs/decisions/0010-executive-dashboard-summaries.md)).
+
+- **Key figures.** Six cards, each opening the filtered list behind its number.
+- **Decisions needed.** Each gate or condition is a diamond on one time axis: overdue to the left of today, the look-ahead to the right. A hollow diamond is pinned to the edge because its date lies beyond the axis. Each row opens its gate.
+- **Team load.** One bar per person for the utilisation window, against a line at 100%. People over capacity come first, in red with a cross. Each bar opens that person.
+- **Needs attention.** A tile for each group, with its count, how many are Act and how many Watch, and the worst three with their first reason.
+- **Portfolio.** Objectives by confidence and projects by health. Each card shows one figure: a project's schedule slip, or an objective's criterion furthest from target. **Full table** opens the Objectives or Projects list with every column.
+
 ### Needs attention
 
-The dashboard groups flags into **Schedule**, **Resources and people**, **Risks** and **Freshness**. Each flagged item gets one row listing all its reasons, and is marked **Act** or **Watch**.
+Flags fall into **Schedule**, **Resources and people**, **Risks** and **Freshness**. The dashboard shows a summary, and `/attention` lists every flagged item, one row each with all its reasons, marked **Act** or **Watch**.
 
 Flags can't be dismissed or snoozed. To clear one, deal with its cause.
 
@@ -297,6 +308,7 @@ The reasoning is recorded in `docs/decisions/`:
 - [0007: Trend snapshots](docs/decisions/0007-trend-snapshots.md)
 - [0008: Actual resource consumption is recorded by exception](docs/decisions/0008-actuals-by-exception.md)
 - [0009: The timeline as a dependency matrix](docs/decisions/0009-dependency-matrix.md)
+- [0010: The executive dashboard summarises, and the lists hold the detail](docs/decisions/0010-executive-dashboard-summaries.md)
 
 Other documents:
 
