@@ -86,7 +86,7 @@ The brief sets eight questions the app should answer soon after opening it.
 | 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio health board and Needs attention; Projects; Portfolio Timeline, Dependency matrix for what holds what up |
 | 3. What are the next important milestones and gates? | Dashboard, Decisions needed; Milestones & Gates; Portfolio Timeline |
 | 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab; Risks & Decisions, Evidence tab |
-| 5. Are resources allocated appropriately? | Dashboard, Team load; People & Resources, By work and Planned vs actual tabs |
+| 5. Are resources allocated appropriately? | Dashboard, Team load; People & Resources, By work and Planned vs actual tabs; Portfolio Timeline, People and Costs views, and each item's Costs tab for spend against budget |
 | 6. Who is overloaded or a single point of failure? | Dashboard, Team load and Needs attention; People & Resources, By person tab |
 | 7. What decisions do I need to make? | Dashboard, Decisions needed |
 | 8. What happens if priorities change? | People & Resources, What-if scenarios, for the effect on capacity and other work. For delivery dates, the Dependency matrix previews what a slip would push back |
@@ -99,10 +99,10 @@ The brief sets eight questions the app should answer soon after opening it.
 | Needs attention | `/attention` | Every automatic flag, with every reason. Opened from the dashboard |
 | Trends | `/trends` | How the portfolio has moved between snapshots, including capacity by priority and importance. Opened from the dashboard |
 | Objectives | `/objectives` | Outcomes and their success criteria. The Approaches and evidence tab shows each current hypothesis and what supports it. An objective's page shows its versions and what changed between them |
-| Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies |
+| Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies. Each project and objective has a Costs tab: planned spend, people's cost, the budget and how the forecast stands against it |
 | Milestones & Gates | `/milestones-gates` | Every milestone and gate. A gate's page holds its acceptance criteria, evidence, decisions and conditions |
 | People & Resources | `/people` | By person, By work and Planned vs actual tabs, and single points of failure. `/people/allocations` sets who works on what, today or over time. `/people/scenarios` models what-if moves before committing to them |
-| Portfolio Timeline | `/timeline` | Two views of the same plan, sharing the same filters. The Gantt puts everything on one time axis, with hotspots, dependency lines and drag-to-reschedule. The Dependency matrix (`?view=matrix`) shows what waits on what, and previews what a slip would move |
+| Portfolio Timeline | `/timeline` | Views of the same plan, sharing the same filters. The Gantt puts everything on one time axis, with hotspots, dependency lines and drag-to-reschedule. People, Costs and Combined put bookings, spend, or both with the activities, by month or quarter. The Dependency matrix (`?view=matrix`) shows what waits on what, and previews what a slip would move |
 | Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, a searchable evidence repository, and the activity log |
 | Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
 
@@ -181,6 +181,9 @@ Shortcuts don't fire while you're typing in a field.
 | **Allocation** | A share of a person's capacity on a work item over a date range |
 | **Requirement** | The capacity a work item needs over a date range |
 | **Scenario** | A what-if layer of allocations over the real plan. It can be compared with the plan, then promoted or discarded |
+| **Cost line** | Planned spend on a work item that isn't people: materials and consumables, external services, equipment or other. It follows the work's dates unless set to fixed months |
+| **Monthly cost** | What one full-time month of a person costs, fully loaded. Their time on work costs this times their FTE on it |
+| **Budget** | A frozen copy of a work item's forecast, by month and category. It changes only by a re-baseline with a reason, and the old one stays on record |
 | **Single point of failure** | Critical work that depends on one person, or on a skill only one person has |
 | **Stale** | Not meaningfully updated within the Settings threshold. A rename doesn't count as an update |
 
@@ -199,6 +202,7 @@ These rules shape how the app behaves:
 - **The past stays as planned.** Allocation changes can't start before today, so earlier rows remain the plan as it stood.
 - **Resolving a scenario is final.** Promoting one applies it from today, needs a rationale for the decision log, and skips anything already over, archived or stopped. Promoted and discarded scenarios stay on record.
 - **Actuals are recorded by exception.** Nothing is measured: a month reads "as planned" unless someone corrects it, and every figure says which.
+- **Costs move with the plan.** A cost line that follows the work re-spreads when its dates change, and people's cost follows their bookings. Nothing stored moves. The budget stays as it was set, so a slip shows as an overrun. Money is in whole pounds (or the currency chosen), and months always add up to the total.
 
 ## Settings
 
@@ -219,6 +223,8 @@ Every automatic flag reads its threshold from Settings, under **Preferences and 
 | Hotspot window | 7 days | The period those events must fall within |
 | Planning horizon | 6 months | How far ahead the allocation view and scenario comparisons look, and how far back Planned vs actual reports |
 | Days between trend snapshots | 7 days | How old the last snapshot must be before opening the app takes another |
+| Currency | GBP | The currency money is shown in. Display only: amounts aren't converted |
+| Budget tolerance | 5% | How far a forecast can go over its budget before it's flagged |
 | Backup folder | Empty | Where backups go. Empty means a `backups` folder beside the database |
 
 ## Looking after your data
@@ -309,6 +315,7 @@ The reasoning is recorded in `docs/decisions/`:
 - [0008: Actual resource consumption is recorded by exception](docs/decisions/0008-actuals-by-exception.md)
 - [0009: The timeline as a dependency matrix](docs/decisions/0009-dependency-matrix.md)
 - [0010: The executive dashboard summarises, and the lists hold the detail](docs/decisions/0010-executive-dashboard-summaries.md)
+- [0011: Finance is a layer on the plan, not a separate budget](docs/decisions/0011-finance-layer.md)
 
 Other documents:
 
@@ -325,6 +332,7 @@ npm run test:e2e
 ```
 
 - **`npm test`** covers the pure domain logic, the services, the database triggers (with negative tests using direct SQL) and the export and import round trip.
+- **The finance arithmetic** is also checked against an independent Python model using exact fractions (`tests/oracle/finance_oracle.py`, standard library only). It writes random cases to a committed fixture that `npm test` compares pound for pound. Run it again with `--cases` and `--seed` for a bigger sweep, and set `FINANCE_ORACLE_FIXTURE` to test that file.
 - **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also checks for console errors, serious axe accessibility findings and any request leaving the machine.
 
 Tests never touch `data/rnd.sqlite`.
@@ -364,6 +372,7 @@ Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it report
 | 2: Management intelligence | Attention panel, resource views, risks, decision log, dependencies, drag-to-reschedule, version diffs | Done |
 | 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Done |
 | Beyond the brief | The timeline as a dependency matrix, with loop detection, chain tracing and a slip preview | Done |
+| Beyond the brief | Finance: cost lines, people's cost, budgets against forecast, and People, Costs and Combined timeline views | Done |
 
 Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
 
@@ -380,6 +389,7 @@ Out of scope for now: AI features, authentication and multi-user editing, cloud 
 - **History recorded before an upgrade** isn't rewritten. Evidence added to a project before this was fixed still isn't attributed to it.
 - **Scenarios change allocations only**, not hires, requirements or priorities. The comparison can't show delivery dates, because nothing links time spent to when work lands.
 - **Actuals are only as good as their upkeep.** With no corrections, actual equals planned.
+- **Finance is a forecast only.** Actual spend isn't recorded, scenarios can't add cost lines (though their changes to bookings are costed), and trend snapshots don't include money.
 - **Trend snapshots need the app to be opened.** None are taken while it's closed, so gaps stay visible and aren't filled in afterwards.
 
 ## Troubleshooting

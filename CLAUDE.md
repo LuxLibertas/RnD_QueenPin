@@ -110,6 +110,11 @@ Decisions and their reasoning are in `docs/decisions/`.
   team load, attention tiles (in full at `/attention`) and the portfolio health board. The full tables live on
   `/objectives` and `/projects`. Its figures come from `src/domain/dashboard-summary.ts`, built on the same
   functions the lists use, so a summary can't disagree with its list.
+- **Finance:** a layer on the plan (ADR 0011), in `src/domain/finance.ts`. Cost lines follow the work's span (`workSpan`)
+  unless pinned to set months, and people's cost is allocations × a dated monthly cost, so slips and bookings re-cost
+  themselves. Money is whole units: `shareOut` (largest remainder) and running-total rounding, checked against the
+  Python oracle in `tests/oracle/`. A budget is a frozen, append-only copy, and it changes only by re-baselining with a
+  reason. The timeline's People, Costs and Combined views, and each Costs tab, come from `buildMonthPlan`.
 - **Dependency matrix:** the timeline's second view (`?view=matrix&arrange=plan|date|flow`, ADR 0009), built by `buildDsm` in
   `src/domain/dsm.ts` from the Gantt's own rows and `describeLinks`. A collapsed work item stands for its milestones.
   `linkRefusal` in `src/domain/dependencies.ts` is the one rule for what can't be linked, used by the matrix and the
@@ -148,6 +153,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `npm run dev` | Development only: `next dev` contacts the npm registry |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
 | `npm run test:e2e` | Build, then browser tests in the installed Edge, on throwaway databases (`tests/e2e/`). A spec that changes data gets its own server in `ports.ts`. |
+| `python tests/oracle/finance_oracle.py` | Regenerate the finance oracle fixture (`--cases`, `--seed`, `--out`). Point `FINANCE_ORACLE_FIXTURE` at another file to test it |
 | `npm run db:generate` | Generate a migration from `schema.ts` |
 | `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
 | `npm run seed` | Load demo data into an empty database (`-- --force` to replace, `-- --anchor YYYY-MM-DD` to fix dates) |
