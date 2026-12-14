@@ -40,11 +40,16 @@ function sumOnDay(ranges: readonly MfteRange[], day: CalendarDate): number {
   return ranges.filter((range) => covers(range, day)).reduce((total, range) => total + range.mfte, 0);
 }
 
+/** mFTE summed over every weekday in a window, and how many weekdays it has. Integers, so exact sums stay exact. */
+export function weekdayMfteTotal(ranges: readonly MfteRange[], window: ClosedWindow): { mfteDays: number; weekdays: number } {
+  const days = weekdaysIn(window);
+  return { mfteDays: days.reduce((total, day) => total + sumOnDay(ranges, day), 0), weekdays: days.length };
+}
+
 /** Average mFTE per weekday across a window. Zero for a window with no weekdays. */
 export function averageMfte(ranges: readonly MfteRange[], window: ClosedWindow): number {
-  const days = weekdaysIn(window);
-  if (days.length === 0) return 0;
-  return days.reduce((total, day) => total + sumOnDay(ranges, day), 0) / days.length;
+  const { mfteDays, weekdays } = weekdayMfteTotal(ranges, window);
+  return weekdays === 0 ? 0 : mfteDays / weekdays;
 }
 
 export interface PersonLoad {

@@ -3,7 +3,7 @@ import { analyseDependencies, knockOnFor, type DependencyEnd, type LinkFacts, ty
 import { gateState, latestDecision } from "./gate-status";
 import { effectiveDate, isOverdue } from "./milestone-status";
 import type { PortfolioEvent } from "./next-event";
-import { isCurrentWork, type PortfolioSnapshot, type WorkItemFacts } from "./portfolio";
+import { isCurrentWork, type ObjectiveFacts, type PortfolioSnapshot, type ProjectFacts, type WorkItemFacts } from "./portfolio";
 import { PRIORITIES, WORK_ITEM_KINDS, type GateOutcome, type MilestoneStatus, type Priority, type WorkItemKind } from "./vocabulary";
 
 export type Zoom = "month" | "quarter" | "year";
@@ -164,13 +164,25 @@ export interface TimelineRow {
   earliestEnd: CalendarDate | null;
 }
 
+type SpanFacts =
+  | Pick<ObjectiveFacts, "kind" | "createdAt" | "targetDate" | "reviewDate">
+  | Pick<ProjectFacts, "kind" | "actualStartDate" | "actualEndDate" | "forecastStartDate" | "forecastEndDate" | "baselineStartDate" | "baselineEndDate">;
+
+/**
+ * Where work runs: the one rule for its bar on the Gantt and for the costs that follow its dates (ADR 0011). A
+ * project runs on its actual dates, else its forecast, else its baseline. An objective runs from when it was set
+ * up to its target date, else its review date; a null end means it runs on with no fixed end.
+ */
+export function workSpan(item: SpanFacts): { start: CalendarDate | null; end: CalendarDate | null } {
+  if (item.kind === "objective") return { start: localCalendarDate(new Date(item.createdAt)), end: item.targetDate ?? item.reviewDate };
+  return { start: item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate, end: item.actualEndDate ?? item.forecastEndDate ?? item.baselineEndDate };
+}
+
 function barOf(item: WorkItemFacts): Pick<TimelineRow, "barStart" | "barEnd" | "isOpenEnded" | "ghostStart" | "ghostEnd"> {
+  const { start: barStart, end: barEnd } = workSpan(item);
   if (item.kind === "objective") {
-    const barEnd = item.targetDate ?? item.reviewDate;
-    return { barStart: localCalendarDate(new Date(item.createdAt)), barEnd, isOpenEnded: barEnd === null, ghostStart: null, ghostEnd: null };
+    return { barStart, barEnd, isOpenEnded: barEnd === null, ghostStart: null, ghostEnd: null };
   }
-  const barStart = item.actualStartDate ?? item.forecastStartDate ?? item.baselineStartDate;
-  const barEnd = item.actualEndDate ?? item.forecastEndDate ?? item.baselineEndDate;
   // The ghost shows that the plan moved, so it compares forecast with baseline. Starting a day early isn't a replan.
   const plannedStart = item.forecastStartDate ?? item.baselineStartDate;
   const plannedEnd = item.forecastEndDate ?? item.baselineEndDate;

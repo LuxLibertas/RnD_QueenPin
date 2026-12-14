@@ -56,6 +56,25 @@ export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 export const REBASELINE_FIELDS = ["date", "start", "end"] as const;
 export type RebaselineField = (typeof REBASELINE_FIELDS)[number];
 
+// Finance (ADR 0011). People cost isn't a cost line: it comes from allocations and each person's rate.
+export const COST_CATEGORIES = ["materials", "external_services", "equipment", "other"] as const;
+export type CostCategory = (typeof COST_CATEGORIES)[number];
+
+/** What a budget is frozen by: the cost line categories, and people. */
+export const BUDGET_CATEGORIES = ["people", ...COST_CATEGORIES] as const;
+export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
+
+/** How a line's amount falls across its months. "monthly" repeats the amount; the rest share out a total. */
+export const COST_PROFILES = ["monthly", "spread", "ramp_up", "ramp_down", "ramp_up_down", "custom"] as const;
+export type CostProfile = (typeof COST_PROFILES)[number];
+
+/** Whether a line runs across the work's own dates, and moves when they do, or across months set on the line. */
+export const COST_TIMINGS = ["follows_work", "set_months"] as const;
+export type CostTiming = (typeof COST_TIMINGS)[number];
+
+export const CURRENCIES = ["GBP", "EUR", "USD", "CHF"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
 export const CHANGE_ENTITY_TYPES = [
   "objective",
   "project",
@@ -72,6 +91,9 @@ export const CHANGE_ENTITY_TYPES = [
   "evidence",
   "scenario",
   "settings",
+  "cost_line",
+  "cost_rate",
+  "budget",
 ] as const;
 export type ChangeEntityType = (typeof CHANGE_ENTITY_TYPES)[number];
 
