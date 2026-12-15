@@ -5,7 +5,7 @@ product brief is in `instructions.md`. Update the **Architecture** and **Command
 sections as decisions are made.
 
 ## What this is
-A local-first Next.js app for an R&D lead to see a small team's portfolio:
+RnD QueenPin is a local-first Next.js app for an R&D lead to see a small team's portfolio:
 objectives, projects, milestones, decision gates, people and capacity, risks and
 decisions. Single user, localhost, no cloud, no AI features.
 **It is not a task tracker.**

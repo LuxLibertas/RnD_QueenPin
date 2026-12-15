@@ -27,7 +27,7 @@ export function Sidebar() {
           <path d="M16 4 28 16 16 28 4 16z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M16 11 21 16 16 21 11 16z" fill="currentColor" />
         </svg>
-        R&amp;D Portfolio
+        RnD QueenPin
       </p>
       <CommandPalette />
       <nav aria-label="Main">
