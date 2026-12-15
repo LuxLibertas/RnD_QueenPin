@@ -1,62 +1,224 @@
-# R&D Portfolio Dashboard
+# R&D Portfolio
 
-A local-first web app that gives an R&D lead one view of a small team's portfolio: objectives, projects, milestones, decision gates, people and capacity, risks and decisions.
+**See your whole R&D portfolio on one screen: objectives, projects, decision gates, people's time and money. It runs on your own computer and works offline.**
 
-It runs on your own computer, keeps everything in one SQLite file, and makes no network calls at runtime. It has one user and no accounts. The team appears as data, not as users.
+R&D Portfolio is a free, open-source app for the person who leads a small research and development team, in a deep-tech startup, a university lab or a corporate innovation group. It shows what the team is pursuing, whether it's progressing, which go/no-go decisions are coming up, who's overloaded and what the plan will cost. All of it reads from one database file on your own machine.
 
-**It is not a task tracker.** There are no to-dos, checklists or time tracking. It exists to help the lead make better decisions while leaving scientists their autonomy.
+[![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![Node.js 24+](https://img.shields.io/badge/node-24%2B-green)
+![Runs offline](https://img.shields.io/badge/network-none%20at%20runtime-lightgrey)
+![No AI features](https://img.shields.io/badge/AI%20features-none-lightgrey)
 
-- [Getting started](#getting-started)
-- [What the app answers](#what-the-app-answers)
-- [Screens](#screens)
-- [Concepts and rules](#concepts-and-rules)
-- [Settings](#settings)
-- [Looking after your data](#looking-after-your-data)
-- [Commands](#commands)
-- [Architecture](#architecture)
-- [Testing](#testing)
-- [Privacy and security](#privacy-and-security)
-- [Status and roadmap](#status-and-roadmap)
-- [Known limits](#known-limits)
-- [Troubleshooting](#troubleshooting)
+![The executive dashboard: key figures, decisions coming up, team load and flags that need attention](docs/images/dashboard.png)
 
-## Getting started
+> **It is not a task tracker.** There are no to-dos, tickets or timesheets. It's built for a leader making portfolio decisions, and it leaves scientists to run their own work.
 
-You need [Node.js](https://nodejs.org/) 24 or later. Browser tests also need Microsoft Edge installed, but the app itself works in any modern browser.
+### Who this README is for
+
+| If you... | Read |
+|---|---|
+| Lead an R&D team and want to know whether this suits you | [Why use it](#why-use-it) and [A quick tour](#a-quick-tour) |
+| Want to install it and use it, without programming | [Part 1: Using R&D Portfolio](#part-1-using-rd-portfolio) |
+| Want to change the code or build your own version | [Part 2: For developers](#part-2-for-developers) |
+
+<details>
+<summary><strong>Full contents</strong></summary>
+
+- [Why use it](#why-use-it)
+- [A quick tour](#a-quick-tour)
+- [Is it right for you?](#is-it-right-for-you)
+- [Part 1: Using R&D Portfolio](#part-1-using-rd-portfolio)
+  - [1. Install it on a new computer](#1-install-it-on-a-new-computer)
+  - [2. Start, stop and update](#2-start-stop-and-update)
+  - [3. Try it with demo data](#3-try-it-with-demo-data)
+  - [4. Your first half hour](#4-your-first-half-hour)
+  - [5. The ideas behind it](#5-the-ideas-behind-it)
+  - [6. Screen by screen](#6-screen-by-screen)
+  - [7. How do I...?](#7-how-do-i)
+  - [8. Rules the app keeps](#8-rules-the-app-keeps)
+  - [9. Settings](#9-settings)
+  - [10. Looking after your data](#10-looking-after-your-data)
+  - [11. Privacy](#11-privacy)
+  - [12. Known limits](#12-known-limits)
+  - [13. Troubleshooting](#13-troubleshooting)
+- [Part 2: For developers](#part-2-for-developers)
+- [Questions people ask](#questions-people-ask)
+- [Licence](#licence)
+
+</details>
+
+## Why use it
+
+Most small R&D teams track their portfolio in spreadsheets, slide decks and the lead's head. Ticket trackers such as Jira or Asana give the opposite: too much detail about tasks, and too little about objectives, evidence and decisions. R&D Portfolio sits between the two.
+
+- **It answers the eight questions a research lead keeps asking.** Are we working on the right objectives? What's progressing, slipping or blocked? Which milestones and gates come next? What evidence supports our approaches? Is time going to the right places? Who's overloaded or a single point of failure? What decisions do I need to make? What happens if priorities change?
+- **Decision gates are taken seriously.** You can lock a gate's acceptance criteria before the evidence arrives. Any criterion added after that is marked post-hoc. Each gate records GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER, the rationale and any conditions, and keeps them for good.
+- **It handles exploratory work as well as delivery.** An *objective* is an outcome whose route is still uncertain, with hypotheses and evidence and no project required. A *project* is defined work with dates and deliverables. Both share the same people, gates and timeline.
+- **People's time is planned once and seen from both sides.** One booking of a person's time shows on their page and on the work's page, so the two can't disagree. Over-allocation, under-resourced work and single points of failure are flagged automatically.
+- **"What if" before you commit.** Try moving people between work in a scenario. See what happens to load, shortfalls and flags. Then promote it to the plan or discard it.
+- **Costs follow the plan.** Materials, services, equipment and people's time are costed month by month. When work slips, the forecast moves with it, and the frozen budget shows the overrun.
+- **History can't be rewritten.** Gate decisions, objective versions, the decision log and every change are append-only, enforced by the database itself. Mistakes are corrected with a new record, and the old one stays visible.
+- **Your data stays with you.** There's no cloud, account, telemetry or AI. Everything lives in one SQLite file that you can back up by copying it.
+
+## A quick tour
+
+These screenshots use the built-in demo portfolio: a fictional seven-person team working on DNA constructs, mRNA and lipid formulation.
+
+**Portfolio Timeline.** Objectives, projects, milestones and gates on one time axis. Dependency lines, knock-on warnings and decision hotspots are drawn on it. Drag a marker to reschedule, and the move is logged.
+
+![Gantt view of the portfolio timeline with dependencies, a knock-on and a decision hotspot](docs/images/timeline-gantt.png)
+
+**Dependency matrix.** What waits on what, arranged by flow so loops and long chains stand out. It can preview what a one-, two-, four- or eight-week slip would push back.
+
+![Dependency matrix arranged by flow, showing a loop and a knock-on](docs/images/timeline-matrix.png)
+
+**Decision gates.** The question, the acceptance criteria (lockable in advance), the evidence and every decision taken.
+
+![A decision gate's page](docs/images/gate.png)
+
+**People and capacity.** Who's booked on what, against what they can give, with leave taken into account.
+
+![People and Resources, By person view](docs/images/people.png)
+
+**What-if scenarios.** Move someone's time and see whose load and which flags change before you commit.
+
+![A what-if scenario comparing today's plan with a proposed move](docs/images/scenario.png)
+
+**Costs against budget.** Forecast spend by month against the frozen budget, with overruns flagged.
+
+![A project's Costs tab, showing a forecast over budget](docs/images/project-costs.png)
+
+**Objectives.** Success criteria with measured values, confidence over time, hypotheses and the evidence for each.
+
+![An objective's page](docs/images/objective.png)
+
+<details>
+<summary>More screenshots: Needs attention, Risks & Decisions, Combined timeline, dark theme</summary>
+
+![Needs attention: every flag, with its reasons](docs/images/attention.png)
+
+![Risks & Decisions: the 5 × 5 risk matrix and register](docs/images/risks.png)
+
+![The timeline's Combined view: activities, bookings and spend by month](docs/images/timeline-combined.png)
+
+![The dashboard in the dark theme, which follows your computer's setting](docs/images/dashboard-dark.png)
+
+</details>
+
+## Is it right for you?
+
+**A good fit if:**
+
+- You lead roughly 3 to 15 people doing research or development, and you're the one who keeps the portfolio picture up to date.
+- Your work mixes open-ended scientific objectives with projects that have deliverables.
+- You run, or want to run, evidence-based stage gates.
+- You need to see capacity and cost without a full PPM or ERP system.
+- Your data has to stay on your machine, for confidentiality, IP or institutional policy.
+
+**Not a good fit if:**
+
+- You need several people editing at once. It has one user and no logins. The team appears as data, not as users.
+- You want task boards, sprints or time tracking.
+- You need it hosted on a server for a whole department.
+- You need actual-spend accounting. Finance here is a forecast and budget, not a ledger.
+
+---
+
+# Part 1: Using R&D Portfolio
+
+Everything in this part is written for someone who doesn't program. You'll type a handful of commands into a terminal window, and each one is given exactly.
+
+## 1. Install it on a new computer
+
+The app is built and tested on Windows 11. It uses nothing specific to Windows, so macOS and Linux should work, but they haven't been tested.
+
+You'll need about 1 GB of free disk space and an internet connection for the installation. After installation, the app needs no internet connection.
+
+### Step 1: Install Node.js
+
+Node.js is the engine the app runs on.
+
+1. Go to <https://nodejs.org/> and download the **LTS** version, **24 or later**.
+2. Run the installer and accept the defaults. On Windows, if you're offered *Automatically install the necessary tools*, you can leave it unticked. It's only needed if step 4 below fails.
+3. Check that it worked. Open a terminal:
+   - **Windows:** press the Windows key, type `Terminal` and press Enter.
+   - **macOS:** press Cmd+Space, type `Terminal` and press Enter.
+
+   Then type the following and press Enter:
+
+   ```sh
+   node --version
+   ```
+
+   You should see `v24` or a later number. If you see "not recognised" or "command not found", close the terminal, open a new one and try again. If that doesn't help, restart the computer.
+
+### Step 2: Get the code
+
+**Easiest: download a ZIP.** On this project's GitHub page, click the green **Code** button, then **Download ZIP**. Unzip it somewhere permanent, such as `Documents\RnD_gov`. Don't leave it in Downloads, because your data will live inside this folder.
+
+**If you use Git:**
+
+```sh
+git clone https://github.com/LuxLibertas/RnD_gov.git
+```
+
+### Step 3: Open a terminal in that folder
+
+- **Windows:** open the folder in File Explorer, right-click an empty area and choose **Open in Terminal**.
+- **macOS:** in Terminal, type `cd ` (with a space after it), drag the folder onto the Terminal window and press Enter.
+
+To check you're in the right place, type `dir` on Windows or `ls` on macOS. You should see `package.json` in the list.
+
+### Step 4: Install and build
+
+Type these one at a time, and wait for each to finish:
 
 ```sh
 npm install
 npm run build
+```
+
+`npm install` downloads the app's components, which takes a minute or two. `npm run build` prepares the app to run, which takes a minute or so. Warnings are normal. Only a line containing `ERR!` means something went wrong. If it does, see [Troubleshooting](#13-troubleshooting).
+
+### Step 5: Start it
+
+```sh
 npm start
 ```
 
-Open <http://127.0.0.1:3000>. `npm start` applies any pending database migrations first, and creates `data/rnd.sqlite` if it doesn't exist yet. The app then starts empty, ready for your own data.
+When the terminal shows `Ready`, open your web browser at **<http://127.0.0.1:3000>**. Bookmark it.
 
-To stop the app, press Ctrl+C in the terminal.
+The first start creates an empty database at `data/rnd.sqlite`, inside the app's folder. The dashboard then shows a **Getting started** checklist.
 
-### Try it with demo data
+## 2. Start, stop and update
 
-The demo portfolio has seven people and a realistic mix of objectives, projects, gates and risks. Keep it in its own database so it can't mix with real data. `RND_DB_PATH` chooses which database every command uses, and it has to be set in the same terminal.
+| To... | Do this |
+|---|---|
+| **Start** the app | Open a terminal in the app's folder, run `npm start`, and open <http://127.0.0.1:3000>. Keep the terminal open while you use the app. |
+| **Stop** it | Click the terminal and press **Ctrl+C**, or close the terminal. |
+| **Use another port** | `npm start -- -p 3001`, then open <http://127.0.0.1:3001> |
+| **Update** to a newer version | See below. |
 
-Git Bash:
+**Updating.** Back up first: **Settings → Back up now**. Then:
 
-```sh
-export RND_DB_PATH=data/demo.sqlite
-```
+- **If you used Git:** run `git pull`, then `npm install`, `npm run build` and `npm start`.
+- **If you downloaded a ZIP:** download and unzip the new version into a new folder. Copy the whole `data` folder from your old copy into the new one. Then run `npm install`, `npm run build` and `npm start` in the new folder.
 
-PowerShell:
+If the update changes the database, `npm start` makes a safety backup first and then upgrades the database for you.
 
-```powershell
-$env:RND_DB_PATH = "data\demo.sqlite"
-```
+## 3. Try it with demo data
 
-Command Prompt:
+The demo portfolio is a fictional team of seven with three objectives, four projects, gates, risks, scenarios and costs. Its dates are set relative to today, so there's always something coming up.
 
-```bat
-set RND_DB_PATH=data\demo.sqlite
-```
+Keep the demo in a separate database so it can't mix with your real data. In a terminal in the app's folder, first choose the demo database for this terminal:
 
-Then, in that terminal:
+| Terminal | Command |
+|---|---|
+| Windows PowerShell (the default Windows Terminal) | `$env:RND_DB_PATH = "data\demo.sqlite"` |
+| Windows Command Prompt | `set RND_DB_PATH=data\demo.sqlite` |
+| macOS, Linux or Git Bash | `export RND_DB_PATH=data/demo.sqlite` |
+
+Then, in the same terminal:
 
 ```sh
 npm run db:migrate
@@ -64,156 +226,321 @@ npm run seed
 npm start
 ```
 
-Demo dates are set relative to today, so there's always something coming up. Close the terminal, or open a new one, to get back to your real database.
+This setting lasts only as long as that terminal window. Open a new terminal and run `npm start` to get back to your real database.
 
-### Using another port
+## 4. Your first half hour
 
-```sh
-npm start -- -p 3001
-```
+On an empty database, the dashboard's **Getting started** list walks you through three steps:
 
-### After updating the code
+1. **Add your first person.** Go to People & Resources and choose **Add a person**. Give their name, role, skills and capacity. Someone who works four days a week has a capacity of 80%.
+2. **Create your first objective.** Go to Objectives and choose **New objective**. Enter an outcome you're pursuing, with its success criteria. It doesn't need a project.
+3. **Make your first allocation.** Go to People & Resources, then **Edit allocations**. Enter how much of each person's time goes to each piece of work.
 
-Run `npm install` and `npm run build` again, then `npm start`. If a migration is pending and the database holds data, it's backed up first.
+After that, a good order is:
 
-## What the app answers
+4. Add **projects** for defined work, and link each to the objectives it serves.
+5. Add the **milestones** and **decision gates** you already run. Give each a date, and mark the milestones that matter as **Critical**.
+6. Set each project's **requirement**, the capacity it needs, so the app can spot work that's short of people.
+7. Record **leave** on each person's page (**Add unavailability**).
+8. Add **risks**, and the **evidence** you already have.
+9. Optional: add **cost lines** and people's **monthly cost**, then set a **budget**.
 
-The brief sets eight questions the app should answer soon after opening it.
+**A suggested weekly routine of about 15 minutes:**
 
-| Question | Where to look |
+- Open the **dashboard**. Deal with anything marked **Act**, and glance at **Watch**.
+- Move any **forecast** dates that have changed. Drag them on the timeline, or use **Move forecast**.
+- Set **health** on active projects, and **confidence** on objectives, with a one-line note.
+- Mark finished milestones **Complete**. Record gate decisions when they're taken.
+- Anything you haven't touched for 30 days is flagged as **stale**, so the app tells you what you've missed.
+
+## 5. The ideas behind it
+
+| Term | What it means here |
 |---|---|
-| 1. Are we working on the right objectives? | Dashboard, Portfolio health board; Objectives |
-| 2. Which projects are progressing, delayed or blocked? | Dashboard, Portfolio health board and Needs attention; Projects; Portfolio Timeline, Dependency matrix for what holds what up |
-| 3. What are the next important milestones and gates? | Dashboard, Decisions needed; Milestones & Gates; Portfolio Timeline |
-| 4. What evidence supports our current approaches? | Objectives, Approaches and evidence tab; Risks & Decisions, Evidence tab |
-| 5. Are resources allocated appropriately? | Dashboard, Team load; People & Resources, By work and Planned vs actual tabs; Portfolio Timeline, People and Costs views, and each item's Costs tab for spend against budget |
-| 6. Who is overloaded or a single point of failure? | Dashboard, Team load and Needs attention; People & Resources, By person tab |
-| 7. What decisions do I need to make? | Dashboard, Decisions needed |
-| 8. What happens if priorities change? | People & Resources, What-if scenarios, for the effect on capacity and other work. For delivery dates, the Dependency matrix previews what a slip would push back |
+| **Objective** | An outcome you want, with success criteria. The route may be uncertain. It can exist without a project, and it's versioned as your thinking changes. *Example: improve yield in difficult DNA constructs.* |
+| **Hypothesis or approach** | A line of attack on an objective: open, supported, refuted or abandoned, each with its evidence. |
+| **Project** | Defined work with scope, deliverables and dates. It can serve one or more objectives. *Example: develop an mRNA lead molecule.* |
+| **Milestone** | A deliverable or event. **Critical** milestones drive a project's schedule position. |
+| **Decision gate** | A formal, evidence-based decision point, with a decision owner and acceptance criteria. Not the same as a milestone. |
+| **Gate decision** | **GO**, **CONDITIONAL GO** (with conditions to meet), **PIVOT**, **NO-GO** or **DEFER**. Permanent once recorded. |
+| **Baseline, forecast, actual** | Three separate dates. The **baseline** is the committed plan, which moves only by a logged re-baseline with a reason. The **forecast** is your current expectation. The **actual** is when it really happened. |
+| **Dependency** | One objective, project or milestone waiting for another to start or finish. |
+| **Allocation** | A share of a person's time on a piece of work over a date range, for example 40% from 1 March to 30 June. |
+| **Requirement** | The capacity a piece of work needs over a date range. |
+| **Utilisation** | Allocated time divided by available time, after leave, averaged over the next 28 days. |
+| **Scenario** | A what-if copy of allocations laid over the real plan. Compare it, then promote it or discard it. |
+| **Single point of failure** | Critical work that depends on one person, or on a skill that only one person has. |
+| **Stale** | Not meaningfully updated within the threshold, 30 days by default. A rename doesn't count as an update. |
+| **Cost line** | Planned non-people spend on a piece of work: materials and consumables, external services, equipment or other. |
+| **Monthly cost** | What one full-time month of a person costs, fully loaded. Their time on work is costed at this rate. |
+| **Budget** | A frozen copy of the cost forecast. It changes only by re-baselining with a reason. |
+| **Act and Watch** | The two severities of automatic flag. **Act** needs a decision now, and **Watch** is worth keeping an eye on. |
 
-## Screens
+## 6. Screen by screen
 
-| Screen | Address | What it's for |
-|---|---|---|
-| Executive Dashboard | `/` | One summary for each question, each leading to the items behind it. See [The executive dashboard](#the-executive-dashboard) |
-| Needs attention | `/attention` | Every automatic flag, with every reason. Opened from the dashboard |
-| Trends | `/trends` | How the portfolio has moved between snapshots, including capacity by priority and importance. Opened from the dashboard |
-| Objectives | `/objectives` | Outcomes and their success criteria. The Approaches and evidence tab shows each current hypothesis and what supports it. An objective's page shows its versions and what changed between them |
-| Projects | `/projects` | Defined work, with planned, forecast and actual dates, health, required capacity and dependencies. Each project and objective has a Costs tab: planned spend, people's cost, the budget and how the forecast stands against it |
-| Milestones & Gates | `/milestones-gates` | Every milestone and gate. A gate's page holds its acceptance criteria, evidence, decisions and conditions |
-| People & Resources | `/people` | By person, By work and Planned vs actual tabs, and single points of failure. `/people/allocations` sets who works on what, today or over time. `/people/scenarios` models what-if moves before committing to them |
-| Portfolio Timeline | `/timeline` | Views of the same plan, sharing the same filters. The Gantt puts everything on one time axis, with hotspots, dependency lines and drag-to-reschedule. People, Costs and Combined put bookings, spend, or both with the activities, by month or quarter. The Dependency matrix (`?view=matrix`) shows what waits on what, and previews what a slip would move |
-| Risks & Decisions | `/risks-decisions` | A 5 × 5 risk matrix and register, the decision log, gate history across the portfolio, a searchable evidence repository, and the activity log |
-| Settings | `/settings` | Thresholds, display preferences, legend, backup, export, import and restore |
+### Finding your way around
 
-### The executive dashboard
+The **sidebar** on the left reaches every main screen: Executive Dashboard, Objectives, Projects, Milestones & Gates, People & Resources, Portfolio Timeline, Risks & Decisions and Settings.
 
-The dashboard summarises, and everything on it opens the items behind it ([ADR 0010](docs/decisions/0010-executive-dashboard-summaries.md)).
+- **Search** (top of the sidebar, or **/** or **Ctrl+K**, or **Cmd+K** on a Mac) finds any record by name, archived ones included.
+- **Keyboard shortcuts**: press **?** to list them all. Press **g** and then a letter to jump to a screen.
+- **Editing happens in side panels.** Buttons such as **Edit**, **Add a milestone** or **Record a decision** open a panel on the right. Fill it in and save. You never leave the page you're on.
+- **Every list links through.** A number on the dashboard opens the items behind it, a name opens its page, and each page links back.
+- **Colour is never the only signal.** Every status also has a symbol or a word: ✕ for act, ▲ for watch, ✓ for fine.
+- **Light and dark themes** follow your computer's setting.
 
-- **Key figures.** Six cards, each opening the filtered list behind its number.
-- **Decisions needed.** Each gate or condition is a diamond on one time axis: overdue to the left of today, the look-ahead to the right. A hollow diamond is pinned to the edge because its date lies beyond the axis. Each row opens its gate.
-- **Team load.** One bar per person for the utilisation window, against a line at 100%. People over capacity come first, in red with a cross. Each bar opens that person.
-- **Needs attention.** A tile for each group, with its count, how many are Act and how many Watch, and the worst three with their first reason.
-- **Portfolio.** Objectives by confidence and projects by health. Each card shows one figure: a project's schedule slip, or an objective's criterion furthest from target. **Full table** opens the Objectives or Projects list with every column.
-
-### Needs attention
-
-Flags fall into **Schedule**, **Resources and people**, **Risks** and **Freshness**. The dashboard shows a summary, and `/attention` lists every flagged item, one row each with all its reasons, marked **Act** or **Watch**.
-
-Flags can't be dismissed or snoozed. To clear one, deal with its cause.
-
-### Rescheduling on the timeline
-
-You can drag open milestones, undecided gates and project bars. Dragging a project's body moves both forecast dates, and dragging its right edge moves only the end.
-
-- A drag saves at once, and **Undo** reverses it. Both are written to history.
-- Undo covers only the latest move and is lost on reload. After that, move the item back by hand.
-- Baselines never move. Nor can you drag finished items, a started project's start date, a deferred gate or an objective's bar.
-- Dragging needs a pointer. For the keyboard, each marker is also a link to a page with **Move forecast**.
-
-### Reading the dependency matrix
-
-The matrix is a design structure matrix: every objective, project and milestone on show is both a row and a column, and a mark means **the row waits on the column**. Read across a row for what it needs, and down a column for what it holds up. Beside each name, a small bar shows its dates on a shared scale, with today as a red line.
-
-- **Marks** show the state of each dependency by shape as well as colour: a dot is waiting and on course, a triangle is a knock-on that could push a date, a cross means the blocker stopped without delivering, and a tick means already met. A number means several links rolled up into one cell.
-- **Collapsed work stands for its milestones.** Their links show in the work item's row and column. Expand a row to see them one by one.
-- **Arrange** the rows three ways:
-  - **As planned** follows the Gantt's order, with a shaded block for each work item.
-  - **By date** sorts by start, so a mark above the diagonal waits on something that starts later.
-  - **By flow** puts every row below what it waits on, so work at the same depth can run side by side. Work that waits on each other forms a hatched block marked **Loop**. A loop between collapsed items may only be a hand-off between their milestones, and expanding them shows which.
-- **Click a name** to trace everything it waits on (Upstream) and everything waiting on it (Downstream), through chains. The rest of the matrix dims.
-- **If it slipped** previews what a 1, 2, 4 or 8 week slip would push back, and by how much. A work item slips with its open milestones. The preview saves nothing.
-- **Click a cell** to see its dependencies, remove one, or add one between those two items. A dependency that would make a loop is refused before anything is saved. Changes are written to history, as they are anywhere else.
-- **Only linked work** hides everything with no dependencies on show.
-
-The arrangement is kept in the address, like the filters, so a view can be bookmarked.
-
-From the keyboard, the matrix is one stop for Tab, starting on the first name. Arrow keys move around it, **Enter** opens a name or a cell, and **Escape** clears the selection. On a name, **Right** expands it and **Left** collapses it, or goes back to its parent from a milestone.
-
-### Keyboard shortcuts
+| Keys | Goes to |
+|---|---|
+| `/` or `Ctrl K` | Search |
+| `?` | List of shortcuts |
+| `g` `d` | Executive Dashboard |
+| `g` `o` | Objectives |
+| `g` `p` | Projects |
+| `g` `m` | Milestones & Gates |
+| `g` `e` | People & Resources |
+| `g` `t` | Portfolio Timeline |
+| `g` `r` | Risks & Decisions |
+| `g` `s` | Settings |
 
 Shortcuts don't fire while you're typing in a field.
 
-| Keys | Action |
+### Executive Dashboard (`/`)
+
+Your opening screen, with one summary for each management question. Everything on it opens the items behind it.
+
+- **Key figures.** Six cards: active objectives, active projects, milestones due soon, gates awaiting decision, overdue milestones and team utilisation. A card turns red (✕) or amber (▲) when it needs you. Click a card for the filtered list behind it.
+- **Decisions needed.** Every gate due, and every open CONDITIONAL GO condition, as a diamond on one time axis. Overdue items sit left of the **Today** line, and coming ones to its right, up to the gate look-ahead (30 days by default). A hollow diamond pinned to the edge lies beyond the axis. Conditions without a due date are always listed, after the dated ones. Click a row to open its gate.
+- **Team load.** One bar per person for the next 28 days, against a line at 100%. Anyone over capacity comes first, marked in red with ✕. Click a name to open that person.
+- **Needs attention.** A tile each for **Schedule**, **Resources and people**, **Risks** and **Freshness**. Each tile shows how many items are flagged, how many are **Act** and how many **Watch**, and the worst three with their main reason. **Every flag, with reasons** opens the full list.
+- **Portfolio.** Objectives grouped by confidence and projects by health. Each card shows one telling figure: a project's schedule slip, or the objective criterion furthest from its target. **Full table** opens the Objectives or Projects list.
+- **Trends** (top right) opens the history of these figures.
+
+On an empty database, the dashboard shows the **Getting started** checklist instead.
+
+### Needs attention (`/attention`)
+
+Every automatic flag, one row per item, worst first, with **every** reason it was raised. Flags are grouped the same way as on the dashboard:
+
+- **Schedule.** Overdue milestones and gates, knock-ons from late dependencies, blocked work, and work waiting on something that stopped without delivering.
+- **Resources and people.** People over capacity or spread across too many priorities, work allocated less than it requires, single points of failure (a person or a skill), skills nobody holds, and work forecast over budget.
+- **Risks.** Risks at or above the critical score, and risks past their review date.
+- **Freshness.** Items with no meaningful update for longer than the stale threshold.
+
+You can't dismiss or snooze a flag. To clear one, deal with its cause. All thresholds are in [Settings](#9-settings).
+
+### Trends (`/trends`)
+
+How the portfolio has moved over time, from snapshots the app takes on its own: one when you open the app, if the last is older than 7 days by default.
+
+- **Portfolio:** team utilisation, flags to act on and to watch, overdue milestones, gates awaiting decision.
+- **Where capacity goes:** allocated time by priority and by strategic importance.
+- **Work:** each item's first snapshot against its latest.
+- **Every figure, snapshot by snapshot**, in a table you can expand.
+
+No snapshot is taken while the app is closed, so a gap in use shows as a gap in the charts.
+
+### Objectives (`/objectives`)
+
+**The list.** Tabs for **Current**, **Active**, **Finished** and **Archived** objectives. The columns are name, status, priority, progress, next milestone or gate, target date, resources and last update. **New objective** creates one.
+
+**Approaches and evidence** (a tab on the list) shows every objective's current hypotheses side by side, with their status and supporting evidence.
+
+**An objective's page** has two tabs: **Overview** and **Costs**.
+
+At the top are the status, confidence, priority and importance, and these actions:
+
+- **Set confidence**: low, medium or high, with a note. This builds the *Confidence over time* chart.
+- **Revise**: creates a new **version** of the objective's description, rationale, target outcome and criteria. Use it when your thinking changes. Old versions are kept, and the app shows what changed between them.
+- **Edit details**: for details such as owner, priority, status and dates, or for typo fixes that aren't a change of substance.
+- **Archive**: hides the objective from active views and keeps all its history. **Bring back** restores it.
+
+In the main column:
+
+- **Substance (version N)**: description, rationale and target outcome.
+- **Progress against success criteria**: each criterion's target and latest measured value. **Record a value** adds a measurement. This is how an objective's progress is measured, never by counting milestones.
+- **Hypotheses and approaches**: **Add a hypothesis**, **Change status** (open, supported, refuted or abandoned) and **Add evidence** to each one.
+- **Milestones** and **Decision gates** set directly on the objective, with **Add a milestone** and **Add a gate**.
+- **Evidence**, tagged with the objective version it was added under.
+
+In the side column: an overview, *Confidence over time*, **Projects serving this** (**Link a project** and **Unlink**), team, risks, decisions, dependencies, **Version history** and the change history.
+
+### Projects (`/projects`)
+
+**The list** has the same tabs and columns as Objectives. **New project** creates one.
+
+**A project's page** shows status, health (on track, at risk or off track), priority, importance and a **Critical** tag. Its actions are **Set health** (a rating plus a note, building *Health over time*), **Commit baseline** or **Re-baseline**, **Edit** and **Archive**. It has seven tabs:
+
+| Tab | What's on it |
 |---|---|
-| `/` or `Ctrl K` | Search every record, archived ones included |
-| `?` | List the shortcuts |
-| `g` then `d` | Executive Dashboard |
-| `g` then `o` | Objectives |
-| `g` then `p` | Projects |
-| `g` then `m` | Milestones & Gates |
-| `g` then `e` | People & Resources |
-| `g` then `t` | Portfolio Timeline |
-| `g` then `r` | Risks & Decisions |
-| `g` then `s` | Settings |
+| **Overview** | **Where it stands**: health, schedule position (days ahead or behind, worked out from the worst unfinished critical milestone, or from the forecast end against the baseline end), the next milestone or gate, and resources for the next 28 days against the requirement, flagged *Under-resourced* if short. Then **Scope** (description and deliverables), **Dates** (baseline, forecast and actual, with re-baseline history), **Ownership**, **Objectives it serves** (**Link an objective**), **Hypotheses it tests**, *Health over time* and the change history. |
+| **Timeline** | This project's own Gantt row, expanded to show its milestones and gates. |
+| **Milestones & Gates** | Both tables, with **Add a milestone** and **Add a gate**. **Dependencies**, with **Add a dependency**. |
+| **Team & Resources** | Who's allocated, for how long and how much, with a link to edit allocations. The **Requirement** card has **Set requirement**. |
+| **Costs** | See [Costs tab](#costs-tab-on-any-project-or-objective). |
+| **Risks** | Risks on this project. |
+| **Evidence & Decisions** | Evidence, with **Add evidence**, and decision log entries about this project. |
 
-## Concepts and rules
+**Baselines.** A new project or milestone has a forecast but no baseline. When the plan is agreed, use **Commit baseline** (**Commit** on a milestone or gate). From then on, the baseline changes only through **Re-baseline**, which asks for the new date and a reason, and is logged permanently.
 
-| Term | Meaning |
-|---|---|
-| **Objective** | A desired outcome with success criteria. The route is uncertain, it may have no project, and it's versioned as it evolves |
-| **Hypothesis / approach** | A line of attack on an objective |
-| **Project** | Defined development work with scope, dates and deliverables |
-| **Milestone** | A deliverable or event. Not a gate |
-| **Dependency** | One objective, project or milestone waiting for another to start or to finish. A gate can't be either end |
-| **Gate** | A formal, evidence-based decision point. Its acceptance criteria can be locked in advance |
-| **Gate decision** | GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER |
-| **Allocation** | A share of a person's capacity on a work item over a date range |
-| **Requirement** | The capacity a work item needs over a date range |
-| **Scenario** | A what-if layer of allocations over the real plan. It can be compared with the plan, then promoted or discarded |
-| **Cost line** | Planned spend on a work item that isn't people: materials and consumables, external services, equipment or other. It follows the work's dates unless set to fixed months |
-| **Monthly cost** | What one full-time month of a person costs, fully loaded. Their time on work costs this times their FTE on it |
-| **Budget** | A frozen copy of a work item's forecast, by month and category. It changes only by a re-baseline with a reason, and the old one stays on record |
-| **Single point of failure** | Critical work that depends on one person, or on a skill only one person has |
-| **Stale** | Not meaningfully updated within the Settings threshold. A rename doesn't count as an update |
+### Costs tab (on any project or objective)
 
-These rules shape how the app behaves:
+- **Four figures**: forecast cost and its span, the budget and when it was set, how the forecast stands against the budget (*Within budget* ✓ or *Over budget* ✕, with the overrun and tolerance), and when spending ends.
+- **Plan by month** or by quarter: a chart of cumulative forecast spend against the budget line, with a *Now* marker. Below it is a table of activities, people's cost and each cost category per period. People's cost can be broken down by person.
+- **Budget against forecast, by category**, once a budget exists.
+- **Cost lines**: **Add a cost line** sets the name, category, an amount and how it's spread. The options are the same amount every month, a total spread evenly (one-off costs too), ramping up, ramping down, rising to a peak then falling, or month by month. A line either **follows the work's dates**, so it moves when the work slips, or is pinned to set months. Lines can be edited and archived.
+- **Set the budget** freezes the current forecast as the budget. **Re-baseline the budget** replaces it with a reason, and the old budget stays in **Budget history**.
 
-- **History is permanent.** Gate decisions, objective versions, the decision log and change events can't be edited or deleted. To correct one, add a new record that points at the old one, which stays visible.
-- **Archive, don't delete.** Core records are archived, and a gate never vanishes when work is restructured.
-- **Planned, forecast and actual dates are separate.** Only an explicit, logged re-baseline changes a baseline.
-- **Locked criteria stay honest.** A locked gate's criteria can still change, but each change is recorded and marked as post-hoc.
-- **The app warns, and only people change dates.** If something late affects what waits on it, the app says what could slip and why. It never moves a date itself. Dependency loops are refused.
-- **Stopped work holds nothing up.** Finished or cancelled work raises no flags and doesn't delay anything by date, and time booked on it leaves everyone's load. Whatever still waits on a blocker that stopped or was archived before doing its part is told, at Act severity.
-- **Work with no capacity is over capacity.** If leave removes all of someone's capacity for the utilisation window, any work they hold flags them, ahead of everyone else.
-- **Open conditions never drop out of sight.** A CONDITIONAL GO condition with no due date always appears in Decisions needed, after the dated ones.
-- **Progress is never "% of milestones completed".** Projects show their schedule position and a health rating. Objectives show progress against success criteria, confidence and their approaches.
-- **"Delayed" is worked out from dates**, not stored as a status.
-- **The past stays as planned.** Allocation changes can't start before today, so earlier rows remain the plan as it stood.
-- **Resolving a scenario is final.** Promoting one applies it from today, needs a rationale for the decision log, and skips anything already over, archived or stopped. Promoted and discarded scenarios stay on record.
-- **Actuals are recorded by exception.** Nothing is measured: a month reads "as planned" unless someone corrects it, and every figure says which.
-- **Costs move with the plan.** A cost line that follows the work re-spreads when its dates change, and people's cost follows their bookings. Nothing stored moves. The budget stays as it was set, so a slip shows as an overrun. Money is in whole pounds (or the currency chosen), and months always add up to the total.
+People's cost needs each person's **Monthly cost**, set on their page.
 
-## Settings
+### Milestones & Gates (`/milestones-gates`)
 
-Every automatic flag reads its threshold from Settings, under **Preferences and thresholds**.
+Every milestone and gate across the portfolio, with tabs for **Open**, **Due in 30 days**, **Overdue**, **Awaiting decision** and **All**.
 
-| Setting | Default | Effect |
+**A milestone's page** shows its baseline, forecast and actual dates, whether it's late or overdue, whether it's critical, and when it was last updated. Its actions are:
+
+- **Move forecast**: change the expected date.
+- **Complete**: record the actual completion date.
+- **Change status**: not started, in progress, completed or blocked, with a reason.
+- **Commit** (the baseline) or **Re-baseline**.
+- **Edit** and **Archive**.
+
+It also lists the gates the milestone is linked to.
+
+**A gate's page** carries the full decision record:
+
+- **The question**: the scientific question, the original hypothesis, the evidence required, key uncertainties and risks, and the owner's recommendation. Fill these in with **Edit**.
+- **Acceptance criteria**: **Add a criterion**, then **Lock criteria** to pre-register them. They also lock automatically when the first evidence is added. After the lock the button reads **Change criteria (post-hoc)**, and each change is labelled **Post-hoc**, with the reason you gave.
+- **Decisions**: **Record decision** with its outcome (GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER), rationale, conditions, resources authorised for the next stage, next review date, who decided and when. A DEFER can be followed by later decisions at the same gate. **Correct** adds a correcting record with a reason. The original stays visible, struck through.
+- **Conditions** from a CONDITIONAL GO stay open, and appear on the dashboard, until you **Resolve** each one as met or waived.
+- **Evidence**, **Linked milestones** (**Link milestones**) and **Hypotheses tested**.
+- **Move forecast**, **Commit**, **Re-baseline**, **Edit** and **Archive**, as for milestones.
+
+### People & Resources (`/people`)
+
+Three tabs, plus links to **Edit allocations** and **What-if scenarios**, and **Add a person**.
+
+- **By person**: everyone, most stretched first. For each person there's a bar of their bookings by work item, their capacity, what's available after leave, what's allocated and their utilisation over the next 28 days. **Over capacity** is marked, with the reasons beneath it. A **Single points of failure** section lists critical work held by one person and skills only one person has.
+- **By work**: each piece of work, with who's on it and at what share, then allocated, required and any shortfall (*Short by …*).
+- **Planned vs actual**: what was planned against what was really spent, month by month, for each person and piece of work, over the last six months. Actuals are recorded **by exception**. A month reads "as planned" unless you **Correct** it, or use **Add time** for someone unplanned, and every figure says which it is.
+
+**A person's page** shows their load for the next 28 days and **Working on**, which lists current allocations. Earlier and later bookings, and bookings on stopped work, are folded away. It also shows **Owns** (objectives, projects, milestones and gates), **Skills**, **Monthly cost** (**Set monthly cost**, dated, for costing their time), **Unavailability** (**Add unavailability** for leave or other absence, which reduces their capacity), notes, **Edit** and **Archive**.
+
+### Allocations (`/people/allocations`)
+
+Where you set who works on what.
+
+- **Today**: a grid of people against work. Type a value in a cell, and it saves when you leave the box and applies **from today**. Earlier values stay on record as the plan stood.
+- **Over time**: the plan for the next six months, month by month. Use **Change** on a row to set one amount for a period, or **Add work** to book someone on something new. Requirements can be set for a period here too.
+
+Values show as FTE % or hours per week, depending on [Settings](#9-settings). Allocations can't start in the past, so history stays honest.
+
+### What-if scenarios (`/people/scenarios`)
+
+**New scenario** creates a named what-if. On its page:
+
+- **Add a move**: move a share of someone's time from one piece of work to another over a period. **Set an amount** sets an exact amount instead. **Remove** undoes a single change.
+- **What changes**: every change, set against today's plan.
+- **Impact on flags**: which flags would appear, change or clear over the planning horizon.
+- **People: utilisation** and **Work: allocated against required**: today's figure, then the scenario's, period by period.
+- **Where capacity goes**: capacity by priority and strategic importance.
+- **Promote to plan** applies the scenario to the real plan from today, with a rationale that goes into the decision log. **Discard** drops it. Both are final, and both stay on record.
+
+Scenarios change allocations only. They can't show what happens to delivery dates, because nothing links time spent to when work lands.
+
+### Portfolio Timeline (`/timeline`)
+
+Five views of the same plan, sharing the same filters: **Owner**, **Priority**, **Type** (objectives, projects or both) and **Status**.
+
+**Gantt.** Objectives appear as hollow bars and projects as solid bars, with milestones (●) and gates (◆) on them. Zoom by **Month**, **Quarter** or **Year**, and **Expand** a row to see its milestones. Other marks:
+
+- A thin grey line is the baseline, where it differs from the forecast.
+- A heavy outline means overdue, and a hollow marker means finished.
+- Lines with arrows are dependencies. A dashed line is a **knock-on**, where the wait could push a date. **Hide dependency lines** if they clutter the view.
+- A hatched band is **decision congestion**: three or more gates or critical milestones within seven days.
+
+**Drag to reschedule.** Drag an open milestone, an undecided gate or a project bar to move its forecast. Dragging a project's body moves both its dates, and dragging its right edge moves only the end. The move saves at once and is logged. **Undo** reverses the latest move. Baselines never move, and finished items can't be dragged. From the keyboard, each marker links to a page with **Move forecast**.
+
+Below the chart are **Knock-on effects** (what could slip, and why), **Decision congestion**, and **Upcoming milestones and gates** in date order.
+
+**People**, **Costs** and **Combined** lay each person's bookings, the spend, or both, under the activities, by **Months** or **Quarters**, with a cumulative spend chart.
+
+**Dependency matrix.** Every item on show is both a row and a column, and a mark means **the row waits on the column**. Read across a row for what it needs, and down a column for what it holds up. Beside each name, a strip shows its dates, with today in red.
+
+- **Marks**: ● waiting and on course; ▲ a knock-on that could push a date; ✕ the blocker stopped without delivering; ✓ already met. A number means several links rolled into one cell. A collapsed work item stands for its milestones, and **Expand all** shows them.
+- **Arrange**: **As planned** follows the Gantt's order. **By date** sorts by start, so a mark above the diagonal waits on something that starts later. **By flow** puts every row below what it waits on, so work at the same depth can run side by side. Work that waits on each other forms a hatched **Loop** block.
+- A summary line counts links, knock-ons and loops, and gives the longest chain and the most waited-on item.
+- **Click a name** to trace everything upstream and downstream of it, and to preview **If it slipped** by 1, 2, 4 or 8 weeks: what would move, and by how much. The preview saves nothing.
+- **Click a cell** to see its dependencies, remove one or add one. A dependency that would create a loop is refused.
+- **Only linked work** hides everything without dependencies.
+- Keyboard: Tab into the matrix, use the arrow keys to move, **Enter** to open, **Escape** to clear, and **Right** or **Left** to expand or collapse a name.
+
+The view, arrangement and filters are kept in the address, so you can bookmark a view.
+
+### Risks & Decisions (`/risks-decisions`)
+
+Five tabs:
+
+- **Risks**: a 5 × 5 probability × impact matrix. Click a cell to filter the register. Below it is the register itself, with score, status, owner, mitigation and review date. **Add a risk**, **Edit**, **Close** and **Archive**. Closed and archived risks are folded away beneath the register.
+- **Decisions**: the decision log, for any significant management decision, gate or not. **Record a decision** and **Correct** are here. Promoted scenarios appear here too.
+- **Gate history**: every gate decision across the portfolio, newest first.
+- **Evidence**: a searchable repository of every piece of evidence, including links, file locations and summaries. **Add evidence**, **Edit** to correct the record, **Link** to attach it to another objective, hypothesis, gate or milestone as well, and **Archive**.
+- **Activity**: the full change history across the portfolio.
+
+### Settings (`/settings`)
+
+- **Preferences and thresholds**: every threshold the flags use. Choose **Edit** to change them. See [Settings](#9-settings).
+- **Legend**: what every mark and colour means.
+- **Backups**: **Back up now**, and a list of existing backups.
+- **Export**: **Download a full export (JSON)**.
+- **Import an export**: load an export into an empty database.
+- **Restore from a backup file**: for a backup kept elsewhere. The file is checked before anything changes, and you're asked to confirm.
+
+## 7. How do I...?
+
+**...run a gate review?** Open the gate. Make sure *The question* and the acceptance criteria are filled in, and lock the criteria early. Add evidence as it arrives. At the meeting, **Record decision** with the outcome and rationale. For a CONDITIONAL GO, add the conditions with due dates, and **Resolve** each one later.
+
+**...show that a date has slipped?** Move the **forecast**, by dragging it on the timeline or with **Move forecast**. Leave the baseline alone: the gap between them *is* the slip. Re-baseline only when the plan has formally changed.
+
+**...record someone's leave?** On their page, use **Add unavailability**. Their available capacity drops for that period, and utilisation adjusts.
+
+**...see whether moving someone will break something?** Create a what-if scenario, **Add a move**, and read *Impact on flags*. Promote it if you're happy with the result.
+
+**...change an objective as the science moves on?** Use **Revise** to create a new version. Use **Edit** only for details and typos.
+
+**...fix a mistake in a gate decision or the log?** Use **Correct**. The original stays visible with your reason.
+
+**...stop work?** Change its status (an objective to abandoned, a project to cancelled), or **Archive** it. Its gates and history stay. Anything that was waiting on it is flagged.
+
+**...prepare figures for a board or funder?** Use each project's **Costs** tab for forecast against budget, the **Combined** timeline for activities and spend together, and **Trends** for how things have moved.
+
+**...use hours instead of percentages?** In Settings, set **Show capacity as** to hours per week.
+
+## 8. Rules the app keeps
+
+These explain behaviour that might otherwise surprise you.
+
+- **History is permanent.** Gate decisions, objective versions, the decision log and change events can't be edited or deleted, even directly in the database. To correct one, add a record that points at it.
+- **Archive, don't delete.** Core records are archived and can be brought back. A gate never vanishes when work is restructured.
+- **The app warns; only people change dates.** If something late affects what waits on it, the app says what could slip and why, but it never moves a date itself.
+- **Locked criteria stay honest.** Changes after the lock are allowed, but each one is marked post-hoc.
+- **Progress is never "% of milestones done".** Projects show schedule position and health. Objectives show progress against success criteria, confidence and their hypotheses.
+- **"Delayed" is calculated from dates**, never typed in.
+- **Stopped work holds nothing up.** Finished, cancelled or archived work raises no flags and drops out of everyone's load. Anything still waiting on it, if it stopped before doing its part, is flagged as **Act**.
+- **Someone with no capacity is over capacity.** If leave covers someone's whole utilisation window, any work they hold flags them.
+- **The past stays as planned.** Allocation changes apply from today, so earlier months still show the plan as it stood.
+- **Costs move with the plan; budgets don't.** A slip re-spreads the forecast, and the budget stays as set, so the slip shows as an overrun. Amounts are whole units of your currency, and months always add up to the total.
+- **Flags can't be snoozed.** Fix the cause, or change the threshold in Settings.
+
+## 9. Settings
+
+Every automatic flag reads its threshold from **Settings → Preferences and thresholds**.
+
+| Setting | Default | What it does |
 |---|---|---|
 | Show capacity as | FTE % | Display only: FTE percentage or hours per week |
 | Standard hours per week | 40 | Converts FTE to hours for display |
 | Milestone look-ahead | 30 days | How far ahead milestones count as coming up |
-| Gate look-ahead | 30 days | How far ahead gates and dated conditions reach Decisions needed |
+| Gate look-ahead | 30 days | How far ahead gates and dated conditions reach *Decisions needed* |
 | Stale after | 30 days | When an item with no meaningful update is flagged |
 | Utilisation window | 28 days | The period utilisation is averaged over |
 | Over-allocation tolerance | 0% | How far above 100% someone can go before being flagged |
@@ -221,29 +548,105 @@ Every automatic flag reads its threshold from Settings, under **Preferences and 
 | Critical risk score | 15 | Probability × impact at or above this is critical |
 | Hotspot minimum | 3 events | Gates or critical milestones needed to mark a hotspot |
 | Hotspot window | 7 days | The period those events must fall within |
-| Planning horizon | 6 months | How far ahead the allocation view and scenario comparisons look, and how far back Planned vs actual reports |
+| Planning horizon | 6 months | How far ahead allocations and scenarios look, and how far back Planned vs actual reports |
 | Days between trend snapshots | 7 days | How old the last snapshot must be before opening the app takes another |
-| Currency | GBP | The currency money is shown in. Display only: amounts aren't converted |
-| Budget tolerance | 5% | How far a forecast can go over its budget before it's flagged |
+| Currency | GBP | The currency amounts are shown in. Display only: nothing is converted |
+| Budget tolerance | 5% | How far over budget a forecast can go before it's flagged |
 | Backup folder | Empty | Where backups go. Empty means a `backups` folder beside the database |
 
-## Looking after your data
+## 10. Looking after your data
 
-Everything lives in one file, `data/rnd.sqlite` by default. The `data/` folder is gitignored, so real data and backups don't go to Git.
+Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
-| Task | In the app (Settings) | From the command line |
+| Task | In the app (Settings) | From a terminal |
 |---|---|---|
-| Back up | Back up now | `npm run backup` |
-| Restore a backup | Restore from a backup file | `npm run restore -- <file>` |
-| Export to JSON | Download a full export (JSON) | `npm run export -- <file>` |
-| Import an export | Import an export | `npm run import -- <file>` |
+| Back up | **Back up now** | `npm run backup` |
+| Restore a backup | **Restore from a backup file** | `npm run restore -- <file>` |
+| Export to JSON | **Download a full export (JSON)** | `npm run export -- <file>` |
+| Import an export | **Import an export** | `npm run import -- <file>` |
 
-**Stop the app before running `restore` or `import` from the command line.** The Settings versions can be used while it's running.
+- **Back up somewhere else as well.** By default, backups sit on the same disk as the database. Set **Backup folder** to a synced or external location, such as OneDrive, Dropbox or a USB drive.
+- **A backup or an export?** A backup is an exact copy of the database, and it's the one to rely on. An export is readable JSON holding the same data, useful for inspection or for moving to another machine.
+- **Safety copies are automatic.** Restoring, resetting, re-seeding and upgrading all back up a database that holds data first. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
+- **Import needs an empty database.** On one that already holds data it's refused. Restore a backup instead, or reset first with `npm run db:reset -- --yes`, which also backs up first.
+- **Stop the app before you restore or import from a terminal.** The Settings versions are safe while it's running.
+- **Moving to a new computer:** install the app there (section 1), then copy `data/rnd.sqlite` across, or use **Restore from a backup file**.
 
-- **Backup or export?** A backup is a full copy of the database, and is the one to rely on. An export is readable JSON holding the same data, useful for inspection or moving elsewhere.
-- **Import needs an empty database.** On a database that already holds data it's refused, so run `npm run db:reset -- --yes` first, or restore a backup instead.
-- **Safety copies are automatic.** Restore, reset and `seed -- --force` first back up a database that holds data, and migrating does the same. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
-- **Back up somewhere else as well.** The default folder sits on the same disk as the database, so it won't survive that disk failing. Set **Backup folder** to a synced or external location.
+## 11. Privacy
+
+- **Nothing leaves your computer.** The running app makes no network requests: no telemetry, no analytics, no remote fonts or scripts. Only installation (`npm install`) uses the internet.
+- **Only your computer can reach it.** The app listens on `127.0.0.1` and refuses requests that don't come from this machine.
+- **There's no login.** Anyone using your computer account can open it while it's running.
+- **The database isn't encrypted.** Protect the file and its backups as you would any confidential document, for example on an encrypted disk.
+
+## 12. Known limits
+
+- **One user.** There's no multi-user editing and no accounts.
+- **Undo on the timeline** covers only the latest move, and is lost on reload.
+- **Dragging needs a mouse or trackpad.** From the keyboard, use **Move forecast**. Touch screens haven't been tested, and nor has real screen-reader use.
+- **The dependency matrix** gets hard to read beyond about 60 rows. Filter it, collapse rows or use **Only linked work**.
+- **The slip preview** moves one item at a time, and dates only. It doesn't account for people.
+- **Scenarios change allocations only**, not hires, requirements or priorities, and they can't predict delivery dates.
+- **Actuals are only as good as their upkeep.** With no corrections, actual equals planned.
+- **Finance is a forecast.** Actual spend isn't recorded. Scenarios can't add cost lines, though their changes to bookings are costed. Trend snapshots don't include money.
+- **Trend snapshots need the app to be opened.** Gaps aren't filled in afterwards.
+- **Objective pages show dependencies read-only.** Edit them on project and milestone pages, or in the dependency matrix.
+
+## 13. Troubleshooting
+
+**`node` is "not recognised" or "command not found".** Close and reopen the terminal, or restart the computer after installing Node.js. Check with `node --version`.
+
+**`npm install` fails with `gyp`, `prebuild-install` or "could not find any Visual Studio".** The database component couldn't download a ready-made build for your system, so it tried to compile one. Install the build tools, then run `npm install` again:
+
+- **Windows:** run the Node.js installer again and tick *Automatically install the necessary tools*. Or install *Visual Studio Build Tools* with *Desktop development with C++*.
+- **macOS:** `xcode-select --install`
+- **Linux:** install `build-essential` and `python3`, or your distribution's equivalent.
+
+**`npm start` says there's no build.** Run `npm run build` first.
+
+**"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address.
+
+**The port is already in use.** Another copy is probably running in another terminal. Stop it, or use `npm start -- -p 3001`.
+
+**The app shows no data, or the wrong data.** Check which database the terminal is using. `RND_DB_PATH` lasts only as long as that terminal window. Without it, the app uses `data/rnd.sqlite`.
+
+**"The database already holds data" when seeding.** The demo won't overwrite anything. Use a separate demo database (section 3), or, with the app stopped, run `npm run seed -- --force`, which backs up first.
+
+**"Import needs an empty database."** Run `npm run db:reset -- --yes` first, or use restore with a backup.
+
+---
+
+# Part 2: For developers
+
+This part is for people who want to understand, change or fork the code. The rules in [Part 1](#8-rules-the-app-keeps) are product behaviour. What follows is how they're enforced.
+
+## Make it your own
+
+The code is MIT-licensed, and forks are welcome. Common changes:
+
+| To change | Look at |
+|---|---|
+| Wording, labels and vocabularies | `src/ui/labels.ts` (British English throughout) |
+| Colours, light and dark themes | Tokens in `src/app/globals.css`. Components use no colour literals |
+| Fonts | `src/fonts/` and `src/app/layout.tsx`. Self-hosted, never from a CDN |
+| Flag rules and thresholds | `src/domain/` (pure functions) and the settings schema |
+| The demo portfolio | `src/server/seed/seed.ts`, built through the real services |
+| Currency | A setting. Amounts are whole units and display-only |
+
+Read [`CLAUDE.md`](CLAUDE.md) before changing anything. It's the working guidance for this codebase: the non-negotiables, the architecture, and step-by-step recipes for adding a write or changing the schema. [`instructions.md`](instructions.md) is the full product brief, including the parking lot of ideas deliberately not built. Both are written so that an AI coding assistant can follow them as well as a person.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript 6 in strict mode |
+| Database | SQLite through better-sqlite3, Drizzle ORM, and its own migration runner |
+| Validation | zod |
+| Styling | CSS Modules with design tokens. Charts are custom SVG, with no chart library |
+| Fonts | Self-hosted Cormorant Garamond and Jost |
+| Tests | Vitest, Playwright with axe, and a Python oracle for the finance arithmetic |
+
+There are six runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm` and `zod`. Versions are pinned and the lockfile is committed.
 
 ## Commands
 
@@ -251,17 +654,18 @@ Everything lives in one file, `data/rnd.sqlite` by default. The `data/` folder i
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run build` | Build the production app |
-| `npm start` | Apply pending migrations and serve at <http://127.0.0.1:3000> |
-| `npm run dev` | Development server. Note that `next dev` contacts the npm registry, so use `npm start` for normal use |
+| `npm start` | Apply pending migrations, then serve at <http://127.0.0.1:3000> |
+| `npm run dev` | Development server. `next dev` contacts the npm registry, so use `npm start` for normal use |
 | `npm run typecheck` | Check types |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run unit and integration tests |
-| `npm run test:watch` | Run those tests in watch mode |
-| `npm run test:e2e` | Build, then run browser tests in Edge on throwaway databases |
+| `npm test` | Unit and integration tests |
+| `npm run test:watch` | The same, in watch mode |
+| `npm run test:e2e` | Build, then run browser tests in the installed Microsoft Edge on throwaway databases |
+| `python tests/oracle/finance_oracle.py` | Regenerate the finance oracle fixture (`--cases`, `--seed`, `--out`) |
 | `npm run db:generate` | Generate a migration from `schema.ts` |
-| `npm run db:migrate` | Apply migrations, with a backup first if the database holds data |
-| `npm run db:reset -- --yes` | Replace the database with an empty one, with a backup first |
-| `npm run seed` | Load demo data into an empty database. Add `-- --force` to replace existing data and `-- --anchor YYYY-MM-DD` to fix the dates |
+| `npm run db:migrate` | Apply migrations, backing up first if the database holds data |
+| `npm run db:reset -- --yes` | Replace the database with an empty one, backing up first |
+| `npm run seed` | Load the demo into an empty database (`-- --force` to replace, `-- --anchor YYYY-MM-DD` to fix the dates) |
 | `npm run backup` | Back up to the Settings location |
 | `npm run restore -- <file>` | Restore a backup. Stop the app first |
 | `npm run export -- <file>` | Write a full JSON export |
@@ -271,39 +675,33 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 
 ## Architecture
 
-| Area | Choice |
-|---|---|
-| App | Next.js 16 (App Router), React 19, TypeScript 6 in strict mode |
-| Database | SQLite through better-sqlite3, with Drizzle ORM and its own migration runner |
-| Validation | zod |
-| Styling | CSS Modules with tokens in `src/app/globals.css`, and custom SVG for charts |
-| Fonts | Self-hosted from `src/fonts/` (Cormorant Garamond and Jost) |
-| Tests | Vitest, Playwright and axe |
-
-**How data flows:** Server Components read, and Server Actions write. Route handlers are used only for downloads and the search index. There's no client cache or state library.
+**Data flow.** Server Components read, and Server Actions write. Route handlers serve only downloads and the search index. There's no client cache or state library.
 
 | Path | Responsibility |
 |---|---|
-| `src/domain/` | Pure functions and vocabularies: flags, utilisation, progress, knock-ons. No database, React or Node, which ESLint enforces. Takes `today` and thresholds as arguments |
+| `src/domain/` | Pure functions and vocabularies: flags, utilisation, progress, knock-ons, dependency matrix, finance. No database, React or Node, which ESLint enforces. Takes `today` and thresholds as arguments |
 | `src/server/db/` | Connection, schema, migration runner, and the invariants the triggers must uphold |
-| `src/server/services/` | Writes: a transaction, plus a `change_event` in that same transaction |
+| `src/server/services/` | Writes: one transaction per user action, with a `change_event` in the same transaction |
 | `src/server/queries/` | Read models for screens |
 | `src/server/data-transfer/` | Export, import, backup and restore |
 | `src/server/seed/` | The demo portfolio, built through the real services |
-| `src/app/`, `src/ui/` | Routes and components, with no SQL or business rules. `src/app/_panels/` holds the quick-edit side panels |
+| `src/app/`, `src/ui/` | Routes and components, with no SQL or business rules. `src/app/_panels/` holds the side panels, and `src/app/*/actions.ts` the Server Actions |
 | `migrations/` | drizzle-kit output, plus custom SQL for triggers |
-| `scripts/` | Command-line wrappers |
-| `tests/` | Integration tests, and browser tests in `tests/e2e/`. Unit tests sit beside the code in `src/domain/` |
+| `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry |
+| `tests/` | Integration tests, browser tests in `tests/e2e/` and the finance oracle in `tests/oracle/`. Unit tests sit beside the code in `src/domain/` |
 | `data/` | The real database and backups (gitignored) |
 
-Key design points:
+**Key design points:**
 
-- **One parent type.** Objectives and projects share a `work_item` supertype, so a milestone, gate or risk has one parent column whichever kind it belongs to.
-- **Capacity is absolute.** It's stored as integer mFTE (1000 = 1.0 FTE) and converted only for display.
-- **The database enforces the rules.** Foreign keys, CHECK constraints and triggers guard relationships, append-only history, baselines and locked criteria, not just the app code. They hold against direct SQL too, including `INSERT OR REPLACE`.
-- **Calendar dates are not timestamps.** Date-only values are stored as `YYYY-MM-DD`.
+- **One parent type.** Objectives and projects share a `work_item` supertype, so a milestone, gate, risk or allocation has one parent column whichever kind it belongs to. Mixed-type links use exclusive-arc columns with a CHECK.
+- **The database enforces the rules.** Foreign keys, CHECK constraints and triggers guard relationships, append-only history, baselines and locked criteria. They hold against direct SQL too, including `INSERT OR REPLACE`.
+- **Capacity is absolute:** integer mFTE (1000 = 1.0 FTE), converted only for display.
+- **Calendar dates aren't timestamps.** Date-only values are stored as `YYYY-MM-DD`.
+- **Derived figures are pure and tested.** Utilisation, flags, progress, conflicts, single points of failure, the dependency matrix and finance all live in `src/domain/`. The dashboard's summaries use the same functions as the lists, so they can't disagree.
+- **Scenarios are overlays.** Impact comes from running the same pure functions on the overlaid plan, so there's never a second capacity calculation.
+- **Money is whole units.** Largest-remainder share-out and running-total rounding, checked against an independent Python model using exact fractions.
 
-The reasoning is recorded in `docs/decisions/`:
+**Decision records** in [`docs/decisions/`](docs/decisions/):
 
 - [0001: Application stack](docs/decisions/0001-stack.md)
 - [0002: Items that belong to a project or an objective](docs/decisions/0002-work-item-supertype.md)
@@ -317,11 +715,6 @@ The reasoning is recorded in `docs/decisions/`:
 - [0010: The executive dashboard summarises, and the lists hold the detail](docs/decisions/0010-executive-dashboard-summaries.md)
 - [0011: Finance is a layer on the plan, not a separate budget](docs/decisions/0011-finance-layer.md)
 
-Other documents:
-
-- [`instructions.md`](instructions.md) is the full product brief.
-- [`CLAUDE.md`](CLAUDE.md) is the working guidance for changing this code, including the steps for adding a write or changing the schema.
-
 ## Testing
 
 ```sh
@@ -331,37 +724,26 @@ npm test
 npm run test:e2e
 ```
 
-- **`npm test`** covers the pure domain logic, the services, the database triggers (with negative tests using direct SQL) and the export and import round trip.
-- **The finance arithmetic** is also checked against an independent Python model using exact fractions (`tests/oracle/finance_oracle.py`, standard library only). It writes random cases to a committed fixture that `npm test` compares pound for pound. Run it again with `--cases` and `--seed` for a bigger sweep, and set `FINANCE_ORACLE_FIXTURE` to test that file.
-- **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also checks for console errors, serious axe accessibility findings and any request leaving the machine.
+- **`npm test`** covers the domain logic, the services, the database triggers (with negative tests that use direct SQL) and the export and import round trip.
+- **Finance** is also checked against `tests/oracle/finance_oracle.py`, which uses only the Python standard library. It writes random cases to a committed fixture, which `npm test` compares unit for unit. Set `FINANCE_ORACLE_FIXTURE` to test another file.
+- **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also fails on console errors, serious axe accessibility findings and any request leaving the machine. It needs ports from 3100 upwards free.
+- Tests never touch `data/rnd.sqlite`.
+- ESLint skips `.claude/`, where Claude Code keeps temporary git worktrees.
 
-Tests never touch `data/rnd.sqlite`.
+**Definition of done for a change:** types, lint and tests pass. The seed still loads. The export and import round trip still passes. The affected screen works with both the seed data and an empty database.
 
-ESLint skips `.claude/`. Claude Code keeps temporary git worktrees there, each a full copy of the repo that may have its own `.next/` build, so linting them reports thousands of problems in generated code. Remove a finished worktree with `git worktree remove <path>`.
+## Dependency audit
 
-A change is done when types, lint and tests pass, the seed still loads, the export and import round trip still passes, and the affected screen works with both the seed data and an empty database.
+`npm audit --omit=dev` covers what the running app uses, and should report 0 vulnerabilities.
 
-## Privacy and security
-
-- **Nothing leaves your computer.** There's no telemetry, CDN or remote font, and Next's telemetry is turned off by `scripts/run-next.mjs`. `npm install` and `npm run dev` do use the network; `npm start` doesn't.
-- **Localhost only.** The server binds to `127.0.0.1`, and requests whose `Host` header isn't local are refused.
-- **There's no login.** Anything running on your computer can reach the app while it's running.
-- **The database isn't encrypted.** Anyone who can read the file or a backup can read the data, so treat backups accordingly.
-
-### Dependency audit
-
-Check with `npm audit --omit=dev`, which covers what the running app uses. It should report 0 vulnerabilities, and anything it does report needs looking at.
-
-A plain `npm audit` reported 20 moderate findings on 2026-11-03. They come from two advisories in development tools:
+A plain `npm audit` reported 20 moderate findings on 2026-11-03, from two advisories in development tools only:
 
 | Advisory | Comes in through | Why it doesn't affect the app |
 |---|---|---|
-| esbuild 0.24.2 or earlier: a website can read responses from esbuild's development server | `drizzle-kit` | Needs esbuild's server running, and no call to it was found in `drizzle-kit` or its loader. `drizzle-kit` only runs when generating a migration |
-| minimatch before 11.0.1: denial of service from crafted file patterns | ESLint and its plugins | ESLint reads patterns from this repo's own config, and only runs when linting. The worst realistic case is a slow lint |
+| esbuild 0.24.2 or earlier: a website can read responses from esbuild's development server | `drizzle-kit` | Needs esbuild's server running, which `drizzle-kit` doesn't do. It only runs when generating a migration |
+| minimatch before 11.0.1: denial of service from crafted patterns | ESLint and its plugins | Patterns come from this repo's own config. The worst case is a slow lint |
 
-**Don't run `npm audit fix --force`.** It proposes downgrades to very old versions, such as `eslint@4.0.0` and `drizzle-kit@0.18.1`, which would be likely to break linting and migrations. Normal upgrades don't clear these findings either.
-
-Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it reports a high or critical finding.
+**Don't run `npm audit fix --force`.** It proposes downgrades, such as `eslint@4.0.0` and `drizzle-kit@0.18.1`, that would break linting and migrations. Review the audit again when `drizzle-kit` 1.0 is stable, or if a high or critical finding appears.
 
 ## Status and roadmap
 
@@ -370,46 +752,40 @@ Look at the full audit again when `drizzle-kit` 1.0 goes stable, or if it report
 | 0: Foundations | Schema, migrations, history enforcement, seed, backup, export and import | Done |
 | 1: Core portfolio | Dashboard, timeline, detail pages and editing | Done |
 | 2: Management intelligence | Attention panel, resource views, risks, decision log, dependencies, drag-to-reschedule, version diffs | Done |
-| 3: Advanced planning | Time-varying allocation UI, what-if scenarios, planned against actual resource use, snapshots and trends, evidence repository | Done |
-| Beyond the brief | The timeline as a dependency matrix, with loop detection, chain tracing and a slip preview | Done |
-| Beyond the brief | Finance: cost lines, people's cost, budgets against forecast, and People, Costs and Combined timeline views | Done |
+| 3: Advanced planning | Time-varying allocations, what-if scenarios, planned against actual, trends, evidence repository | Done |
+| Beyond the brief | Dependency matrix with loop detection, chain tracing and a slip preview | Done |
+| Beyond the brief | Finance: cost lines, people's cost, budgets, and People, Costs and Combined timeline views | Done |
 
-Out of scope for now: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are kept in the parking lot in `instructions.md`, section 11.
+Deliberately out of scope: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are in the parking lot, `instructions.md` section 11.
 
-## Known limits
+---
 
-- **Not tested:** real screen-reader use and touch screens.
-- **Undo on the timeline** covers only the latest move and is lost on reload.
-- **Dragging** needs a pointer. Each marker also links to a page with **Move forecast**.
-- **Dependencies** can be added and removed on project and milestone pages, and in the dependency matrix, which also covers objectives. Objective pages show them read-only.
-- **The dependency matrix** gets hard to read beyond about 60 rows. Collapse rows, filter, or use **Only linked work**.
-- **The slip preview** moves one item at a time, and only dates. It doesn't account for people or capacity.
-- **A milestone's own history** doesn't show its dependency changes. They appear in the project's history and in Activity.
-- **Time booked on stopped work** stays on record but raises no prompt. It's listed on the person's page, not counted in load, and doesn't appear in the allocation grid.
-- **History recorded before an upgrade** isn't rewritten. Evidence added to a project before this was fixed still isn't attributed to it.
-- **Scenarios change allocations only**, not hires, requirements or priorities. The comparison can't show delivery dates, because nothing links time spent to when work lands.
-- **Actuals are only as good as their upkeep.** With no corrections, actual equals planned.
-- **Finance is a forecast only.** Actual spend isn't recorded, scenarios can't add cost lines (though their changes to bookings are costed), and trend snapshots don't include money.
-- **Trend snapshots need the app to be opened.** None are taken while it's closed, so gaps stay visible and aren't filled in afterwards.
+## Questions people ask
 
-## Troubleshooting
+**Is this a Jira, Asana or Monday replacement?** No. Those track tasks. This tracks objectives, projects, decision gates, capacity and cost at portfolio level, for the person deciding where the team's effort goes.
 
-**"This app only answers on localhost."** Open it at <http://127.0.0.1:3000> or `http://localhost:3000`, not through a computer name or IP address.
+**Does it support stage-gate or phase-gate processes?** Yes. Gates have decision owners, pre-registered acceptance criteria, evidence, and the outcomes GO, CONDITIONAL GO, PIVOT, NO-GO and DEFER, with conditions tracked until they're met.
 
-**The port is already in use.** Another copy is probably running. Stop it, or use `npm start -- -p 3001`.
+**Can it work for an academic lab or research group?** Yes. Objectives with hypotheses and evidence suit exploratory research, and people, leave and capacity cover a lab's staff. Costs and budgets can be used for grant budgets, though it doesn't produce funder reports.
 
-**`npm start` fails because there's no build.** Run `npm run build` first.
+**Does it need the internet or a server?** No. It runs on one computer and makes no network calls once installed.
 
-**The app shows no data, or the wrong data.** Check which database the terminal is using: `RND_DB_PATH` lasts as long as that terminal. Unset, the app uses `data/rnd.sqlite`.
+**Can my whole team use it?** Not at once. It's designed for one person, the lead, to maintain. The team appears as data.
 
-**"The database already holds data."** `npm run seed` won't overwrite anything. To replace the data, stop the app and run `npm run seed -- --force`, which backs up first.
+**Where is my data, and how do I get it out?** In one SQLite file. Export everything as JSON at any time from Settings.
 
-**"Import needs an empty database."** Run `npm run db:reset -- --yes` first, or use restore with a backup.
+**Does it use AI?** No. Every figure comes from deterministic, tested rules.
 
-**Browser tests can't start.** They use the installed Microsoft Edge, and need ports from 3100 upwards free.
+**What does it cost?** Nothing. It's MIT-licensed open source.
 
 ## Licence
 
 [MIT](LICENSE). You're free to use, change and share this code, including as a starting point for your own R&D management tool.
 
 The fonts in `src/fonts/` aren't covered by the MIT licence. They keep their own, the SIL Open Font License 1.1, which has to stay with them if you share them: [Cormorant Garamond](src/fonts/OFL-cormorant-garamond.txt) and [Jost](src/fonts/OFL-jost.txt).
+
+<!--
+Keywords for search: R&D portfolio management, research portfolio dashboard, stage-gate software, decision gate tracking,
+resource capacity planning, R&D resource management, lab management, research group management, biotech startup,
+deep tech startup, innovation portfolio, project portfolio management (PPM), open source, self-hosted, local-first, offline, SQLite, Next.js.
+-->
