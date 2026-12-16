@@ -5,6 +5,7 @@ import { formatMonth } from "@/domain/calendar-date";
 import { formatMoney, MAX_LINE_MONTHS, monthsFrom, placeLine, type WorkSpan } from "@/domain/finance";
 import { COST_CATEGORIES, COST_PROFILES, type CostCategory, type CostProfile, type CostTiming, type Currency } from "@/domain/vocabulary";
 import { COST_CATEGORY_LABELS, COST_PROFILE_LABELS, COST_TIMING_LABELS, UNPLACED_REASON_LABELS } from "@/ui/labels";
+import { MONTH_FORMAT_HINT, MONTH_PATTERN, MONTH_PLACEHOLDER } from "@/ui/forms/Fields";
 import forms from "@/ui/forms/forms.module.css";
 import styles from "./finance.module.css";
 
@@ -119,20 +120,25 @@ export function CostLineFields({ initial = BLANK, span, currency }: { initial?: 
       )}
 
       {effectiveTiming === "set_months" ? (
-        <div className={styles.monthPair}>
-          <div className={forms.field}>
-            <label htmlFor={`${id}-from`} className={forms.label}>
-              First month
-            </label>
-            <input id={`${id}-from`} name="fromMonth" type="month" required value={fromMonth} onChange={(event) => setFromMonth(event.target.value)} className={forms.input} />
+        <>
+          <div className={styles.monthPair}>
+            <div className={forms.field}>
+              <label htmlFor={`${id}-from`} className={forms.label}>
+                First month
+              </label>
+              <input id={`${id}-from`} name="fromMonth" type="month" required placeholder={MONTH_PLACEHOLDER} pattern={MONTH_PATTERN} title={MONTH_FORMAT_HINT} aria-describedby={`${id}-month-hint`} value={fromMonth} onChange={(event) => setFromMonth(event.target.value)} className={forms.input} />
+            </div>
+            <div className={forms.field}>
+              <label htmlFor={`${id}-to`} className={forms.label}>
+                Last month
+              </label>
+              <input id={`${id}-to`} name="toMonth" type="month" required placeholder={MONTH_PLACEHOLDER} pattern={MONTH_PATTERN} title={MONTH_FORMAT_HINT} aria-describedby={`${id}-month-hint`} value={toMonth} onChange={(event) => setToMonth(event.target.value)} className={forms.input} />
+            </div>
           </div>
-          <div className={forms.field}>
-            <label htmlFor={`${id}-to`} className={forms.label}>
-              Last month
-            </label>
-            <input id={`${id}-to`} name="toMonth" type="month" required value={toMonth} onChange={(event) => setToMonth(event.target.value)} className={forms.input} />
-          </div>
-        </div>
+          <p id={`${id}-month-hint`} className={forms.hint}>
+            {MONTH_FORMAT_HINT}
+          </p>
+        </>
       ) : null}
 
       {isCustom ? (

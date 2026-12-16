@@ -4,7 +4,7 @@ import { formatMoney, type WorkSpan } from "@/domain/finance";
 import type { Currency } from "@/domain/vocabulary";
 import { CostLineFields, type CostLineDraft } from "@/ui/finance/CostLineFields";
 import { ActionButton } from "@/ui/forms/ActionButton";
-import { Hidden, TextArea } from "@/ui/forms/Fields";
+import { Hidden, MONTH_FORMAT_HINT, MONTH_PATTERN, MONTH_PLACEHOLDER, TextArea } from "@/ui/forms/Fields";
 import { SidePanel } from "@/ui/forms/SidePanel";
 import forms from "@/ui/forms/forms.module.css";
 import { ArchivePanel } from "./shared-panels";
@@ -94,7 +94,10 @@ function MonthInput({ label, name }: { label: string; name: string }) {
       <label htmlFor={`month-${name}`} className={forms.label}>
         {label}
       </label>
-      <input id={`month-${name}`} name={name} type="month" required className={forms.input} />
+      <input id={`month-${name}`} name={name} type="month" required placeholder={MONTH_PLACEHOLDER} pattern={MONTH_PATTERN} title={MONTH_FORMAT_HINT} aria-describedby={`month-${name}-hint`} className={forms.input} />
+      <p id={`month-${name}-hint`} className={forms.hint}>
+        {MONTH_FORMAT_HINT}
+      </p>
     </div>
   );
 }

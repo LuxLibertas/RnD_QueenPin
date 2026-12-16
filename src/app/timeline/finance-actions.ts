@@ -13,7 +13,7 @@ const optionalMonth = (label: string) =>
     .string()
     .optional()
     .transform((value) => (value ? `${value}-01` : null))
-    .refine((value) => value === null || isCalendarDate(value), `${label} must be a real month.`);
+    .refine((value) => value === null || isCalendarDate(value), `${label} must be a real month, as YYYY-MM, for example 2027-01.`);
 
 /** Whole currency units. Commas and spaces are allowed, as people type them. */
 const optionalAmount = z

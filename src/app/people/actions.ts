@@ -124,7 +124,7 @@ export async function setCostRateAction(_previous: ActionResult, formData: FormD
       id: z.string(),
       effectiveFrom: z
         .string()
-        .regex(/^\d{4}-\d{2}$/, "Choose the first month it applies to.")
+        .regex(/^\d{4}-\d{2}$/, "Give the first month it applies to as YYYY-MM, for example 2027-01.")
         .transform((value) => `${value}-01`),
       monthlyCost: z
         .string()
