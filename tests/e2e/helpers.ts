@@ -13,7 +13,8 @@ export const test = base.extend<{ watchdog: void }>({
       const problems: string[] = [];
       const foreign: string[] = [];
       page.on("console", (message) => {
-        if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
+        // The location names the resource, which "Failed to load resource" alone doesn't.
+        if (message.type() === "error" || message.type() === "warning") problems.push(`${message.text()} (${message.location().url || "no URL"})`);
       });
       page.on("pageerror", (error) => problems.push(error.message));
       page.on("request", (request) => {
