@@ -74,18 +74,22 @@ decisions. Single user, localhost, no cloud, no AI features.
 - Seed data still loads; export/import round-trip still passes.
 - The affected screen works with both the seed data and an empty database.
 - `CLAUDE.md` Architecture/Commands updated if anything changed.
+- After a push, CI passes on GitHub.
 
 ## Architecture
 Decisions and their reasoning are in `docs/decisions/`.
 
 - **Stack:** Next.js 16 (App Router), TypeScript 6 (strict), SQLite via better-sqlite3,
-  Drizzle ORM, zod, CSS Modules with tokens in `src/app/globals.css`, custom SVG for
+  Drizzle ORM, zod, `marked` (About page), CSS Modules with tokens in `src/app/globals.css`, custom SVG for
   charts, Vitest. Fonts are self-hosted from `src/fonts/`.
+- **Installs:** `.npmrc` sets `ignore-scripts=true` (ADR 0012), so no dependency runs code on install and
+  better-sqlite3 uses its bundled binary. When adding a dependency, check it doesn't need its install script.
 - **Theme:** every colour, shadow and radius is a token in `globals.css`, with light and dark values; the OS
   setting picks the theme. No colour literals in components. A new or changed token needs its text pairs at 4.5:1 in
   both themes, and chart hues need the dataviz palette validator. Magnitude shading goes through `heatBackground`.
 - **Data flow:** Server Components read, Server Actions write. Route handlers only serve
-  downloads and the search index. No client cache or state library.
+  downloads and the search index. No client cache or state library. The one background job, automatic
+  backups, starts in `src/instrumentation.ts`.
 - **Parent modelling:** a `work_item` supertype for objectives and projects. Children have
   one `work_item_id`. Mixed-type links (`dependency`, `evidence_link`, `rebaseline`) use
   exclusive-arc columns with a CHECK.
@@ -119,7 +123,11 @@ Decisions and their reasoning are in `docs/decisions/`.
   `src/domain/dsm.ts` from the Gantt's own rows and `describeLinks`. A collapsed work item stands for its milestones.
   `linkRefusal` in `src/domain/dependencies.ts` is the one rule for what can't be linked, used by the matrix and the
   service. The slip preview (`rippleOf`) runs `analyseDependencies` on a copy of the plan and saves nothing.
-
+- **Backups:** the server checks at start and hourly, and takes one when the last `auto` backup is the Settings
+  interval old in calendar days (ADR 0013). Only `auto` files are pruned, never manual backups or safety copies.
+  Backups, restores and imports run through `exclusive` in `backup.ts`, and a backup is written as `.partial`
+  then renamed. Pages read the status from memory and never touch the backup folder. A background failure is
+  shown on every page, not thrown.
 - **About:** `/about` renders the shipped `README.md` and `LICENSE` on each visit through `renderReadme` in
   `src/server/queries/about.ts` (`marked`): headings drop a level and get GitHub anchors, pictures go, links to repo
   paths become text. So the README is the in-app manual: keep its `#anchor` links valid (a test checks them).
@@ -130,17 +138,22 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `src/server/db/` | Connection, schema, migration runner, `invariants.ts` |
 | `src/server/services/` | Writes: transaction, then `change_event` in the same transaction |
 | `src/server/queries/` | Read models for screens |
-| `src/server/data-transfer/` | Export, import, backup, restore |
+| `src/server/data-transfer/` | Export, import, backup (manual and automatic), restore |
 | `src/server/seed/` | Demo portfolio, built through the real services |
-| `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. `src/app/_panels/` holds the quick-edit side panels; `src/app/*/actions.ts` the Server Actions, which all go through `runAction` in `src/server/action-helpers.ts`. |
+| `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. `src/app/_panels/` holds the quick-edit side panels; `src/app/*/actions.ts` the Server Actions. Form actions go through `runAction` in `src/server/action-helpers.ts`; file uploads, backup and restore, and the snapshot trigger can't, and handle their own errors. |
+| `src/instrumentation.ts` | Starts the automatic backups when the server starts |
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
 | `data/` | Real database and backups (gitignored) |
+| `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build. Browser tests stay local (they need Edge). |
 
 **When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. Nor do scenario edits, actuals or evidence corrections. A trend snapshot is the one write with no `change_event` (ADR 0007). History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
 
 **When changing the schema:**
 - Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.
+- When a table rebuild adds columns, drizzle-kit's `INSERT … SELECT` copies them from the old table, which
+  lacks them. Remove them from both lists before the migration is first applied (0010, 0012), and test
+  migrating a saved row in place.
 - A drizzle-kit table rebuild drops that table's triggers, so recreate them in a custom
   migration (`npx drizzle-kit generate --custom --name=...`). The invariant test fails if
   any is missing.
@@ -152,7 +165,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 ## Commands
 | Command | What it does |
 |---|---|
-| `npm install` | Install dependencies. `.npmrc` sets `ignore-scripts=true` (better-sqlite3 ships prebuilt binaries); run a needed one with `npm rebuild <pkg> --ignore-scripts=false` |
+| `npm install` | Install dependencies, without install scripts (ADR 0012). Run one that's needed with `npm rebuild <pkg> --ignore-scripts=false` |
 | `npm run build`, then `npm start` | Normal use, at http://127.0.0.1:3000. `start` applies pending migrations first. |
 | `npm run dev` | Development only: `next dev` contacts the npm registry |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
