@@ -7,7 +7,7 @@ AGENTS.md
 coverage/
 
 # Real portfolio data and backups never go to git.
-data/
+/data/
 
 .env
 .env.*

@@ -741,6 +741,8 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 - [0009: The timeline as a dependency matrix](docs/decisions/0009-dependency-matrix.md)
 - [0010: The executive dashboard summarises, and the lists hold the detail](docs/decisions/0010-executive-dashboard-summaries.md)
 - [0011: Finance is a layer on the plan, not a separate budget](docs/decisions/0011-finance-layer.md)
+- [0012: No dependency install scripts](docs/decisions/0012-no-dependency-install-scripts.md)
+- [0013: Automatic backups](docs/decisions/0013-automatic-backups.md)
 
 ## Testing
 
