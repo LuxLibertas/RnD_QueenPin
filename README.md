@@ -298,7 +298,7 @@ After that, a good order is:
 
 ### Finding your way around
 
-The **sidebar** on the left reaches every main screen: Executive Dashboard, Objectives, Projects, Milestones & Gates, People & Resources, Portfolio Timeline, Risks & Decisions and Settings.
+The **sidebar** on the left reaches every main screen: Executive Dashboard, Objectives, Projects, Milestones & Gates, People & Resources, Portfolio Timeline, Risks & Decisions, Settings and About.
 
 - **Search** (top of the sidebar, or **/** or **Ctrl+K**, or **Cmd+K** on a Mac) finds any record by name, archived ones included.
 - **Keyboard shortcuts**: press **?** to list them all. Press **g** and then a letter to jump to a screen.
@@ -319,6 +319,7 @@ The **sidebar** on the left reaches every main screen: Executive Dashboard, Obje
 | `g` `t` | Portfolio Timeline |
 | `g` `r` | Risks & Decisions |
 | `g` `s` | Settings |
+| `g` `a` | About |
 
 Shortcuts don't fire while you're typing in a field.
 
@@ -513,6 +514,10 @@ Five tabs:
 - **Import an export**: load an export into an empty database.
 - **Restore from a backup file**: for a backup kept elsewhere. The file is checked before anything changes, and you're asked to confirm.
 
+### About (`/about`)
+
+This manual, read in the app without opening the repository, followed by the MIT licence. It also shows who developed the app and which version you're running.
+
 ## 7. How do I...?
 
 **...run a gate review?** Open the gate. Make sure *The question* and the acceptance criteria are filled in, and lock the criteria early. Add evidence as it arrives. At the meeting, **Record decision** with the outcome and rationale. For a CONDITIONAL GO, add the conditions with due dates, and **Resolve** each one later.
@@ -664,7 +669,7 @@ Read [`CLAUDE.md`](CLAUDE.md) before changing anything. It's the working guidanc
 | Fonts | Self-hosted Cormorant Garamond and Jost |
 | Tests | Vitest, Playwright with axe, and a Python oracle for the finance arithmetic |
 
-There are six runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm` and `zod`. Versions are pinned and the lockfile is committed.
+There are seven runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm`, `zod` and `marked`, which turns this README into the in-app About page. Versions are pinned and the lockfile is committed.
 
 ## Commands
 

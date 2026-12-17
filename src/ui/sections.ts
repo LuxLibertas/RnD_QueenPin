@@ -1,4 +1,4 @@
-export type IconName = "dashboard" | "objectives" | "projects" | "gates" | "people" | "timeline" | "risks" | "settings";
+export type IconName = "dashboard" | "objectives" | "projects" | "gates" | "people" | "timeline" | "risks" | "settings" | "about";
 
 export interface Section {
   href: string;
@@ -8,7 +8,7 @@ export interface Section {
   shortcut: string;
 }
 
-// Order and wording come from the brief (6.1).
+// Order and wording come from the brief (6.1); About, the manual and licence, comes last.
 export const SECTIONS: readonly Section[] = [
   { href: "/", label: "Executive Dashboard", icon: "dashboard", shortcut: "d" },
   { href: "/objectives", label: "Objectives", icon: "objectives", shortcut: "o" },
@@ -18,4 +18,5 @@ export const SECTIONS: readonly Section[] = [
   { href: "/timeline", label: "Portfolio Timeline", icon: "timeline", shortcut: "t" },
   { href: "/risks-decisions", label: "Risks & Decisions", icon: "risks", shortcut: "r" },
   { href: "/settings", label: "Settings", icon: "settings", shortcut: "s" },
+  { href: "/about", label: "About", icon: "about", shortcut: "a" },
 ];

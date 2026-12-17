@@ -26,6 +26,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <circle cx="7" cy="14" r="2" />
     </>
   ),
+  about: (
+    <>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 9v5M10 6.25v.01" />
+    </>
+  ),
 };
 
 export function Icon({ name }: { name: IconName }) {

@@ -54,6 +54,7 @@ export const SCREENS = [
   { path: "/timeline", title: "Portfolio Timeline" },
   { path: "/risks-decisions", title: "Risks & Decisions" },
   { path: "/settings", title: "Settings" },
+  { path: "/about", title: "About" },
 ] as const;
 
 /** Tabs within a section: each is a view of its own, but not another stop in the sidebar. */

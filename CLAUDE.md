@@ -120,6 +120,10 @@ Decisions and their reasoning are in `docs/decisions/`.
   `linkRefusal` in `src/domain/dependencies.ts` is the one rule for what can't be linked, used by the matrix and the
   service. The slip preview (`rippleOf`) runs `analyseDependencies` on a copy of the plan and saves nothing.
 
+- **About:** `/about` renders the shipped `README.md` and `LICENSE` on each visit through `renderReadme` in
+  `src/server/queries/about.ts` (`marked`): headings drop a level and get GitHub anchors, pictures go, links to repo
+  paths become text. So the README is the in-app manual: keep its `#anchor` links valid (a test checks them).
+
 | Path | Responsibility |
 |---|---|
 | `src/domain/` | Pure functions and vocabularies. No database, React or Node (ESLint enforces this). Takes `today` and thresholds as arguments. |
