@@ -18,7 +18,8 @@ const packageJson = z.object({ version: z.string().min(1) });
 
 /** The README and licence that ship with the app, read on each visit so the page always matches the files. */
 export function getAboutContent(root: string = process.cwd()): AboutContent {
-  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+  // The app runs from its own folder and is never packaged with traced output, so Turbopack needn't trace these.
+  const read = (file: string) => readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ root, file), "utf8");
   return {
     version: packageJson.parse(JSON.parse(read("package.json"))).version,
     readmeHtml: renderReadme(read("README.md")),

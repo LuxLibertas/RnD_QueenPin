@@ -772,6 +772,14 @@ A plain `npm audit` reported 4 moderate findings on 2026-12-17, all from one adv
 
 **Don't run `npm audit fix --force`.** It proposes downgrading `drizzle-kit` to 0.18.1, which would break migrations. Review the audit again when `drizzle-kit` 1.0 is stable, or if a high or critical finding appears.
 
+Everything else was at its latest version on 2026-12-17, apart from three held back on purpose:
+
+| Package | Held at | Why |
+|---|---|---|
+| `eslint` | 9.39.5, the last 9.x | `eslint-config-next` bundles `eslint-plugin-react`, `-import` and `-jsx-a11y`, which don't support ESLint 10 yet |
+| `typescript` | 6.0.x | `typescript-eslint` and `eslint-config-next` support TypeScript below 6.1 only |
+| `@types/node` | 24.x | It matches the Node.js version the app runs on |
+
 ## Status and roadmap
 
 | Phase | Scope | Status |
