@@ -751,6 +751,7 @@ npm run test:e2e
 - **Finance** is also checked against `tests/oracle/finance_oracle.py`, which uses only the Python standard library. It writes random cases to a committed fixture, which `npm test` compares unit for unit. Set `FINANCE_ORACLE_FIXTURE` to test another file.
 - **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also fails on console errors, serious axe accessibility findings and any request leaving the machine. It needs ports from 3100 upwards free.
 - Tests never touch `data/rnd.sqlite`.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, `npm test` and a production build on every push to `main` and every pull request. The browser tests need Edge, so they run locally.
 - ESLint skips `.claude/`, where Claude Code keeps temporary git worktrees.
 
 **Definition of done for a change:** types, lint and tests pass. The seed still loads. The export and import round trip still passes. The affected screen works with both the seed data and an empty database.
@@ -759,14 +760,13 @@ npm run test:e2e
 
 `npm audit --omit=dev` covers what the running app uses, and should report 0 vulnerabilities.
 
-A plain `npm audit` reported 20 moderate findings on 2026-11-03, from two advisories in development tools only:
+A plain `npm audit` reported 4 moderate findings on 2026-12-17, all from one advisory in a development tool:
 
 | Advisory | Comes in through | Why it doesn't affect the app |
 |---|---|---|
 | esbuild 0.24.2 or earlier: a website can read responses from esbuild's development server | `drizzle-kit` | Needs esbuild's server running, which `drizzle-kit` doesn't do. It only runs when generating a migration |
-| minimatch before 11.0.1: denial of service from crafted patterns | ESLint and its plugins | Patterns come from this repo's own config. The worst case is a slow lint |
 
-**Don't run `npm audit fix --force`.** It proposes downgrades, such as `eslint@4.0.0` and `drizzle-kit@0.18.1`, that would break linting and migrations. Review the audit again when `drizzle-kit` 1.0 is stable, or if a high or critical finding appears.
+**Don't run `npm audit fix --force`.** It proposes downgrading `drizzle-kit` to 0.18.1, which would break migrations. Review the audit again when `drizzle-kit` 1.0 is stable, or if a high or critical finding appears.
 
 ## Status and roadmap
 
