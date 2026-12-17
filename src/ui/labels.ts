@@ -1,4 +1,5 @@
 // Display wording for stored values. The stored values stay stable; only this file is British English prose.
+import type { BackupLabel } from "@/domain/backups";
 import type { LinkState } from "@/domain/dependencies";
 import type { UnplacedReason } from "@/domain/finance";
 import type { WorkItemFacts } from "@/domain/portfolio";
@@ -171,4 +172,12 @@ export const UNPLACED_REASON_LABELS: Readonly<Record<UnplacedReason, string>> = 
   no_start: "The work has no start date, so this line can't be placed. Set months on it, or give the work dates.",
   no_end: "The work has no end date, so this line can't be placed. Set months on it, or give the work an end.",
   ends_before_start: "The work's dates cross (it ends before it starts), so this line can't be placed.",
+};
+
+export const BACKUP_LABELS_TEXT: Readonly<Record<BackupLabel, string>> = {
+  manual: "Manual",
+  auto: "Automatic",
+  "pre-migration": "Before an update",
+  "pre-restore": "Before a restore",
+  "pre-reset": "Before a reset",
 };

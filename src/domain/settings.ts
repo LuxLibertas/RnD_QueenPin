@@ -23,6 +23,10 @@ export interface AppSettings {
   currency: Currency;
   /** A forecast more than this whole percentage over its budget is flagged. */
   budgetTolerancePercent: number;
+  /** An automatic backup is taken while the app runs once the last one is this many days old. 0 turns them off. */
+  autoBackupIntervalDays: number;
+  /** How many automatic backups are kept. Older ones are deleted; other backups never are. */
+  autoBackupsKept: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -42,4 +46,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   snapshotIntervalDays: 7,
   currency: "GBP",
   budgetTolerancePercent: 5,
+  autoBackupIntervalDays: 1,
+  autoBackupsKept: 14,
 };

@@ -509,7 +509,7 @@ Five tabs:
 
 - **Preferences and thresholds**: every threshold the flags use. Choose **Edit** to change them. See [Settings](#9-settings).
 - **Legend**: what every mark and colour means.
-- **Backups**: **Back up now**, and a list of existing backups.
+- **Backups**: when the last one was taken, whether automatic backups are on, **Back up now**, and the newest backups with what each is for.
 - **Export**: **Download a full export (JSON)**.
 - **Import an export**: load an export into an empty database.
 - **Restore from a backup file**: for a backup kept elsewhere. The file is checked before anything changes, and you're asked to confirm.
@@ -576,6 +576,8 @@ Every automatic flag reads its threshold from **Settings → Preferences and thr
 | Currency | GBP | The currency amounts are shown in. Display only: nothing is converted |
 | Budget tolerance | 5% | How far over budget a forecast can go before it's flagged |
 | Backup folder | Empty | Where backups go. Empty means a `backups` folder beside the database |
+| Days between automatic backups | 1 | How old the last automatic backup must be before the running app takes another. 0 turns them off |
+| Automatic backups to keep | 14 | Older automatic backups are deleted. Manual backups and safety copies never are |
 
 ## 10. Looking after your data
 
@@ -588,7 +590,8 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 | Export to JSON | **Download a full export (JSON)** | `npm run export -- <file>` |
 | Import an export | **Import an export** | `npm run import -- <file>` |
 
-- **Back up somewhere else as well.** By default, backups sit on the same disk as the database. Set **Backup folder** to a synced or external location, such as OneDrive, Dropbox or a USB drive.
+- **Backups happen by themselves.** While the app is running it takes an automatic backup every day, and keeps the newest 14. Settings shows when the last backup was taken. If one fails, for example because the backup drive isn't connected, every page says so until a backup works again.
+- **Back up somewhere else as well.** By default, backups sit on the same disk as the database, and Settings warns about it. Set **Backup folder** to a synced or external location, such as OneDrive, Dropbox or a USB drive.
 - **A backup or an export?** A backup is an exact copy of the database, and it's the one to rely on. An export is readable JSON holding the same data, useful for inspection or for moving to another machine.
 - **Safety copies are automatic.** Restoring, resetting, re-seeding and upgrading all back up a database that holds data first. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
 - **Import needs an empty database.** On one that already holds data it's refused. Restore a backup instead, or reset first with `npm run db:reset -- --yes`, which also backs up first.
@@ -613,6 +616,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 - **Actuals are only as good as their upkeep.** With no corrections, actual equals planned.
 - **Finance is a forecast.** Actual spend isn't recorded. Scenarios can't add cost lines, though their changes to bookings are costed. Trend snapshots don't include money.
 - **Trend snapshots need the app to be opened.** Gaps aren't filled in afterwards.
+- **Automatic backups need the app to be running.** Nothing is backed up while it's stopped.
 - **Objective pages show dependencies read-only.** Edit them on project and milestone pages, or in the dependency matrix.
 
 ## 13. Troubleshooting

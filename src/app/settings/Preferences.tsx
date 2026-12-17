@@ -36,6 +36,8 @@ export function Preferences({ settings }: { settings: AppSettings }) {
     ["Money is shown in", CURRENCY_LABELS[settings.currency]],
     ["Over budget means more than", `${settings.budgetTolerancePercent}% above it`],
     ["Backups are saved to", settings.backupDir ?? "The default folder, beside the database"],
+    ["Automatic backups are taken", settings.autoBackupIntervalDays === 0 ? "Never (off)" : settings.autoBackupIntervalDays === 1 ? "Every day" : `Every ${settings.autoBackupIntervalDays} days`],
+    ["Automatic backups kept", `The newest ${settings.autoBackupsKept}`],
   ];
 
   return (
@@ -76,6 +78,8 @@ export function Preferences({ settings }: { settings: AppSettings }) {
             />
             <NumberField label="Budget tolerance (%)" name="budgetTolerancePercent" required min={0} max={100} step={1} defaultValue={settings.budgetTolerancePercent} />
             <TextField label="Backup folder" name="backupDir" hint="Leave empty for the default folder beside the database." defaultValue={settings.backupDir} />
+            <NumberField label="Days between automatic backups" name="autoBackupIntervalDays" required min={0} step={1} hint="0 turns automatic backups off." defaultValue={settings.autoBackupIntervalDays} />
+            <NumberField label="Automatic backups to keep" name="autoBackupsKept" required min={1} step={1} hint="Older automatic backups are deleted. Manual backups and safety copies never are." defaultValue={settings.autoBackupsKept} />
           </SidePanel>
         </div>
         <dl className={styles.preferences}>

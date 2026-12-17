@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { baseUrl, expect, test } from "./helpers";
+import { baseUrl, expect, openPanel, test } from "./helpers";
 
 test.use({ baseURL: baseUrl("mutable") });
 test.describe.configure({ mode: "serial" });
@@ -29,6 +29,19 @@ async function exportedTables(page: Page): Promise<string> {
 function restorePanel(page: Page) {
   return page.locator("section", { has: page.getByRole("heading", { name: "Restore from a backup file" }) });
 }
+
+test("an automatic backup is taken when the app starts, and the card says when", async ({ page }) => {
+  // The server checks in the background as it starts, so allow a moment for the first one.
+  await expect(async () => {
+    await page.goto("/settings");
+    await expect(page.locator("tbody tr", { hasText: "Automatic" })).toHaveCount(1);
+  }).toPass({ timeout: 10_000 });
+  const card = page.getByRole("region", { name: "Backups" });
+  await expect(card).toContainText(/Last backup.*\(today\)/s);
+  await expect(card).toContainText("Every day while the app is running. The newest 14 automatic backups are kept.");
+  await expect(card).not.toContainText("Overdue");
+  await expect(card).toContainText("Same disk");
+});
 
 test("a backup appears in the list", async ({ page }) => {
   seedTables = await exportedTables(page);
@@ -89,4 +102,29 @@ test("restoring a backup takes a safety copy first, and that copy brings everyth
   await safety.getByRole("dialog").getByRole("button", { name: "Replace data" }).click();
   await expect(page.getByText(/Done: Restored/)).toBeVisible();
   expect(await exportedTables(page)).toBe(seedTables);
+});
+
+test("Back up now explains a backup folder it can't write to, instead of failing", async ({ page }) => {
+  const notAFolder = path.join(WORK, "not-a-folder.txt");
+  fs.writeFileSync(notAFolder, "a file where the folder should be");
+  const setBackupFolder = async (value: string) => {
+    await page.goto("/settings");
+    const dialog = await openPanel(page, "Edit");
+    await dialog.getByLabel("Backup folder").fill(value);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  try {
+    await setBackupFolder(notAFolder);
+    // Settings still opens, because it's where the folder gets fixed.
+    await expect(page.getByRole("region", { name: "Backups" })).toContainText("Backup folder problem");
+    await page.getByRole("button", { name: "Back up now" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /The backup folder .* can't be used/ })).toBeVisible();
+  } finally {
+    // Later specs share this server, so put the default folder back even if a step above failed.
+    await setBackupFolder("");
+  }
+  await page.getByRole("button", { name: "Back up now" }).click();
+  await expect(page.getByText(/Done: Backed up to/)).toBeVisible();
 });

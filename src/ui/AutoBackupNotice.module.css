@@ -1,0 +1,13 @@
+.notice {
+  max-width: 70rem;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--status-warn);
+  border-radius: var(--radius-s);
+  background: var(--status-warn-bg);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin-right: var(--space-2);
+}

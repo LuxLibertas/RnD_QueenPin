@@ -2,8 +2,11 @@
 
 import { useActionState, useRef, useState } from "react";
 import type { BackupInfo } from "@/server/data-transfer/backup";
+import type { BackupSummary } from "@/server/queries/backups";
 import { IDLE_RESULT, type ActionResult } from "@/ui/action-result";
-import { formatBytes, formatDateTime } from "@/ui/format";
+import { Badge } from "@/ui/Badge";
+import { formatAge, formatBytes, formatDateTime } from "@/ui/format";
+import { BACKUP_LABELS_TEXT } from "@/ui/labels";
 import { backupNow, importExportFile, restoreBackup, restoreUploadedFile } from "./actions";
 import styles from "./settings.module.css";
 
@@ -49,6 +52,7 @@ function BackupRow({ backup }: { backup: BackupInfo }) {
     <tr>
       <td>{formatDateTime(backup.modifiedAt)}</td>
       <td>{backup.fileName}</td>
+      <td>{backup.label === null ? "Other" : BACKUP_LABELS_TEXT[backup.label]}</td>
       <td className={styles.number}>{formatBytes(backup.sizeBytes)}</td>
       <td className={styles.rowAction}>
         <form id={formId} action={action}>
@@ -66,7 +70,13 @@ function BackupRow({ backup }: { backup: BackupInfo }) {
   );
 }
 
-export function BackupPanel({ backups, backupDir }: { backups: BackupInfo[]; backupDir: string }) {
+function autoBackupWording(intervalDays: number, kept: number): string {
+  const every = intervalDays === 1 ? "Every day" : `Every ${intervalDays} days`;
+  const keeps = kept === 1 ? "Only the newest automatic backup is kept." : `The newest ${kept} automatic backups are kept.`;
+  return `${every} while the app is running. ${keeps}`;
+}
+
+export function BackupPanel({ backups, backupDir, summary }: { backups: BackupInfo[]; backupDir: string; summary: BackupSummary }) {
   const [result, action, isPending] = useActionState(backupNow, IDLE_RESULT);
   return (
     <section className={styles.card} aria-labelledby="backup-title">
@@ -74,6 +84,45 @@ export function BackupPanel({ backups, backupDir }: { backups: BackupInfo[]; bac
       <p className={styles.help}>
         A backup is a complete copy of the database, saved to <code>{backupDir}</code>.
       </p>
+      <dl className={styles.facts}>
+        <div>
+          <dt>Last backup</dt>
+          <dd>
+            {summary.lastBackupAt === null ? "None yet" : `${formatDateTime(summary.lastBackupAt)} (${formatAge(summary.lastBackupAgeDays).toLowerCase()})`}{" "}
+            {summary.isOverdue ? <Badge tone="warn">Overdue</Badge> : null}
+          </dd>
+        </div>
+        <div>
+          <dt>Automatic backups</dt>
+          <dd>
+            {summary.autoBackupIntervalDays === 0 ? (
+              <>
+                <Badge tone="warn">Off</Badge> Turn them on in Preferences and thresholds.
+              </>
+            ) : (
+              autoBackupWording(summary.autoBackupIntervalDays, summary.autoBackupsKept)
+            )}
+          </dd>
+        </div>
+      </dl>
+      {summary.folderProblem !== null ? (
+        <p className={styles.failure}>
+          <strong>Backup folder problem: </strong>
+          {summary.folderProblem}
+        </p>
+      ) : null}
+      {summary.autoBackupFailure !== null && summary.autoBackupFailure !== summary.folderProblem ? (
+        <p className={styles.failure}>
+          <strong>The last automatic backup failed: </strong>
+          {summary.autoBackupFailure}
+        </p>
+      ) : null}
+      {summary.isOnSameDisk === true ? (
+        <p className={styles.help}>
+          <Badge tone="warn">Same disk</Badge> These backups are on the same disk as the database, so one disk failure would lose both. Choose a synced or
+          external <strong>Backup folder</strong> in Preferences and thresholds.
+        </p>
+      ) : null}
       <form action={action}>
         <button type="submit" className={styles.primaryButton} disabled={isPending}>
           {isPending ? "Backing up…" : "Back up now"}
@@ -88,6 +137,7 @@ export function BackupPanel({ backups, backupDir }: { backups: BackupInfo[]; bac
               <tr>
                 <th scope="col">Taken</th>
                 <th scope="col">File</th>
+                <th scope="col">Kind</th>
                 <th scope="col" className={styles.number}>
                   Size
                 </th>

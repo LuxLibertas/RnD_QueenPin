@@ -26,9 +26,15 @@ export function getSettings(db: Db): AppSettings {
     snapshotIntervalDays: row.snapshotIntervalDays,
     currency: row.currency as Currency,
     budgetTolerancePercent: row.budgetTolerancePercent,
+    autoBackupIntervalDays: row.autoBackupIntervalDays,
+    autoBackupsKept: row.autoBackupsKept,
   };
 }
 
+/**
+ * Reads only the backup folder, which every schema version has, so a safety backup still works on a database that's
+ * behind on migrations and lacks newer settings columns.
+ */
 export function resolveBackupDir(db: Db): string {
-  return getSettings(db).backupDir ?? defaultBackupDir();
+  return db.select({ backupDir: settings.backupDir }).from(settings).get()?.backupDir ?? defaultBackupDir();
 }

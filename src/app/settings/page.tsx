@@ -1,5 +1,5 @@
-import { listBackups } from "@/server/data-transfer/backup";
 import { getConnection } from "@/server/db/client";
+import { getBackupOverview } from "@/server/queries/backups";
 import { getDatabaseStatus } from "@/server/queries/overview";
 import { getSettings, resolveBackupDir } from "@/server/queries/settings";
 import { pluralise } from "@/ui/format";
@@ -44,7 +44,7 @@ export default function SettingsPage() {
         </a>
       </section>
 
-      <BackupPanel backups={listBackups(backupDir).slice(0, 10)} backupDir={backupDir} />
+      <BackupPanel {...getBackupOverview({ backupDir, dbPath: filePath, isDatabaseEmpty: status.isEmpty, settings, now: new Date() })} backupDir={backupDir} />
       <ImportPanel isEmpty={status.isEmpty} />
       <RestoreFilePanel />
       <Preferences settings={settings} />

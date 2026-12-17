@@ -6,7 +6,7 @@ import { z } from "zod";
 import { CAPACITY_DISPLAY_UNITS, CURRENCIES } from "@/domain/vocabulary";
 import { fields, runAction } from "@/server/action-helpers";
 import { saveSettings } from "@/server/services/settings";
-import { backupDatabase, InvalidDataFileError, listBackups, restoreDatabase } from "@/server/data-transfer/backup";
+import { backupDatabase, describeBackupFolderError, exclusive, InvalidDataFileError, listBackups, restoreDatabase } from "@/server/data-transfer/backup";
 import { ImportRejectedError, importIntoEmptyDatabase, parseExport } from "@/server/data-transfer/export-import";
 import { closeConnection, getConnection } from "@/server/db/client";
 import { defaultDbPath, migrationsDir } from "@/server/paths";
@@ -51,6 +51,8 @@ export async function savePreferences(_previous: ActionResult, formData: FormDat
       currency: z.enum(CURRENCIES),
       budgetTolerancePercent: z.coerce.number().int("The budget tolerance must be a whole percentage.").min(0, "The budget tolerance must be between 0 and 100%.").max(100, "The budget tolerance must be between 0 and 100%."),
       backupDir: fields.optionalText,
+      autoBackupIntervalDays: z.coerce.number().int("Days between automatic backups must be a whole number.").min(0, "Days between automatic backups can't be negative. Use 0 to turn them off."),
+      autoBackupsKept: z.coerce.number().int("Automatic backups kept must be a whole number.").min(1, "Keep at least one automatic backup."),
     }),
     formData,
     (input, { ctx }) => {
@@ -60,9 +62,22 @@ export async function savePreferences(_previous: ActionResult, formData: FormDat
   );
 }
 
+/** A folder that can't be written to, such as a removed drive, is a message on the page. Anything else is a bug. */
 export async function backupNow(): Promise<ActionResult> {
-  const { sqlite, db } = getConnection();
-  const backupPath = await backupDatabase(sqlite, resolveBackupDir(db), "manual");
+  // The connection is fetched inside the lock: a restore that ran first will have replaced it.
+  let backupDir = "";
+  let backupPath: string;
+  try {
+    backupPath = await exclusive(async () => {
+      const { sqlite, db } = getConnection();
+      backupDir = resolveBackupDir(db);
+      return backupDatabase(sqlite, backupDir, "manual");
+    });
+  } catch (error) {
+    const message = describeBackupFolderError(error, backupDir);
+    if (message === null) throw error;
+    return { status: "error", message };
+  }
   revalidatePath("/settings");
   return { status: "success", message: `Backed up to ${backupPath}` };
 }
@@ -73,7 +88,7 @@ export async function importExportFile(_previous: ActionResult, formData: FormDa
 
   try {
     const file = parseExport(await parsed.data.text());
-    importIntoEmptyDatabase(file, replaceOptions());
+    await exclusive(async () => importIntoEmptyDatabase(file, replaceOptions()));
   } catch (error) {
     return asRejection(error);
   }
@@ -93,7 +108,7 @@ export async function restoreBackup(_previous: ActionResult, formData: FormData)
   if (!backup) return { status: "error", message: "That backup no longer exists." };
 
   try {
-    const { safetyBackupPath } = await restoreDatabase(backup.filePath, replaceOptions());
+    const { safetyBackupPath } = await exclusive(() => restoreDatabase(backup.filePath, replaceOptions()));
     revalidatePath("/", "layout");
     return { status: "success", message: restoredMessage(safetyBackupPath) };
   } catch (error) {
@@ -108,7 +123,7 @@ export async function restoreUploadedFile(_previous: ActionResult, formData: For
   const staged = `${defaultDbPath()}.upload`;
   fs.writeFileSync(staged, Buffer.from(await parsed.data.arrayBuffer()));
   try {
-    const { safetyBackupPath } = await restoreDatabase(staged, replaceOptions());
+    const { safetyBackupPath } = await exclusive(() => restoreDatabase(staged, replaceOptions()));
     revalidatePath("/", "layout");
     return { status: "success", message: restoredMessage(safetyBackupPath) };
   } catch (error) {

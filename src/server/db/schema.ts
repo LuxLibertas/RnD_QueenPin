@@ -996,6 +996,8 @@ export const settings = sqliteTable(
     snapshotIntervalDays: integer("snapshot_interval_days").notNull().default(7),
     currency: text("currency").notNull().default("GBP"),
     budgetTolerancePercent: integer("budget_tolerance_percent").notNull().default(5),
+    autoBackupIntervalDays: integer("auto_backup_interval_days").notNull().default(1),
+    autoBackupsKept: integer("auto_backups_kept").notNull().default(14),
   },
   () => [
     check("settings_single_row", sql.raw(`"id" = 1`)),
@@ -1008,5 +1010,7 @@ export const settings = sqliteTable(
     check("settings_critical_risk_range", sql.raw(`"critical_risk_score" BETWEEN 1 AND 25`)),
     isOneOf("settings", "currency", CURRENCIES),
     check("settings_budget_tolerance_range", sql.raw(`"budget_tolerance_percent" BETWEEN 0 AND 100`)),
+    check("settings_auto_backup_interval_non_negative", sql.raw(`"auto_backup_interval_days" >= 0`)),
+    check("settings_auto_backups_kept_positive", sql.raw(`"auto_backups_kept" >= 1`)),
   ],
 );

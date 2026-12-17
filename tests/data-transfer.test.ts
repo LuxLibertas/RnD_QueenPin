@@ -184,6 +184,30 @@ describe("upgrading older data", () => {
       hotspotWindowDays: 7,
     });
   });
+
+  it("migrates a saved settings row in place to the automatic backup columns, keeping what was saved", () => {
+    const dir = createTempDir();
+    const sqlite = closeAfterTest(openSqlite(path.join(dir, "rnd.sqlite")));
+    applyMigrations(sqlite, MIGRATIONS_DIR, "0011_finance_history");
+    sqlite
+      .prepare(
+        `INSERT INTO settings (id, capacity_display, standard_hours_per_week, milestone_lookahead_days, gate_lookahead_days, stale_after_days, max_simultaneous_priorities, over_allocation_tolerance_percent, critical_risk_score, backup_dir, currency, budget_tolerance_percent)
+         VALUES (1, 'fte_percent', 40, 30, 30, 30, 3, 0, 15, 'D:\\Backups', 'EUR', 8)`,
+      )
+      .run();
+
+    applyMigrations(sqlite, MIGRATIONS_DIR);
+
+    expect(getSettings(createDatabase(sqlite))).toMatchObject({
+      backupDir: "D:\\Backups",
+      currency: "EUR",
+      budgetTolerancePercent: 8,
+      autoBackupIntervalDays: 1,
+      autoBackupsKept: 14,
+    });
+    expect(() => sqlite.prepare(`UPDATE settings SET auto_backups_kept = 0`).run()).toThrow(/CHECK constraint failed/);
+    expect(() => sqlite.prepare(`UPDATE settings SET auto_backup_interval_days = -1`).run()).toThrow(/CHECK constraint failed/);
+  });
 });
 
 describe("import safety", () => {
