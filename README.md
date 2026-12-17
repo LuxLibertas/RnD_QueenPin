@@ -619,7 +619,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 **`node` is "not recognised" or "command not found".** Close and reopen the terminal, or restart the computer after installing Node.js. Check with `node --version`.
 
-**`npm install` fails with `gyp`, `prebuild-install` or "could not find any Visual Studio".** The database component couldn't download a ready-made build for your system, so it tried to compile one. Install the build tools, then run `npm install` again:
+**The app won't start, and mentions `better_sqlite3.node`.** The database component comes ready-built for Windows, macOS and Linux on Intel/AMD (x64) or Arm64 processors, so `npm install` never compiles anything there. On any other system it has to be compiled. Install the build tools, then run `npm rebuild better-sqlite3 --ignore-scripts=false`:
 
 - **Windows:** run the Node.js installer again and tick *Automatically install the necessary tools*. Or install *Visual Studio Build Tools* with *Desktop development with C++*.
 - **macOS:** `xcode-select --install`
@@ -669,7 +669,7 @@ Read [`CLAUDE.md`](CLAUDE.md) before changing anything. It's the working guidanc
 | Fonts | Self-hosted Cormorant Garamond and Jost |
 | Tests | Vitest, Playwright with axe, and a Python oracle for the finance arithmetic |
 
-There are seven runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm`, `zod` and `marked`, which turns this README into the in-app About page. Versions are pinned and the lockfile is committed.
+There are seven runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm`, `zod` and `marked`, which turns this README into the in-app About page. Versions are pinned and the lockfile is committed. `.npmrc` sets `ignore-scripts=true`, so no dependency runs code while installing. That also stops npm from trying to compile better-sqlite3, which ships ready-built binaries. If you add a dependency that really needs its install script, run it with `npm rebuild <package> --ignore-scripts=false`.
 
 ## Commands
 

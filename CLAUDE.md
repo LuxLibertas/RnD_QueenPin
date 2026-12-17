@@ -152,7 +152,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 ## Commands
 | Command | What it does |
 |---|---|
-| `npm install` | Install dependencies |
+| `npm install` | Install dependencies. `.npmrc` sets `ignore-scripts=true` (better-sqlite3 ships prebuilt binaries); run a needed one with `npm rebuild <pkg> --ignore-scripts=false` |
 | `npm run build`, then `npm start` | Normal use, at http://127.0.0.1:3000. `start` applies pending migrations first. |
 | `npm run dev` | Development only: `next dev` contacts the npm registry |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks |
