@@ -145,6 +145,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
 | `data/` | Real database and backups (gitignored) |
+| `install.bat`, `start.bat` | Windows double-click installer (`npm ci`, build) and launcher. Keep them ASCII and CRLF (`.gitattributes`); README section 1 describes them |
 | `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build. Browser tests stay local (they need Edge). |
 
 **When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. Nor do scenario edits, actuals or evidence corrections. A trend snapshot is the one write with no `change_event` (ADR 0007). History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
