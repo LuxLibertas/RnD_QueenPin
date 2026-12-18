@@ -156,7 +156,7 @@ You'll need about 1 GB of free disk space and an internet connection for the ins
 
 Node.js is the engine the app runs on.
 
-1. Go to <https://nodejs.org/> and download the **LTS** version, **24 or later**.
+1. Go to <https://nodejs.org/> and download the **LTS** version, **24 or later**. The app is tested on Node.js 24 and 26.
 2. Run the installer and accept the defaults. On Windows, if you're offered *Automatically install the necessary tools*, you can leave it unticked. It's only needed if step 4 below fails.
 3. Check that it worked. Open a terminal:
    - **Windows:** press the Windows key, type `Terminal` and press Enter.
@@ -196,7 +196,7 @@ npm install
 npm run build
 ```
 
-`npm install` downloads the app's components, which takes a minute or two. `npm run build` prepares the app to run, which takes a minute or so. Warnings are normal. Only a line containing `ERR!` means something went wrong. If it does, see [Troubleshooting](#13-troubleshooting).
+`npm install` downloads the app's components, which takes a minute or two. `npm run build` prepares the app to run, which takes a minute or so. Warnings are normal. You'll see that `@esbuild-kit/esm-loader`, `@esbuild-kit/core-utils` and `eslint` are deprecated: they're development tools the running app doesn't use, and the first two are explained in [Dependency audit](#dependency-audit). If npm offers a new major version of itself, ignore it: the npm that comes with Node.js is the one the app is tested with. Only a line containing `ERR!` means something went wrong. If it does, see [Troubleshooting](#13-troubleshooting).
 
 ### Step 5: Start it
 
