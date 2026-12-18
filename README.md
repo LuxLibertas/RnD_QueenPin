@@ -159,7 +159,7 @@ Node.js is the engine the app runs on.
 1. Go to <https://nodejs.org/> and download the **LTS** version, **24 or later**. The app is tested on Node.js 24 and 26.
 2. Run the installer and accept the defaults. On Windows, if you're offered *Automatically install the necessary tools*, you can leave it unticked. It's only needed if step 4 below fails.
 3. Check that it worked. Open a terminal:
-   - **Windows:** press the Windows key, type `Terminal` and press Enter.
+   - **Windows:** press the Windows key, type `cmd` and press Enter. This opens Command Prompt.
    - **macOS:** press Cmd+Space, type `Terminal` and press Enter.
 
    Then type the following and press Enter:
@@ -172,20 +172,49 @@ Node.js is the engine the app runs on.
 
 ### Step 2: Get the code
 
-**Easiest: download a ZIP.** On this project's GitHub page, click the green **Code** button, then **Download ZIP**. Unzip it somewhere permanent, such as `Documents\RnD_gov`. Don't leave it in Downloads, because your data will live inside this folder.
+Your data will live inside the app's folder, so give it a permanent place that isn't synced to the cloud. On Windows, use your home folder: `C:\Users\<your name>\RnD_QueenPin`. On macOS, use `~/RnD_QueenPin`.
 
-**If you use Git:**
+Don't use Documents or Desktop: Windows 11 often syncs them to OneDrive. Syncing a database while the app is using it can damage it, and it copies your data off your computer. Don't use Downloads either.
+
+**Easiest: download a ZIP.**
+
+1. On this project's GitHub page, click the green **Code** button, then **Download ZIP**.
+2. Right-click the ZIP and choose **Extract All**. Choose your home folder, `C:\Users\<your name>`, as the destination.
+3. This creates a folder called `RnD_QueenPin-main`. Rename it to `RnD_QueenPin`, removing `-main`.
+
+Open the folder. You should see `package.json` and `install.bat` straight away, not another folder.
+
+**If you use Git:** in a terminal in your home folder, type:
 
 ```sh
-git clone https://github.com/LuxLibertas/RnD_gov.git
+git clone https://github.com/LuxLibertas/RnD_QueenPin.git
 ```
+
+### On Windows, the quick way: install.bat
+
+In the `RnD_QueenPin` folder, double-click **`install.bat`**. It checks Node.js, installs the app's components, builds the app and offers to start it. From then on, double-click **`start.bat`** to start the app (section 2). You can skip steps 3 to 5.
+
+Windows may warn that the file came from the internet. Choose **Run**, or **More info** and then **Run anyway**. If Windows blocks it outright, as some work computers do, follow steps 3 to 5 instead. They do the same job.
 
 ### Step 3: Open a terminal in that folder
 
-- **Windows:** open the folder in File Explorer, right-click an empty area and choose **Open in Terminal**.
+- **Windows:** open the folder in File Explorer. Click the address bar at the top, type `cmd` and press Enter. Command Prompt opens, already in that folder.
 - **macOS:** in Terminal, type `cd ` (with a space after it), drag the folder onto the Terminal window and press Enter.
 
 To check you're in the right place, type `dir` on Windows or `ls` on macOS. You should see `package.json` in the list.
+
+> **On Windows, use Command Prompt, not PowerShell.** Windows Terminal and **Open in Terminal** start PowerShell, which on many computers refuses to run `npm` with "running scripts is disabled on this system". If you're in PowerShell (the line starts with `PS`), type `cmd` and press Enter. That switches the same window to Command Prompt, in the same folder.
+
+**Finding your way in Command Prompt.** Command Prompt from the Start menu opens in your home folder, `C:\Users\<your name>`. The line before the `>` shows which folder you're in. These are all you need:
+
+| Type | To |
+|---|---|
+| `dir` | List what's in this folder |
+| `cd RnD_QueenPin` | Go into the folder called `RnD_QueenPin` |
+| `cd ..` | Go up one level |
+| `cd %USERPROFILE%\RnD_QueenPin` | Go straight to the app's folder, from anywhere |
+
+Press **Tab** while typing a folder name to complete it.
 
 ### Step 4: Install and build
 
@@ -204,7 +233,7 @@ npm run build
 npm start
 ```
 
-When the terminal shows `Ready`, open your web browser at **<http://127.0.0.1:3000>**. Bookmark it.
+When the window shows `Ready`, open your web browser at **<http://127.0.0.1:3000>**. Bookmark it.
 
 The first start creates an empty database at `data/rnd.sqlite`, inside the app's folder. The dashboard then shows a **Getting started** checklist.
 
@@ -212,15 +241,15 @@ The first start creates an empty database at `data/rnd.sqlite`, inside the app's
 
 | To... | Do this |
 |---|---|
-| **Start** the app | Open a terminal in the app's folder, run `npm start`, and open <http://127.0.0.1:3000>. Keep the terminal open while you use the app. |
-| **Stop** it | Click the terminal and press **Ctrl+C**, or close the terminal. |
+| **Start** the app | **Windows:** double-click `start.bat` in the app's folder. Your browser opens when the app is ready. **Or**, on any system: open a terminal in the app's folder (step 3), run `npm start`, and open <http://127.0.0.1:3000>. Either way, keep the window open while you use the app. |
+| **Stop** it | Click the window and press **Ctrl+C**, or close the window. If Windows asks *Terminate batch job (Y/N)?*, type `Y` and press Enter. |
 | **Use another port** | `npm start -- -p 3001`, then open <http://127.0.0.1:3001> |
 | **Update** to a newer version | See below. |
 
 **Updating.** Back up first: **Settings → Back up now**. Then:
 
 - **If you used Git:** run `git pull`, then `npm install`, `npm run build` and `npm start`.
-- **If you downloaded a ZIP:** download and unzip the new version into a new folder. Copy the whole `data` folder from your old copy into the new one. Then run `npm install`, `npm run build` and `npm start` in the new folder.
+- **If you downloaded a ZIP:** stop the app, then download and extract the new version into a new folder. Copy the whole `data` folder from your old copy into the new one. Then, in the new folder, double-click `install.bat` on Windows, or run `npm install`, `npm run build` and `npm start`.
 
 If the update changes the database, `npm start` makes a safety backup first and then upgrades the database for you.
 
@@ -232,8 +261,8 @@ Keep the demo in a separate database so it can't mix with your real data. In a t
 
 | Terminal | Command |
 |---|---|
-| Windows PowerShell (the default Windows Terminal) | `$env:RND_DB_PATH = "data\demo.sqlite"` |
-| Windows Command Prompt | `set RND_DB_PATH=data\demo.sqlite` |
+| Windows Command Prompt (step 3) | `set RND_DB_PATH=data\demo.sqlite` |
+| Windows PowerShell, if `npm` works there | `$env:RND_DB_PATH = "data\demo.sqlite"` |
 | macOS, Linux or Git Bash | `export RND_DB_PATH=data/demo.sqlite` |
 
 Then, in the same terminal:
@@ -623,6 +652,10 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 **`node` is "not recognised" or "command not found".** Close and reopen the terminal, or restart the computer after installing Node.js. Check with `node --version`.
 
+**`npm` fails with "running scripts is disabled on this system".** You're in PowerShell, which blocks `npm` on many Windows computers. Type `cmd` and press Enter to switch to Command Prompt, then run the command again. Or type `npm.cmd` instead of `npm`. You don't need to change any Windows security setting.
+
+**`install.bat` or `start.bat` won't run, or its window closes at once.** Windows or your employer's policy may block batch files downloaded from the internet. Follow steps 3 to 5 of section 1 instead, which do the same job. If the window shows a message, it stays open until you press a key.
+
 **The app won't start, and mentions `better_sqlite3.node`.** The database component comes ready-built for Windows, macOS and Linux on Intel/AMD (x64) or Arm64 processors, so `npm install` never compiles anything there. On any other system it has to be compiled. Install the build tools, then run `npm rebuild better-sqlite3 --ignore-scripts=false`:
 
 - **Windows:** run the Node.js installer again and tick *Automatically install the necessary tools*. Or install *Visual Studio Build Tools* with *Desktop development with C++*.
@@ -633,7 +666,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 **"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address.
 
-**The port is already in use.** Another copy is probably running in another terminal. Stop it, or use `npm start -- -p 3001`.
+**The port is already in use.** Another copy is probably running in another window. Stop it, or use `npm start -- -p 3001`.
 
 **The app shows no data, or the wrong data.** Check which database the terminal is using. `RND_DB_PATH` lasts only as long as that terminal window. Without it, the app uses `data/rnd.sqlite`.
 
@@ -717,6 +750,7 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 | `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry |
 | `tests/` | Integration tests, browser tests in `tests/e2e/` and the finance oracle in `tests/oracle/`. Unit tests sit beside the code in `src/domain/` |
 | `data/` | The real database and backups (gitignored) |
+| `install.bat`, `start.bat` | Double-click installer and launcher for Windows. `.gitattributes` keeps them CRLF, which `cmd` needs |
 
 **Key design points:**
 
