@@ -13,5 +13,8 @@ coverage/
 .env.*
 test-results/
 
+# Release ZIPs and checksums, built from a tag by npm run release:zip.
+/release/
+
 # Claude Code worktrees: temporary full copies of the repo.
 .claude/worktrees/

@@ -143,7 +143,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. `src/app/_panels/` holds the quick-edit side panels; `src/app/*/actions.ts` the Server Actions. Form actions go through `runAction` in `src/server/action-helpers.ts`; file uploads, backup and restore, and the snapshot trigger can't, and handle their own errors. |
 | `src/instrumentation.ts` | Starts the automatic backups when the server starts |
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
-| `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. |
+| `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. `release.ts` holds the release ZIP's pure rules, tested in `tests/release.test.ts`. |
 | `data/` | Real database and backups (gitignored) |
 | `install.bat`, `start.bat` | Windows double-click installer (`npm ci`, build) and launcher. Keep them ASCII and CRLF (`.gitattributes`); README section 1 describes them |
 | `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build. Browser tests stay local (they need Edge). |
@@ -180,6 +180,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `npm run restore -- <file>` | Restore a backup. Stop the app first. |
 | `npm run export -- <file>` | Write a full JSON export |
 | `npm run import -- <file>` | Import an export into an empty database. Stop the app first. |
+| `npm run release:zip -- v1.2.3` | Build the release ZIP and `SHA256SUMS.txt` from a tag, in `release/`. The routine is in README "Releasing" |
 
 Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 

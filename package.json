@@ -22,7 +22,8 @@
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore.ts",
     "export": "tsx scripts/export.ts",
-    "import": "tsx scripts/import.ts"
+    "import": "tsx scripts/import.ts",
+    "release:zip": "tsx scripts/release-zip.ts"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
