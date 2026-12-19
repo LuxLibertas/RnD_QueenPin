@@ -28,7 +28,7 @@ const cormorant = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "RnD QueenPin",
+  title: "R&D QueenPin",
   description: "One portfolio, multiple perspectives, shared resources.",
 };
 

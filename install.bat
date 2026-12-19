@@ -1,19 +1,19 @@
 @echo off
 rem ------------------------------------------------------------------
-rem  RnD QueenPin - installer for Windows
+rem  R&D QueenPin - installer for Windows
 rem  Double-click this file. It checks Node.js, installs the app's
 rem  components, builds the app and offers to start it.
 rem  Run it again after unzipping a new version to update.
 rem  It never touches the "data" folder, where your database lives.
 rem ------------------------------------------------------------------
 setlocal
-title RnD QueenPin - install
+title R^&D QueenPin - install
 
 rem Work in the folder this file is in, however it was started.
 cd /d "%~dp0"
 
 echo.
-echo  RnD QueenPin - installation
+echo  R^&D QueenPin - installation
 echo  ===========================
 echo.
 
@@ -50,7 +50,7 @@ echo.
 echo  To start the app later, double-click start.bat in this folder.
 echo.
 set "ANSWER=N"
-set /p "ANSWER=Start RnD QueenPin now? Type Y or N, then press Enter: "
+set /p "ANSWER=Start R&D QueenPin now? Type Y or N, then press Enter: "
 if /i not "%ANSWER:~0,1%"=="Y" goto :done
 
 endlocal
@@ -104,7 +104,7 @@ exit /b 1
 echo.
 echo  Installing the components failed. Please check that:
 echo    - you are connected to the internet
-echo    - RnD QueenPin is not already running in another window
+echo    - R^&D QueenPin is not already running in another window
 echo  Then run install.bat again. The message above says what went wrong.
 goto :failed
 

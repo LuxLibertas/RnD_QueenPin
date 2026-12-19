@@ -1,11 +1,11 @@
 @echo off
 rem ------------------------------------------------------------------
-rem  RnD QueenPin - start the app on Windows
+rem  R&D QueenPin - start the app on Windows
 rem  Double-click this file. It starts the app and opens your browser
 rem  when the app is ready. Keep the window open while you use the app.
 rem ------------------------------------------------------------------
 setlocal
-title RnD QueenPin
+title R^&D QueenPin
 
 rem Work in the folder this file is in, however it was started.
 cd /d "%~dp0"
@@ -15,13 +15,13 @@ if not exist "node_modules\" goto :not_installed
 if not exist ".next\BUILD_ID" goto :not_installed
 
 echo.
-echo  Starting RnD QueenPin. Your browser will open when it is ready.
+echo  Starting R^&D QueenPin. Your browser will open when it is ready.
 echo  If it does not, open http://127.0.0.1:3000 yourself.
 echo  Keep this window open while you use the app. Press Ctrl+C to stop.
 echo.
 rem A small helper window waits until the app answers, then opens the browser.
 rem It asks for /about, which records nothing, rather than the dashboard.
-start "RnD QueenPin - waiting" /min cmd /c "curl -s -o nul --noproxy 127.0.0.1 --retry 120 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/about && start http://127.0.0.1:3000"
+start "R&D QueenPin - waiting" /min cmd /c "curl -s -o nul --noproxy 127.0.0.1 --retry 120 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/about && start http://127.0.0.1:3000"
 call npm start
 if not "%errorlevel%"=="0" goto :start_failed
 endlocal

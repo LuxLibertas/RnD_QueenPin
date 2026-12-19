@@ -6,7 +6,7 @@ import { getAboutContent, headingSlug, LICENCE_ANCHOR, renderReadme } from "./ab
 describe("headingSlug", () => {
   it.each([
     ["Genesis", "genesis"],
-    ["Part 1: Using RnD QueenPin", "part-1-using-rnd-queenpin"],
+    ["Part 1: Using R&D QueenPin", "part-1-using-rd-queenpin"],
     ["7. How do I...?", "7-how-do-i"],
     ["Milestones & Gates (`/milestones-gates`)", "milestones--gates-milestones-gates"],
     ["Executive Dashboard (`/`)", "executive-dashboard-"],

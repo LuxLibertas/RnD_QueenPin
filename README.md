@@ -1,4 +1,4 @@
-# RnD QueenPin
+# R&D QueenPin
 
 **See your whole R&D portfolio on one screen: objectives, projects, decision gates, people's time and money. It runs on your own computer and works offline.**
 
@@ -8,7 +8,7 @@ R&D can look perfectly organised on paper. Gantt charts are green, milestones ar
 
 By the time the warning signs become obvious, months may have been lost.
 
-I developed RnD QueenPin to change that.
+I developed R&D QueenPin to change that.
 
 Think of a chessboard. The Queen is the most versatile piece, moving freely across the board, changing direction and seeing opportunities that others cannot. That is how an R&D leader should be able to operate.
 
@@ -18,7 +18,7 @@ Build your R&D empire. But remember: sometimes the smartest move is to sacrifice
 
 ## What it is
 
-RnD QueenPin is a free, open-source app for the person who leads a small research and development team, in a deep-tech startup, a university lab or a corporate innovation group. It shows what the team is pursuing, whether it's progressing, which go/no-go decisions are coming up, who's overloaded and what the plan will cost. All of it reads from one database file on your own machine.
+R&D QueenPin is a free, open-source app for the person who leads a small research and development team, in a deep-tech startup, a university lab or a corporate innovation group. It shows what the team is pursuing, whether it's progressing, which go/no-go decisions are coming up, who's overloaded and what the plan will cost. All of it reads from one database file on your own machine.
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-24%2B-green)
@@ -34,7 +34,7 @@ RnD QueenPin is a free, open-source app for the person who leads a small researc
 | If you... | Read |
 |---|---|
 | Lead an R&D team and want to know whether this suits you | [Why use it](#why-use-it) and [A quick tour](#a-quick-tour) |
-| Want to install it and use it, without programming | [Part 1: Using RnD QueenPin](#part-1-using-rnd-queenpin) |
+| Want to install it and use it, without programming | [Part 1: Using R&D QueenPin](#part-1-using-rd-queenpin) |
 | Want to change the code or build your own version | [Part 2: For developers](#part-2-for-developers) |
 
 <details>
@@ -45,7 +45,7 @@ RnD QueenPin is a free, open-source app for the person who leads a small researc
 - [Why use it](#why-use-it)
 - [A quick tour](#a-quick-tour)
 - [Is it right for you?](#is-it-right-for-you)
-- [Part 1: Using RnD QueenPin](#part-1-using-rnd-queenpin)
+- [Part 1: Using R&D QueenPin](#part-1-using-rd-queenpin)
   - [1. Install it on a new computer](#1-install-it-on-a-new-computer)
   - [2. Start, stop and update](#2-start-stop-and-update)
   - [3. Try it with demo data](#3-try-it-with-demo-data)
@@ -67,7 +67,7 @@ RnD QueenPin is a free, open-source app for the person who leads a small researc
 
 ## Why use it
 
-Most small R&D teams track their portfolio in spreadsheets, slide decks and the lead's head. Ticket trackers such as Jira or Asana give the opposite: too much detail about tasks, and too little about objectives, evidence and decisions. RnD QueenPin sits between the two.
+Most small R&D teams track their portfolio in spreadsheets, slide decks and the lead's head. Ticket trackers such as Jira or Asana give the opposite: too much detail about tasks, and too little about objectives, evidence and decisions. R&D QueenPin sits between the two.
 
 - **It answers the eight questions a research lead keeps asking.** Are we working on the right objectives? What's progressing, slipping or blocked? Which milestones and gates come next? What evidence supports our approaches? Is time going to the right places? Who's overloaded or a single point of failure? What decisions do I need to make? What happens if priorities change?
 - **Decision gates are taken seriously.** You can lock a gate's acceptance criteria before the evidence arrives. Any criterion added after that is marked post-hoc. Each gate records GO, CONDITIONAL GO, PIVOT, NO-GO or DEFER, the rationale and any conditions, and keeps them for good.
@@ -142,7 +142,7 @@ These screenshots use the built-in demo portfolio: a fictional seven-person team
 
 ---
 
-# Part 1: Using RnD QueenPin
+# Part 1: Using R&D QueenPin
 
 Everything in this part is written for someone who doesn't program. You'll type a handful of commands into a terminal window, and each one is given exactly.
 

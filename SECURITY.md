@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-RnD QueenPin is an open-source project maintained by Photon Fusion Ltd.
+R&D QueenPin is an open-source project maintained by Photon Fusion Ltd.
 
 The security of the application and its users is taken seriously. If you discover a potential security vulnerability, please report it responsibly.
 
@@ -42,13 +42,13 @@ Confirmed vulnerabilities will be addressed according to their severity and pote
 
 We support coordinated vulnerability disclosure and ask researchers to allow reasonable time for investigation and remediation before making vulnerabilities public. A disclosure timeline will be agreed with the reporter where possible, with 90 days serving as a general reference point rather than a guaranteed remediation deadline.
 
-We appreciate responsible security research and the contribution it makes to improving RnD QueenPin.
+We appreciate responsible security research and the contribution it makes to improving R&D QueenPin.
 
 ## Scope
 
-This policy covers security vulnerabilities in the RnD QueenPin application and its maintained source code.
+This policy covers security vulnerabilities in the R&D QueenPin application and its maintained source code.
 
-RnD QueenPin is a single-user app that runs on the user's own computer. It listens on `127.0.0.1` only, refuses requests that don't come from that machine, and makes no network requests while running. Reports are especially welcome if they show that:
+R&D QueenPin is a single-user app that runs on the user's own computer. It listens on `127.0.0.1` only, refuses requests that don't come from that machine, and makes no network requests while running. Reports are especially welcome if they show that:
 
 - another computer, or a website open in the user's browser, can read or change the app's data;
 - the running app sends anything off the machine;
