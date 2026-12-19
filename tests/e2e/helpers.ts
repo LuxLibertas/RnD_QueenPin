@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
+import { errors, expect, test as base, type Page } from "@playwright/test";
 import { PORTS } from "./ports";
 
 export function baseUrl(server: keyof typeof PORTS): string {
@@ -32,6 +32,13 @@ export { expect };
 
 /** Serious and critical accessibility violations on the current page. */
 export async function accessibilityViolations(page: Page): Promise<string[]> {
+  // After a Server Action, Next re-renders the page and swaps its <title> for a moment. Under load axe can run
+  // in that gap and report document-title. Give the title a moment to return; if it never does, axe reports it.
+  try {
+    await page.waitForFunction(() => document.title !== "", undefined, { timeout: 2000 });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+  }
   const results = await new AxeBuilder({ page }).analyze();
   return results.violations
     .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
