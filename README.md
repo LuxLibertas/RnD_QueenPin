@@ -176,11 +176,18 @@ Your data will live inside the app's folder, so give it a permanent place that i
 
 Don't use Documents or Desktop: Windows 11 often syncs them to OneDrive. Syncing a database while the app is using it can damage it, and it copies your data off your computer. Don't use Downloads either.
 
-**Easiest: download a ZIP.**
+**Easiest: download the release ZIP.**
 
-1. On this project's GitHub page, click the green **Code** button, then **Download ZIP**.
-2. Right-click the ZIP and choose **Extract All**. Choose your home folder, `C:\Users\<your name>`, as the destination.
-3. This creates a folder called `RnD_QueenPin-main`. Rename it to `RnD_QueenPin`, removing `-main`.
+1. Open the [latest release](https://github.com/LuxLibertas/RnD_QueenPin/releases/latest). Under **Assets**, download `RnD_QueenPin-<version>.zip`, for example `RnD_QueenPin-0.1.0.zip`, and `SHA256SUMS.txt`. The **Source code** links that GitHub adds hold the same code, but have no checksum to check them against.
+2. Check the download (recommended). Open Command Prompt (press the Windows key, type `cmd`, press Enter) and type, with your version number:
+
+   ```bat
+   certutil -hashfile "%USERPROFILE%\Downloads\RnD_QueenPin-0.1.0.zip" SHA256
+   ```
+
+   The long string of letters and digits it prints must match the one in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 ~/Downloads/RnD_QueenPin-0.1.0.zip`. On Linux, `sha256sum -c SHA256SUMS.txt` in the download folder prints `OK`. If they don't match, delete the ZIP and download it again. If they still don't match, don't use it, and please report it as [SECURITY.md](SECURITY.md) describes.
+3. Right-click the ZIP and choose **Extract All**. Choose your home folder, `C:\Users\<your name>`, as the destination.
+4. This creates a folder called `RnD_QueenPin-0.1.0`. Rename it to `RnD_QueenPin`, removing the version number.
 
 Open the folder. You should see `package.json` and `install.bat` straight away, not another folder.
 
@@ -189,6 +196,8 @@ Open the folder. You should see `package.json` and `install.bat` straight away, 
 ```sh
 git clone https://github.com/LuxLibertas/RnD_QueenPin.git
 ```
+
+This gives you the latest code on `main`, which can be ahead of the latest release. To use a release instead, run `git checkout` with its tag in the new folder, for example `git checkout v0.1.0`.
 
 ### On Windows, the quick way: install.bat
 
@@ -248,10 +257,12 @@ The first start creates an empty database at `data/rnd.sqlite`, inside the app's
 
 **Updating.** Back up first: **Settings → Back up now**. Then:
 
-- **If you used Git:** run `git pull`, then `npm install`, `npm run build` and `npm start`.
-- **If you downloaded a ZIP:** stop the app, then download and extract the new version into a new folder. Copy the whole `data` folder from your old copy into the new one. Then, in the new folder, double-click `install.bat` on Windows, or run `npm install`, `npm run build` and `npm start`.
+- **If you used Git:** run `git pull`, or, if you're on a release, `git fetch --tags` and `git checkout` the new tag. Then run `npm install`, `npm run build` and `npm start`.
+- **If you downloaded a ZIP:** stop the app, then download and check the latest release as in [step 2](#step-2-get-the-code), and extract it into your home folder. It lands beside your current copy, in a folder named after its version. Copy the whole `data` folder from your old copy into the new one. Then, in the new folder, double-click `install.bat` on Windows, or run `npm install`, `npm run build` and `npm start`. Keep the old folder until you're happy with the new one.
 
 If the update changes the database, `npm start` makes a safety backup first and then upgrades the database for you.
+
+**Which version do I have?** The **About** page shows it. The [releases page](https://github.com/LuxLibertas/RnD_QueenPin/releases) lists what changed in each one.
 
 ## 3. Try it with demo data
 
@@ -731,6 +742,7 @@ There are seven runtime dependencies: `next`, `react`, `react-dom`, `better-sqli
 | `npm run restore -- <file>` | Restore a backup. Stop the app first |
 | `npm run export -- <file>` | Write a full JSON export |
 | `npm run import -- <file>` | Import an export into an empty database. Stop the app first |
+| `npm run release:zip -- v1.2.3` | Build the release ZIP and `SHA256SUMS.txt` from a tag, in `release/` (see [Releasing](#releasing)) |
 
 Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 
@@ -816,6 +828,16 @@ Everything else was at its latest version on 2026-12-17, apart from three held b
 | `eslint` | 9.39.5, the last 9.x | `eslint-config-next` bundles `eslint-plugin-react`, `-import` and `-jsx-a11y`, which don't support ESLint 10 yet |
 | `typescript` | 6.0.x | `typescript-eslint` and `eslint-config-next` support TypeScript below 6.1 only |
 | `@types/node` | 24.x | It matches the Node.js version the app runs on |
+
+## Releasing
+
+Users install from GitHub Releases, so `main` can move ahead between releases. Version numbers follow [semantic versioning](https://semver.org/): a patch (0.1.1) for fixes, a minor version (0.2.0) for features or anything with a database migration, and 1.0 once updates promise not to break existing data or the export format. Security fixes, data loss and a broken install get a patch release straight away; other fixes can wait for the next one.
+
+1. Run every check, including `npm run test:e2e` and `npm audit`.
+2. Set the new version in `package.json` with `npm version <x.y.z> --no-git-tag-version`, which updates the lockfile too, and commit it.
+3. Tag the commit and push the tag: `git tag -a v<x.y.z> -m "v<x.y.z>"`, then `git push origin v<x.y.z>`.
+4. Build the ZIP: `npm run release:zip -- v<x.y.z>`. It refuses a tag whose `package.json` carries a different version. The ZIP comes from `git archive` with line endings pinned, so anyone can rebuild it from the tag and get the same checksum.
+5. Publish: `gh release create v<x.y.z> release/v<x.y.z>/RnD_QueenPin-<x.y.z>.zip release/v<x.y.z>/SHA256SUMS.txt --title v<x.y.z> --notes-file <notes>`. Say in the notes if the release upgrades the database.
 
 ## Status and roadmap
 

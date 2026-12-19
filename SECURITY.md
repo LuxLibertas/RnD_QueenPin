@@ -22,15 +22,13 @@ Where possible, please provide:
 
 - A description of the potential vulnerability.
 - Steps to reproduce the issue.
-- The affected commit.
+- The affected version, as shown on the app's About page, or commit.
 - The potential security impact.
 - Any suggested mitigation or remediation.
 
 ## Supported Versions
 
-There are no versioned releases yet. Security fixes are made on the `main` branch, so please check that the issue still occurs on the latest commit there.
-
-Once releases are published, fixes will primarily be provided for the latest release. Earlier versions may not receive security updates.
+Security fixes are published as a new patch release of the latest version, listed on the repository's Releases page. Earlier versions may not receive security updates, so please check that the issue still occurs in the latest release, or on the `main` branch.
 
 ## Response and Disclosure
 
