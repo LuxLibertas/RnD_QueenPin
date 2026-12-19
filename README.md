@@ -633,6 +633,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 - **Only your computer can reach it.** The app listens on `127.0.0.1` and refuses requests that don't come from this machine.
 - **There's no login.** Anyone using your computer account can open it while it's running.
 - **The database isn't encrypted.** Protect the file and its backups as you would any confidential document, for example on an encrypted disk.
+- **Found a security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## 12. Known limits
 
@@ -798,15 +799,15 @@ npm run test:e2e
 
 ## Dependency audit
 
-`npm audit --omit=dev` covers what the running app uses, and should report 0 vulnerabilities.
+`npm audit` reported 0 vulnerabilities on 2026-12-19, including development tools. `npm audit --omit=dev` covers only what the running app uses.
 
-A plain `npm audit` reported 4 moderate findings on 2026-12-17, all from one advisory in a development tool:
+One result comes from an override in `package.json`:
 
-| Advisory | Comes in through | Why it doesn't affect the app |
+| Override | Why | Remove it when |
 |---|---|---|
-| esbuild 0.24.2 or earlier: a website can read responses from esbuild's development server | `drizzle-kit` | Needs esbuild's server running, which `drizzle-kit` doesn't do. It only runs when generating a migration |
+| `@esbuild-kit/core-utils` uses esbuild `^0.28.1` | `drizzle-kit` brings in `@esbuild-kit/esm-loader` and `@esbuild-kit/core-utils`, both deprecated, and the second asks for esbuild 0.18. esbuild 0.24.2 or earlier lets a website read responses from esbuild's development server. `drizzle-kit` never starts that server, so it wasn't exploitable here, but a fresh install now audits clean. The newer esbuild is the one `tsx` and Vitest already use | `drizzle-kit` no longer depends on `@esbuild-kit` |
 
-**Don't run `npm audit fix --force`.** It proposes downgrading `drizzle-kit` to 0.18.1, which would break migrations. Review the audit again when `drizzle-kit` 1.0 is stable, or if a high or critical finding appears.
+**Don't run `npm audit fix --force`.** It can propose downgrading `drizzle-kit`, which would break migrations. If a new override doesn't take effect, npm is keeping the old version in `package-lock.json`: delete that package's nested entries there, then run `npm install`.
 
 Everything else was at its latest version on 2026-12-17, apart from three held back on purpose:
 
