@@ -14,7 +14,7 @@ export interface ChangeContext extends ToolContext {
   signal?: AbortSignal;
 }
 
-export type PersonsReply = { action: "accept" | "decline" | "cancel"; approve: boolean };
+export type PersonsReply = { action: "accept" | "decline" | "cancel" };
 
 /** The person in front of the AI app, as far as that app lets the server reach them. */
 export interface Person {

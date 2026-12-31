@@ -95,6 +95,8 @@ Example requests:
 
 Some changes are too important for the AI to make on its own. For those, QueenPin asks you itself, through your AI app, and saves nothing unless you say yes there. Saying yes in the chat doesn't count. This applies to everything in the preview table above.
 
+**Accept saves the change for good. Decline, or closing the question, changes nothing.** There is no second check after Accept, so read the question before you press Enter.
+
 Everything else is saved straight away, including archiving, planned time and costs. You can change those back. The AI's answer gives the old and new values, which is what you need for that.
 
 Five things are worth knowing before you say yes:

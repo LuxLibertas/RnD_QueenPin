@@ -43,9 +43,9 @@ export const confirmChange = changeTool({
         const { result } = await perform(context, preview, false);
         return new Question(previews.nameQuestion(preview), result.question);
       }
-      if (reply.action !== "accept" || !reply.approve) {
+      if (reply.action !== "accept") {
         previews.settle(confirmation, { state: "declined" });
-        throw new ToolInputError(`Nothing was changed. The user ${reply.action === "cancel" ? "closed the question without approving" : reply.action === "decline" ? "said no" : "sent the answer without ticking the approval"}. Don't ask again unless they raise it.`);
+        throw new ToolInputError(`Nothing was changed. The user ${reply.action === "cancel" ? "closed the question without approving" : "said no"}. Don't ask again unless they raise it.`);
       }
     }
 
