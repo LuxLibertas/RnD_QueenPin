@@ -63,9 +63,13 @@ function checkVersion(sqlite: Sqlite, migrationsDir: string): void {
   }
 }
 
+export function isSqliteError(error: unknown): error is Error & { code: string } {
+  return error instanceof Error && "code" in error && typeof error.code === "string" && error.code.startsWith("SQLITE_");
+}
+
 /** Turns SQLite's refusals into something a person can act on, and leaves anything else as the bug it is. */
 export function explainSqliteError(error: unknown, mode: WorkspaceMode): unknown {
-  if (!(error instanceof Error) || !("code" in error) || typeof error.code !== "string") return error;
+  if (!isSqliteError(error)) return error;
   if (error.code.startsWith("SQLITE_BUSY")) return new WorkspaceError("QueenPin is saving something at the moment. Nothing was changed. Try again in a few seconds.");
   if (error.code === "SQLITE_READONLY_ROLLBACK" || error.code === "SQLITE_READONLY_RECOVERY") {
     return new WorkspaceError("QueenPin stopped in the middle of saving, and the database needs tidying first. Open QueenPin once, then try again.");
@@ -79,6 +83,8 @@ export function explainSqliteError(error: unknown, mode: WorkspaceMode): unknown
   return error;
 }
 
+const REPLACED = "The database was replaced a moment ago, probably by a restore in QueenPin. Nothing was changed. Read the records again, because they may differ, then try again.";
+
 /** Which file is at the path now. Another one there later has another identity, whatever its name. */
 function identityOf(filePath: string): string {
   const { dev, ino } = fs.statSync(filePath, { bigint: true });
@@ -91,7 +97,25 @@ function identityOf(filePath: string): string {
  */
 export function refuseIfReplaced(filePath: string, identity: string): void {
   if (isBeingReplaced(filePath)) throw new WorkspaceError("QueenPin is restoring a backup at the moment. Nothing was changed. Try again in a few seconds, and read the records again first, because they may differ.");
-  if (identityOf(filePath) !== identity) throw new WorkspaceError("The database was replaced a moment ago, probably by a restore in QueenPin. Nothing was changed. Read the records again, because they may differ, then try again.");
+  if (identityOf(filePath) !== identity) throw new WorkspaceError(REPLACED);
+}
+
+function canBeWritten(filePath: string): boolean {
+  try {
+    fs.closeSync(fs.openSync(filePath, "r+"));
+    return true;
+  } catch {
+    return false; // Whatever the reason, the caller reports the file as one that can't be written.
+  }
+}
+
+/**
+ * Windows can refuse to open a file for writing at the moment it's swapped. SQLite then opens it read-only without
+ * saying so, and only the first write fails. If the file can be written now, its permissions were never the problem.
+ */
+export function refuseIfCaughtInSwap(error: { code: string }, filePath: string, identity: string): void {
+  refuseIfReplaced(filePath, identity);
+  if (error.code === "SQLITE_READONLY" && canBeWritten(filePath)) throw new WorkspaceError(REPLACED);
 }
 
 export function openWorkspace(location: WorkspaceLocation, mode: WorkspaceMode): { sqlite: Sqlite; filePath: string; identity: string } {

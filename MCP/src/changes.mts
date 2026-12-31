@@ -8,7 +8,7 @@ import { refuseUnmarkedHistory, withTag } from "./ai-label.mts";
 import { isBackupDue, takeBackup } from "./backups.mts";
 import { inTurn, refuseIfStopped } from "./queue.mts";
 import { RedirectSignal } from "./substitutes/next-navigation.mts";
-import { explainSqliteError, openWorkspace, refuseIfReplaced, type WorkspaceLocation } from "./workspace.mts";
+import { explainSqliteError, isSqliteError, openWorkspace, refuseIfCaughtInSwap, refuseIfReplaced, type WorkspaceLocation } from "./workspace.mts";
 
 export type AppAction = (previous: ActionResult, formData: FormData) => Promise<ActionResult>;
 
@@ -100,6 +100,7 @@ export function changeWorkspace<T>(location: WorkspaceLocation, work: (change: C
       return { ...done, tookBackup: needsBackup };
     } catch (error) {
       if (sqlite.inTransaction) sqlite.exec("ROLLBACK");
+      if (isSqliteError(error)) refuseIfCaughtInSwap(error, filePath, identity);
       throw explainSqliteError(error, "write");
     } finally {
       sqlite.close();

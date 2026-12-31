@@ -251,6 +251,23 @@ describe("beside a restore in the app", () => {
     expect(anObjective(sqlite).name).toBe(CHANGES.name);
   });
 
+  // Windows opens a file as read-only if it's caught in mid-swap, and "read-only" would send the user the wrong way.
+  it.each([
+    ["still going on", true, /QueenPin is restoring a backup.*Nothing was changed/],
+    ["already over", false, /replaced a moment ago.*Nothing was changed/],
+  ])("blames the restore, not the file's permissions, when it opened the file in mid-swap and the restore is %s", async (_case, isLocked, message) => {
+    const { location, file } = setUp();
+    const caught = changeWorkspace(
+      location,
+      () => {
+        if (isLocked) fs.writeFileSync(lockOf(file), JSON.stringify({ pid: process.pid }));
+        return Promise.reject(Object.assign(new Error("internal words"), { code: "SQLITE_READONLY" }));
+      },
+      { save: true },
+    );
+    await expect(caught).rejects.toThrow(message);
+  });
+
   it("isn't held up by a lock that a crash left behind", async () => {
     const { location, file, sqlite, row, request } = setUp();
     fs.writeFileSync(lockOf(file), JSON.stringify({ pid: 2 ** 30 }));
