@@ -1,6 +1,6 @@
 // The brief's Phase 0 list of what the seed must contain, checked against the data.
 import { describe, expect, it } from "vitest";
-import { addDays } from "@/domain/calendar-date";
+import { addDays, addMonths, startOfMonth } from "@/domain/calendar-date";
 import { seedDatabase } from "@/server/seed/seed";
 import { createTestDatabase } from "./helpers";
 
@@ -11,6 +11,19 @@ function seeded() {
   const summary = seedDatabase(test.db, ANCHOR);
   return { ...test, summary };
 }
+
+describe("seeding on awkward days", () => {
+  it.each(["2026-10-31", "2026-12-31", "2027-01-31", "2028-02-29", "2027-03-01", "2027-03-31", "2028-03-31", "2027-03-02"])("loads on %s", (anchor) => {
+    const { sqlite, db } = createTestDatabase();
+    seedDatabase(db, anchor);
+    const months = sqlite.prepare(`SELECT m.month, m.amount FROM cost_line_month m JOIN cost_line l ON l.id = m.cost_line_id WHERE l.name = 'Sequencing runs' ORDER BY m.month`).all();
+    expect(months).toEqual([
+      { month: expect.any(String), amount: 4200 },
+      { month: addMonths(anchor, -1), amount: 3100 },
+      { month: startOfMonth(anchor), amount: 5600 },
+    ]);
+  });
+});
 
 describe("seed dataset", () => {
   it("has about six people, with varied skills and leave", () => {

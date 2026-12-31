@@ -1,7 +1,7 @@
 // Realistic demo portfolio (brief, Phase 0). It goes through the real services, so seeding exercises the same
 // rules and change log as the app. All dates are relative to the anchor so the data never goes stale,
 // and a fixed anchor gives identical output, ids included.
-import { addDays, startOfMonth } from "@/domain/calendar-date";
+import { addDays, addMonths, startOfMonth } from "@/domain/calendar-date";
 import type { AppDatabase } from "@/server/db/client";
 import { recordActual } from "@/server/services/actuals";
 import type { ServiceContext } from "@/server/services/context";
@@ -596,7 +596,7 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
       toMonth: month(0),
       monthAmounts: [
         { month: month(-90), amount: 4200 },
-        { month: month(-30), amount: 3100 },
+        { month: addMonths(anchor, -1), amount: 3100 },
         { month: month(0), amount: 5600 },
       ],
     });
