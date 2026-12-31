@@ -50,6 +50,22 @@ describe("isCalendarDate", () => {
   });
 });
 
+describe("years outside 1900 to 2999", () => {
+  it("aren't accepted as input, so a mistyped year can't be saved", () => {
+    for (const date of ["0000-01-01", "0026-11-02", "0099-12-31", "1899-12-31", "3000-01-01"]) expect(isCalendarDate(date)).toBe(false);
+    expect(isCalendarDate("1900-01-01")).toBe(true);
+    expect(isCalendarDate("2999-12-31")).toBe(true);
+  });
+
+  it("still calculate correctly, so one saved earlier can't break a page", () => {
+    expect(addDays("0026-11-02", 1)).toBe("0026-11-03");
+    expect(daysBetween("0026-11-02", "2026-11-02")).toBe(730_485);
+    expect(addMonths("0026-12-31", 1)).toBe("0027-01-01");
+    expect(endOfMonth("0024-02-10")).toBe("0024-02-29");
+    expect(isWeekday("0026-11-02")).toBe(isWeekday("0426-11-02"));
+  });
+});
+
 describe("addDays and daysBetween", () => {
   it("crosses months, years and leap days", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");

@@ -5,12 +5,19 @@ export type CalendarDate = string;
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 86_400_000;
+const FIRST_YEAR = 1900;
+const LAST_YEAR = 2999;
+
+/** `Date.UTC` reads years 0 to 99 as 1900 to 1999, so the year is set on its own. */
+function utcMs(year: number, monthIndex: number, day: number): number {
+  return new Date(0).setUTCFullYear(year, monthIndex, day);
+}
 
 function toUtcMs(date: CalendarDate): number {
   const match = DATE_PATTERN.exec(date);
   if (!match) throw new Error(`Invalid calendar date: "${date}"`);
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const ms = Date.UTC(year, month - 1, day);
+  const ms = utcMs(year, month - 1, day);
   const check = new Date(ms);
   if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
     throw new Error(`Invalid calendar date: "${date}"`);
@@ -30,10 +37,11 @@ export function formatCalendarDate(date: CalendarDate): string {
   return `${Number(day)} ${MONTH_NAMES[Number(month) - 1]} ${year}`;
 }
 
+/** What may be entered: a real date in a plausible year. The calculations below take any year, so an older mistake can't break a page. */
 export function isCalendarDate(value: string): boolean {
   try {
-    toUtcMs(value);
-    return true;
+    const year = new Date(toUtcMs(value)).getUTCFullYear();
+    return year >= FIRST_YEAR && year <= LAST_YEAR;
   } catch {
     return false;
   }
@@ -69,7 +77,7 @@ export function startOfMonth(date: CalendarDate): CalendarDate {
 /** The first day of the month `months` after the one `date` is in. */
 export function addMonths(date: CalendarDate, months: number): CalendarDate {
   const utc = new Date(toUtcMs(date));
-  return fromUtcMs(Date.UTC(utc.getUTCFullYear(), utc.getUTCMonth() + months, 1));
+  return fromUtcMs(utcMs(utc.getUTCFullYear(), utc.getUTCMonth() + months, 1));
 }
 
 export function endOfMonth(date: CalendarDate): CalendarDate {
