@@ -10,7 +10,8 @@ import { fingerprint, workspace } from "./helpers.mts";
 const CODES = new Set(Object.values(vocabulary).flatMap((value) => (Array.isArray(value) ? value.map(String) : [])).filter((code) => code.includes("_")));
 /** Fields that repeat what the agent itself asked for. */
 const ECHOED = ["view", "filter", "register", "showing", "state", "group"];
-const NEVER = /mfte|Mfte|undefined|\bNaN\b|\[object|Infinity/;
+/** The last is what the app's own forms send back, which no tool here takes. */
+const NEVER = /mfte|Mfte|undefined|\bNaN\b|\[object|Infinity|\w+:[\w-]{36}:(?:[0-9a-f]{12}|none)\b/;
 
 function* fieldsOf(value: unknown, key = ""): Generator<{ key: string; value: unknown }> {
   if (Array.isArray(value)) for (const item of value) yield* fieldsOf(item, key);

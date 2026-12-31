@@ -256,10 +256,10 @@ describe.each(TEMPLATES)("on the %s workspace", (template) => {
 
 it("get_changes tells the AI's changes from people's", async () => {
   const { ask, sqlite, today } = bothSides("demo");
-  const add = sqlite.prepare("INSERT INTO change_event (id, occurred_at, entity_type, entity_id, action, summary, is_significant) VALUES (?, ?, 'person', 'x', 'updated', ?, 0)");
+  const add = sqlite.prepare("INSERT INTO change_event (id, occurred_at, entity_type, entity_id, action, summary, is_significant, origin) VALUES (?, ?, 'person', 'x', 'updated', ?, 0, ?)");
   const now = new Date().toISOString();
-  add.run("ai-1", now, "[AI] Changed something");
-  add.run("by-hand", now, "Changed something else");
+  add.run("one", now, "Changed something", "ai");
+  add.run("two", now, "Changed something else", "person");
   expect(await ask("get_changes", { since: today })).toMatchObject({ madeByAI: 1, madeByPeople: 1, total: 2 });
-  expect((await ask("get_changes", { since: today, by: "AI" })).items.map((entry: Loose) => [entry.by, entry.summary])).toEqual([["AI", "[AI] Changed something"]]);
+  expect((await ask("get_changes", { since: today, by: "AI" })).items.map((entry: Loose) => [entry.by, entry.summary])).toEqual([["AI", "Changed something"]]);
 });

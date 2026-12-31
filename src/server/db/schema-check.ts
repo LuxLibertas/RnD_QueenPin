@@ -1,7 +1,7 @@
 // Compares a database's structure with what this app's own migrations create. The rules that protect history are
 // triggers inside the file, so a file can hold sound data and still have lost them, or carry extra ones that act on it.
 import { applyMigrations, schemaVersion } from "./migrate";
-import { openSqlite, type Sqlite } from "./client";
+import { openSqlite, type Sqlite } from "@/server/db/client";
 
 interface SchemaObject {
   type: string;

@@ -39,7 +39,7 @@ describe.each(["legacy", "auto"] as const)("with an AI app on the %s protocol", 
     });
     const count = versions();
     const saved = await ask(client, "confirm_change", { confirmation });
-    expect(saved.answer, saved.text).toMatchObject({ saved: true, version: { after: count + 1 }, addedToHistory: [`[AI] Objective revised to version ${count + 1}: Board request`] });
+    expect(saved.answer, saved.text).toMatchObject({ saved: true, version: { after: count + 1 }, addedToHistory: [`Objective revised to version ${count + 1}: Board request`] });
     expect(versions()).toBe(count + 1);
     expect(questions).toEqual([
       [`Save version ${count + 1} of the objective "${name}"? Your AI prepared this. It can't be deleted afterwards.`, `- Rationale: "${seen.rationale}" becomes "Because it matters"`, '- Reason: "Board request"'].join("\n"),

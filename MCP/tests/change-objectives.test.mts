@@ -2,7 +2,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { AI_LABEL } from "../src/ai-label.mts";
 import { agentOn, appScript, direct, fingerprint, workspace, type Answer } from "./helpers.mts";
 import type { Template } from "./global-setup.mts";
 
@@ -67,12 +66,12 @@ describe("create, find, edit, archive and bring back", () => {
 
     const added = history().slice(before.length);
     expect(added.map((entry) => entry.summary)).toEqual([
-      `[AI] Created objective "${NAME}"`,
-      "[AI] Priority changed from Medium to High",
-      "[AI] Status changed from Active to On hold",
-      "[AI] Target date not set, review date not set",
-      "[AI] Archived: Merged into another",
-      "[AI] Brought back from the archive",
+      `Created objective "${NAME}"`,
+      "Priority changed from Medium to High",
+      "Status changed from Active to On hold",
+      "Target date not set, review date not set",
+      "Archived: Merged into another",
+      "Brought back from the archive",
     ]);
     expect(added.every((entry) => entry.entity_id === created.id)).toBe(true);
     expect(history().slice(0, before.length)).toEqual(before);
@@ -93,7 +92,7 @@ describe("create, find, edit, archive and bring back", () => {
     appScript("export", second, copy);
     const tables = (exported: string) => JSON.stringify(JSON.parse(fs.readFileSync(exported, "utf8")).tables);
     expect(tables(second)).toBe(tables(first));
-    expect(tables(first)).toContain(`${AI_LABEL}Objective revised`);
+    expect(tables(first)).toContain(`Objective revised`);
   });
 
   it("works on an empty workspace, which has nothing to back up", async () => {
@@ -268,7 +267,7 @@ describe("revising", () => {
     expect(shown.changes.criteriaChanged[0].target.after).toContain("0.00125");
     expect(shown.changes.criteriaAdded).toEqual([{ metric: "Cost per test", baseline: "none", target: "8 EUR" }]);
     expect(shown.changes.criteriaRemoved).toMatchObject([{ metric: removed.metric }]);
-    expect(shown.willAddToHistory).toEqual([`[AI] Objective revised to version ${oldVersions.length + 1}: The first target was out of reach`]);
+    expect(shown.willAddToHistory).toEqual([`Objective revised to version ${oldVersions.length + 1}: The first target was out of reach`]);
     expect(fingerprint(folder)).toEqual(before);
 
     const saved = await act("confirm_change", { confirmation: shown.confirmation });

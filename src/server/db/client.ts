@@ -36,7 +36,7 @@ export function createDatabase(sqlite: Sqlite): AppDatabase {
   return drizzle(sqlite, { schema });
 }
 
-interface Connection {
+export interface Connection {
   sqlite: Sqlite;
   db: AppDatabase;
   filePath: string;

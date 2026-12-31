@@ -42,10 +42,10 @@ async function linkProject(change: Change, { action, projectId = "", objectiveId
 }
 
 /**
- * Where the app lets someone work on a dependency: the page of a project or milestone it touches, or the timeline's
- * matrix, which holds only current work. An objective's own page has no place for them.
+ * Where the app lets someone add a dependency: the page of a project or milestone it touches, or the timeline's matrix,
+ * which holds only current work. An objective's own page only lets them remove one.
  */
-function isWithinReach({ sqlite }: Change, ends: readonly RecordState[]): boolean {
+function canBeLinked({ sqlite }: Change, ends: readonly RecordState[]): boolean {
   const isOnMatrix = ({ id, kind, isArchived }: RecordState) => {
     const status = sqlite.prepare<unknown[], WorkItemFacts["status"]>("SELECT status FROM work_item WHERE id = ?").pluck().get(id);
     return kind !== "milestone" && !isArchived && status !== undefined && isCurrentWork({ status });
@@ -61,7 +61,7 @@ async function addDependency(change: Change, { waitingId = "", waitsForId = "", 
   // The app's own list of what can be chosen. The item whose page is open needn't be on it, but the other one must.
   const offered = new Set(listDependencyTargets(change.db).map((target) => target.value));
   if (![waiting, waitsFor].some((end) => offered.has(value(end)))) throw new ChangeRefused("Both of these belong to archived work, so nothing was saved. Bring the work back first, with archive_item.");
-  if (!isWithinReach(change, [waiting, waitsFor])) throw new ChangeRefused("QueenPin links two objectives only while both are under way, and one of these has ended, so nothing was saved.");
+  if (!canBeLinked(change, [waiting, waitsFor])) throw new ChangeRefused("QueenPin links two objectives only while both are under way, and one of these has ended, so nothing was saved.");
   const isWaitingOnOffer = offered.has(value(waitsFor));
   await change.run(addDependencyAction, toForm({ self: value(isWaitingOnOffer ? waiting : waitsFor), direction: isWaitingOnOffer ? "waits_on" : "holds_up", other: value(isWaitingOnOffer ? waitsFor : waiting), type: until, note }));
   const id = change.sqlite.prepare<[], string>("SELECT id FROM dependency ORDER BY rowid DESC LIMIT 1").pluck().get();
@@ -76,7 +76,7 @@ async function removeDependency(change: Change, { dependencyId = "" }: Request) 
   if (row === undefined) throw new ToolInputError("There is no dependency with that id, so nothing was saved. Look it up with analyse_dependencies.");
   if (row.archived_at !== null) throw new ChangeRefused("That dependency was already removed, so nothing was saved.");
   const ends = (JSON.parse(row.ends) as string[]).map((id) => findRecord(change, ["objective", "project", "milestone"], id));
-  if (!isWithinReach(change, ends)) throw new ChangeRefused("QueenPin offers no way to remove a dependency between these while one of them has ended or both are archived, so nothing was saved. Set the work going again first, or bring it back.");
+  if (ends.every((end) => end.isArchived)) throw new ChangeRefused("Both ends of that dependency are archived, so nothing was saved. Bring one of them back first, with archive_item.");
   await change.run(removeDependencyAction, toForm({ id: dependencyId }));
   return { dependencyId, isRemoved: true };
 }

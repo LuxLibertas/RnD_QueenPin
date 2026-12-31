@@ -131,6 +131,8 @@ export function changing(template: Template = "demo", options: Parameters<typeof
   /** The history entries added since the workspace was made. */
   const start = sqlite.prepare("SELECT max(rowid) FROM change_event").pluck().get() ?? 0;
   const added = () => sqlite.prepare<unknown[], string>("SELECT summary FROM change_event WHERE rowid > ? ORDER BY rowid").pluck().all(start);
+  /** Who made them. */
+  const madeBy = () => sqlite.prepare<unknown[], string>("SELECT DISTINCT origin FROM change_event WHERE rowid > ?").pluck().all(start);
   /** Makes a change and gives the answer with the records it touched. */
   const act = async (name: string, input: Record<string, unknown>): Promise<{ answer: Answer; changes: Record<string, unknown>[] }> => {
     const before = everyRow(sqlite);
@@ -143,5 +145,5 @@ export function changing(template: Template = "demo", options: Parameters<typeof
     await expect(agent.act(name, input), JSON.stringify(input)).rejects.toThrow(message);
     expect(fingerprint(place.folder)).toEqual(before);
   };
-  return { ...place, sqlite, agent, idOf, revision, added, act, refused };
+  return { ...place, sqlite, agent, idOf, revision, added, madeBy, act, refused };
 }

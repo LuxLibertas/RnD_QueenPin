@@ -1,17 +1,15 @@
-// Marks every history entry an AI change creates. The app records no author and entries can't be edited later, so the
-// label goes into the summary, which the app shows, at the moment the entry is written.
+// Marks what an AI change writes to the history. The app keeps who made each entry in a column of its own, "origin", and
+// every action takes it from the connection (see db-client.mts). This adds a second lock on that, and a way to
+// recognise a request that comes twice.
 import { changeEvent } from "@/server/db/schema";
 import type { AppDatabase, Sqlite } from "@/server/db/client";
 
-export const AI_LABEL = "[AI] ";
-export const AI_ID_PREFIX = "ai-";
-
 type ChangeRow = typeof changeEvent.$inferInsert;
 
-/** The tag goes into the id, where the app never shows it. A create uses it to recognise the same request coming back. */
-function labelRow(row: ChangeRow, tag: string): ChangeRow {
-  return { ...row, id: `${AI_ID_PREFIX}${tag}${row.id}`, summary: `${AI_LABEL}${row.summary}` };
-}
+const TAG_PREFIX = "ai-";
+
+/** What the ids of the history entries of a tagged change start with. The app never shows an id. */
+export const taggedIdStart = (tag: string) => `${TAG_PREFIX}${tag}`;
 
 /** Wraps a method's result or passes the target's own member through, bound so its internals keep working. */
 function passThrough(target: object, property: string | symbol): unknown {
@@ -19,18 +17,19 @@ function passThrough(target: object, property: string | symbol): unknown {
   return typeof value === "function" ? value.bind(target) : value;
 }
 
-function labelInserts(builder: object, tag: string): object {
+function tagInserts(builder: object, tag: string): object {
+  const tagged = (row: ChangeRow): ChangeRow => ({ ...row, id: `${taggedIdStart(tag)}${row.id}` });
   return new Proxy(builder, {
     get(target, property) {
       const member = passThrough(target, property);
       if (property !== "values" || typeof member !== "function") return member;
-      return (rows: ChangeRow | ChangeRow[]) => member(Array.isArray(rows) ? rows.map((row) => labelRow(row, tag)) : labelRow(rows, tag));
+      return (rows: ChangeRow | ChangeRow[]) => member(Array.isArray(rows) ? rows.map(tagged) : tagged(rows));
     },
   });
 }
 
-/** The same database handle, except that inserts into change_event are labelled, in nested transactions too. */
-export function withAiLabel<T extends object>(db: T, tag = ""): T {
+/** The same database handle, except that the entries it adds to the history carry the tag, in nested transactions too. */
+function tagging<T extends object>(db: T, tag: string): T {
   return new Proxy(db, {
     get(target, property) {
       const member = passThrough(target, property);
@@ -38,26 +37,28 @@ export function withAiLabel<T extends object>(db: T, tag = ""): T {
       if (property === "insert") {
         return (table: unknown) => {
           const builder: object = member(table);
-          return table === changeEvent ? labelInserts(builder, tag) : builder;
+          return table === changeEvent ? tagInserts(builder, tag) : builder;
         };
       }
       if (property === "transaction") {
-        return (work: (tx: object) => unknown, ...rest: unknown[]) => member((tx: object) => work(withAiLabel(tx, tag)), ...rest);
+        return (work: (tx: object) => unknown, ...rest: unknown[]) => member((tx: object) => work(tagging(tx, tag)), ...rest);
       }
       return member;
     },
   });
 }
 
-/** The backstop: on this connection only, the database itself refuses an entry without the label. */
-export function refuseUnlabelledHistory(sqlite: Sqlite): void {
-  sqlite.exec(`
-    CREATE TEMP TRIGGER mcp_change_event_needs_label BEFORE INSERT ON main.change_event
-    WHEN substr(NEW.summary, 1, ${AI_LABEL.length}) <> '${AI_LABEL}' OR substr(NEW.id, 1, ${AI_ID_PREFIX.length}) <> '${AI_ID_PREFIX}'
-    BEGIN SELECT RAISE(ABORT, 'A change made through the AI extension must be labelled as such.'); END
-  `);
+export function withTag(db: AppDatabase, tag: string): AppDatabase {
+  return tag === "" ? db : tagging(db, tag);
 }
 
-export function labelledDatabase(db: AppDatabase, tag = ""): AppDatabase {
-  return withAiLabel(db, tag);
+/** On this connection only, the database itself refuses a lasting record that doesn't say an AI made it. */
+export function refuseUnmarkedHistory(sqlite: Sqlite): void {
+  for (const table of ["change_event", "trend_snapshot"]) {
+    sqlite.exec(`
+      CREATE TEMP TRIGGER mcp_${table}_needs_origin BEFORE INSERT ON main.${table}
+      WHEN NEW.origin <> 'ai'
+      BEGIN SELECT RAISE(ABORT, 'A change made through the AI extension must be marked as such.'); END
+    `);
+  }
 }

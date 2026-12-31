@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { appliedMigrations, migrationTags } from "@/server/db/migrate";
+import { isBeingReplaced } from "@/server/db/replace-lock";
 import type { Sqlite } from "@/server/db/client";
 
 export type WorkspaceMode = "read" | "write";
@@ -78,7 +79,22 @@ export function explainSqliteError(error: unknown, mode: WorkspaceMode): unknown
   return error;
 }
 
-export function openWorkspace(location: WorkspaceLocation, mode: WorkspaceMode): { sqlite: Sqlite; filePath: string } {
+/** Which file is at the path now. Another one there later has another identity, whatever its name. */
+function identityOf(filePath: string): string {
+  const { dev, ino } = fs.statSync(filePath, { bigint: true });
+  return `${dev}:${ino}`;
+}
+
+/**
+ * Call it once the write lock is held. A restore in the app waits for that lock before it swaps the file, but on macOS
+ * and Linux it can have swapped it since this connection opened. A change saved then would go to the old file and be lost.
+ */
+export function refuseIfReplaced(filePath: string, identity: string): void {
+  if (isBeingReplaced(filePath)) throw new WorkspaceError("QueenPin is restoring a backup at the moment. Nothing was changed. Try again in a few seconds, and read the records again first, because they may differ.");
+  if (identityOf(filePath) !== identity) throw new WorkspaceError("The database was replaced a moment ago, probably by a restore in QueenPin. Nothing was changed. Read the records again, because they may differ, then try again.");
+}
+
+export function openWorkspace(location: WorkspaceLocation, mode: WorkspaceMode): { sqlite: Sqlite; filePath: string; identity: string } {
   const filePath = location.databasePath;
   if (filePath === null) {
     throw new WorkspaceError("No workspace is set. Add the full path of the QueenPin database file, usually rnd.sqlite, to the extension's settings, then restart it.");
@@ -91,14 +107,16 @@ export function openWorkspace(location: WorkspaceLocation, mode: WorkspaceMode):
 
   let sqlite: Sqlite | null = null;
   try {
+    const identity = identityOf(filePath);
     sqlite = new Database(filePath, { fileMustExist: true, readonly: mode === "read" });
     sqlite.pragma("busy_timeout = 5000");
+    sqlite.pragma("trusted_schema = OFF");
     if (mode === "read") sqlite.pragma("query_only = ON");
     checkVersion(sqlite, location.migrationsDir);
     // The app's own settings, from openSqlite in src/server/db/client.ts.
     sqlite.pragma("foreign_keys = ON");
     if (mode === "write") sqlite.pragma("synchronous = FULL");
-    return { sqlite, filePath };
+    return { sqlite, filePath, identity };
   } catch (error) {
     sqlite?.close();
     throw explainSqliteError(error, mode);

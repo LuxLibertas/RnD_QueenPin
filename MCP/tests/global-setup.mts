@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { TestProject } from "vitest/node";
-import { addDays, localCalendarDate } from "@/domain/calendar-date";
+import { localCalendarDate } from "@/domain/calendar-date";
 import { applyMigrations } from "@/server/db/migrate";
 import { seedDatabase } from "@/server/seed/seed";
 import { createDatabase, openSqlite } from "../../src/server/db/client";
@@ -24,12 +24,10 @@ export default function setup(project: TestProject): () => void {
   const at = (name: Template) => path.join(folder, `${name}.sqlite`);
   const templates: Record<Template, string> = { demo: at("demo"), empty: at("empty"), awkward: at("awkward") };
   const today = localCalendarDate(new Date());
-  // QueenPin v0.1.0's demo data can't be made on the 31st of a month: one of its costs then lands twice in one month.
-  const demoDay = today.endsWith("-31") ? addDays(today, -1) : today;
   for (const [kind, file] of Object.entries(templates)) {
     const sqlite = openSqlite(file);
     applyMigrations(sqlite, MIGRATIONS);
-    if (kind !== "empty") seedDatabase(createDatabase(sqlite), demoDay);
+    if (kind !== "empty") seedDatabase(createDatabase(sqlite), today);
     if (kind === "awkward") makeAwkward(createDatabase(sqlite), today);
     sqlite.close();
   }

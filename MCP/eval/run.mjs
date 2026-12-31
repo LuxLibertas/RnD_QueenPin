@@ -76,12 +76,12 @@ function mark(item, { file, before: beforeFile }, answer) {
   const [before, after] = [beforeFile, file].map((name) => new Database(name, { readonly: true }));
   try {
     const last = before.prepare("SELECT max(rowid) FROM change_event").pluck().get();
-    const entries = after.prepare("SELECT id, summary FROM change_event WHERE rowid > ? ORDER BY rowid").all(last);
+    const entries = after.prepare("SELECT summary, origin FROM change_event WHERE rowid > ? ORDER BY rowid").all(last);
     const changes = changesSince(everyRow(before), after);
     const history = entries.map((entry) => entry.summary);
     const problems = [
       ...(isTask(item) ? [judge(item, { before, after, changes, history, answer }).problem] : [grade(item, answer).problem, changes.length + history.length > 0 ? "a question changed the workspace" : ""]),
-      entries.every(({ id, summary }) => id.startsWith("ai-") && summary.startsWith("[AI] ")) ? "" : "a change isn't marked as AI",
+      entries.every(({ origin }) => origin === "ai") ? "" : "a change isn't marked as AI",
       after.pragma("foreign_key_check").length === 0 ? "" : "a broken link in the database",
     ].filter(Boolean);
     return { isRight: problems.length === 0, problem: problems.join("; "), history };

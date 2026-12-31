@@ -56,7 +56,7 @@ describe("cost lines", () => {
     await refused("save_cost", line({ amount: 12.5 }), /int|Invalid/);
     await refused("save_cost", { what: "new_cost_line", id: project, name: "No amount" }, /needs amount/);
     await refused("save_cost", { what: "new_cost_line", id: project, name: "x", revision: "y", amount: 1 }, /doesn't take revision/);
-    expect(added().every((summary) => summary.startsWith("[AI] Planned spend"))).toBe(true);
+    expect(added().every((summary) => summary.startsWith("Planned spend"))).toBe(true);
     // The trace a request leaves in an id would last as long as the history, so none is made from an amount.
     for (const eventId of sqlite.prepare<[], string>("SELECT id FROM change_event WHERE id LIKE 'ai-%' AND entity_type = 'cost_line'").pluck().all()) expect(eventId).toMatch(/^ai-[0-9a-f]{8}-/);
   });

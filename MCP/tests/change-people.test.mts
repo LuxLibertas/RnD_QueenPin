@@ -87,7 +87,7 @@ describe("time planned, needed and spent", () => {
   it("hours become the right share of a full week, whichever unit the workspace shows", async () => {
     for (const [template, shows, week] of [["awkward", "hours_per_week", 37.5], ["demo", "fte_percent", 30]] as const) {
       const { plan, rows, sqlite } = setUp(template);
-      if (template === "demo") saveSettings({ db: createDatabase(sqlite), now: () => new Date().toISOString(), newId: () => "settings" }, { ...DEFAULT_SETTINGS, capacityDisplay: shows, standardHoursPerWeek: week });
+      if (template === "demo") saveSettings({ db: createDatabase(sqlite), now: () => new Date().toISOString(), newId: () => "settings", origin: "person" }, { ...DEFAULT_SETTINGS, capacityDisplay: shows, standardHoursPerWeek: week });
       const [hours, mfte] = [week / 2.5, 400];
       await plan({ amount: hours, unit: "hours_per_week" });
       expect(rows()).toEqual([{ s: TODAY, e: null, mfte }]);
@@ -225,12 +225,12 @@ it("with finance off, no change tool's answer or refusal carries an amount from 
   for (const name of PLANTED_LINES) expect(rest).not.toContain(name);
 });
 
-it("after every change tool has been used, all of it is labelled, sound, and exported and imported without loss", async () => {
+it("after every change tool has been used, all of it is marked, sound, and exported and imported without loss", async () => {
   const place = changing();
   const { used } = await everyTool(place, { withFinance: true });
   expect(used).toEqual(changeToolsFor({ allowChanges: true, includeFinance: true }).map((tool) => tool.name).sort());
   expect(place.added().length).toBeGreaterThan(used.length - 2);
-  expect(place.added().filter((summary) => !summary.startsWith("[AI] "))).toEqual([]);
+  expect(place.madeBy()).toEqual(["ai"]);
   expect(place.sqlite.pragma("integrity_check", { simple: true })).toBe("ok");
   expect(place.sqlite.pragma("foreign_key_check")).toEqual([]);
 

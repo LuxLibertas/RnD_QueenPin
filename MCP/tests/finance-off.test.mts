@@ -56,8 +56,10 @@ describe("finance off", () => {
   it("counts don't hint at hidden history, and frozen flag totals that mix in budgets are left out", async () => {
     const { location, file } = workspace("awkward");
     const sqlite = direct(file);
-    const kept = sqlite.prepare("SELECT count(*) FROM change_event WHERE entity_type NOT IN ('cost_line', 'cost_rate', 'budget')").pluck().get();
-    expect(await call(location, "get_changes", { since: "2020-01-01" }, false)).toMatchObject({ total: kept, madeByPeople: kept });
+    const kept = sqlite.prepare("SELECT count(*) FROM change_event WHERE entity_type NOT IN ('cost_line', 'cost_rate', 'budget')").pluck().get() as number;
+    const byAi = sqlite.prepare("SELECT count(*) FROM change_event WHERE entity_type NOT IN ('cost_line', 'cost_rate', 'budget') AND origin = 'ai'").pluck().get() as number;
+    expect(byAi).toBeGreaterThan(0);
+    expect(await call(location, "get_changes", { since: "2020-01-01" }, false)).toMatchObject({ total: kept, madeByPeople: kept - byAi, madeByAI: byAi });
 
     const first = sqlite.prepare<[], string>("SELECT min(set_on) FROM budget_baseline").pluck().get() ?? "";
     const { items } = await call<{ items: { takenOn: string; flagsToActOn?: number }[] }>(location, "get_trends", {}, false);

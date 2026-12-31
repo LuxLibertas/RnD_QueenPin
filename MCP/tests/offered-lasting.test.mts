@@ -204,7 +204,7 @@ describe("a tool makes a lasting change exactly when a page offers to", () => {
       const { sqlite, db, onPage, location, today } = bothSides(template);
       sqlite.exec("DROP TRIGGER trend_snapshot_no_delete");
       sqlite.prepare("DELETE FROM trend_snapshot WHERE taken_on = ?").run(today);
-      if (hasToday) takeSnapshot({ db, now: () => new Date().toISOString(), newId: () => "offered-snapshot" }, today);
+      if (hasToday) takeSnapshot({ db, now: () => new Date().toISOString(), newId: () => "offered-snapshot", origin: "person" }, today);
       const agent = agentOn(location);
       const reaches = async (tool: string, input: Record<string, unknown>) => {
         takeSent();

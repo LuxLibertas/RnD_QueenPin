@@ -80,8 +80,9 @@ function create(context: ChangeContext, { workItemId, name, acceptanceCriteria, 
 /** Which milestones it will depend on. One archived since it was linked keeps its link. */
 function milestonesAfter({ name, milestones, siblingMilestones }: GateDetail, { addMilestoneIds, removeMilestoneIds }: Request): string[] {
   const linked = milestones.map((row) => row.id);
-  const foreign = addMilestoneIds.find((id) => !siblingMilestones.some((row) => row.id === id));
-  if (foreign !== undefined) throw new ChangeRefused(`${foreign} isn't a current milestone of the same work as "${name}", so it can't be linked. Nothing was saved. It can be linked to: ${siblingMilestones.map((row) => `"${row.name}" (${row.id})`).join(", ") || "none yet"}.`);
+  const current = siblingMilestones.filter((row) => !row.isArchived);
+  const foreign = addMilestoneIds.find((id) => !current.some((row) => row.id === id));
+  if (foreign !== undefined) throw new ChangeRefused(`${foreign} isn't a current milestone of the same work as "${name}", so it can't be linked. Nothing was saved. It can be linked to: ${current.map((row) => `"${row.name}" (${row.id})`).join(", ") || "none yet"}.`);
   const missing = removeMilestoneIds.find((id) => !linked.includes(id));
   if (missing !== undefined) throw new ChangeRefused(`"${name}" isn't linked to a milestone with the id ${missing}, so nothing was saved.`);
   return [...new Set([...linked, ...addMilestoneIds])].filter((id) => !removeMilestoneIds.includes(id));

@@ -14,10 +14,10 @@ export function setUp() {
   const { sqlite, onPage, location, db } = sides;
   // Links the app's own screens could have made while both objectives were still under way, and an approach on archived work.
   const byName = (name: string) => sqlite.prepare<[string], string>("SELECT id FROM work_item WHERE name = ?").pluck().get(name) as string;
-  const [live, ended, archived] = [sqlite.prepare<[], string>("SELECT id FROM work_item WHERE kind = 'objective' AND status = 'active' AND archived_at IS NULL LIMIT 1").pluck().get() as string, byName("Achieved objective"), byName("Archived objective")];
+  const [live, ended, archived, archivedToo] = [sqlite.prepare<[], string>("SELECT id FROM work_item WHERE kind = 'objective' AND status = 'active' AND archived_at IS NULL LIMIT 1").pluck().get() as string, byName("Achieved objective"), byName("Archived objective"), byName("Archived project")];
   let ids = 0;
-  const context = { db, now: () => new Date().toISOString(), newId: () => `offered-${++ids}` };
-  for (const [blocker, blocked] of [[ended, live], [archived, ended]] as const) createDependency(context, { type: "requires_completion", blocker: { workItemId: blocker }, blocked: { workItemId: blocked } });
+  const context = { db, now: () => new Date().toISOString(), newId: () => `offered-${++ids}`, origin: "person" as const };
+  for (const [blocker, blocked] of [[ended, live], [archived, ended], [archived, archivedToo]] as const) createDependency(context, { type: "requires_completion", blocker: { workItemId: blocker }, blocked: { workItemId: blocked } });
   sqlite.prepare("INSERT INTO hypothesis (id, objective_id, statement, created_at) VALUES ('offered-approach', ?, 'On archived work', '2026-01-01T00:00:00.000Z')").run(archived);
   const agent = agentOn(location);
   const page = async (file: string, id: string | null, search: object = {}): Promise<Loose> => {

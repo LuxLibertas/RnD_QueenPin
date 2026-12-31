@@ -29,6 +29,7 @@ export function makeAwkward(db: Db, today: string): void {
     db,
     now: () => new Date(Date.parse(`${addDays(today, -1)}T10:00:00.000Z`) + ++tick).toISOString(),
     newId: () => `awkward-${String(++ids).padStart(4, "0")}`,
+    origin: "person",
   };
   const day = (offset: number) => addDays(today, offset);
   const plain = { priority: "medium", strategicImportance: "low" } as const;

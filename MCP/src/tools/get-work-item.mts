@@ -4,11 +4,9 @@ import { buildAttention, waitingReasons } from "@/domain/attention";
 import { analyseDependencies, knockOnFor } from "@/domain/dependencies";
 import { openEvents } from "@/domain/next-event";
 import { objectiveProgress } from "@/domain/objective-progress";
-import { workItemResources } from "@/domain/resource-summary";
 import { schedulePosition } from "@/domain/schedule-position";
-import { nextDaysWindow } from "@/domain/utilisation";
 import { diffHistory, type VersionDiff } from "@/domain/version-diff";
-import { getObjectiveDetail, getProjectDetail, type ObjectiveDetail, type ProjectDetail } from "@/server/queries/details";
+import { detailResources, getObjectiveDetail, getProjectDetail, type ObjectiveDetail, type ProjectDetail } from "@/server/queries/details";
 import { loadCurrentCriteria } from "@/server/queries/portfolio";
 import { formatMeasure } from "@/ui/format";
 import { HYPOTHESIS_LABELS, IMPORTANCE_LABELS, PRIORITY_LABELS, STATUS_LABELS } from "@/ui/labels";
@@ -63,8 +61,6 @@ function projectFacts(detail: ProjectDetail) {
   };
 }
 
-const activePeople = ({ snapshot }: Session) => new Set(snapshot.people.map((person) => person.id));
-
 /** The builders run only for the sections asked for, and the summary counts the rest. */
 function sectionsOf(session: Session, detail: Detail, limit: number): Record<Section, { count: number; build: () => object }> {
   const { db, snapshot, today } = session;
@@ -75,9 +71,8 @@ function sectionsOf(session: Session, detail: Detail, limit: number): Record<Sec
   const gates = detail.gates.filter((row) => !row.isArchived);
   const archivedEvents = [...detail.milestones, ...detail.gates].filter((row) => row.isArchived).map(({ id, name }) => ({ id, name }));
   const history = visibleHistory(session, detail.changes);
-  const active = activePeople(session);
-  const when = (row: { personId: string; startDate: string; endDate: string | null }) =>
-    !active.has(row.personId) ? "Archived person, so not counted" : row.startDate > today ? "Future" : row.endDate !== null && row.endDate < today ? "Past" : "Now";
+  const when = (row: { isPersonArchived: boolean; startDate: string; endDate: string | null }) =>
+    row.isPersonArchived ? "Archived person, so not counted" : row.startDate > today ? "Future" : row.endDate !== null && row.endDate < today ? "Past" : "Now";
 
   return {
     progress: {
@@ -155,14 +150,8 @@ export const getWorkItem = readTool({
     const milestones = detail.milestones.filter((row) => !row.isArchived);
     const gates = detail.gates.filter((row) => !row.isArchived);
     const next = openEvents(milestones, gates, today)[0];
-    // Worked out here, so an archived item, which the snapshot leaves out, still has its figures. The app's own item page
-    // counts archived people too, unlike its lists, dashboard and flags. This follows the majority, so answers agree.
-    const active = activePeople(session);
-    const resources = workItemResources(
-      detail.allocations.filter((row) => active.has(row.personId)).map((row) => ({ personId: row.personId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
-      detail.requiredMfteRows.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte, skillId: row.skillName })),
-      nextDaysWindow(today, settings.utilisationWindowDays),
-    );
+    // Worked out here, so an archived item, which the snapshot leaves out, still has its figures.
+    const resources = detailResources(detail, today, settings.utilisationWindowDays);
     const built = sectionsOf(session, detail, limit);
     return {
       ...refView(detail.ref),

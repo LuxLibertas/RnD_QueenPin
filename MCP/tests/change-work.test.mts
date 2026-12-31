@@ -9,7 +9,7 @@ const LIVE = "archived_at IS NULL AND status = 'active'";
 
 describe("projects", () => {
   it("are created with what was given, linked to their objectives, and edited one field at a time", async () => {
-    const { act, idOf, added, refused, agent } = changing();
+    const { act, idOf, madeBy, refused, agent } = changing();
     const objective = idOf(`SELECT id FROM work_item WHERE kind = 'objective' AND ${LIVE} LIMIT 1`);
     const { answer: created, changes } = await act("create_work_item", { type: "project", name: "Assay transfer", deliverables: "A validated protocol", objectiveIds: [objective] });
     expect(created).toMatchObject({ created: true, type: "project", status: "Planned", baselineEndDate: null, startingValuesUsedFor: ["owner", "status", "priority", "importance", "isCritical"] });
@@ -28,7 +28,7 @@ describe("projects", () => {
     ]);
     const cleared = await act("edit_work_item", { id: created.id, revision: dated.answer.revision, clear: ["forecastStartDate"] });
     expect(cleared.changes).toEqual([{ changed: "project", id: created.id, forecast_start_date: null }]);
-    expect(added().every((summary) => summary.startsWith("[AI] "))).toBe(true);
+    expect(madeBy()).toEqual(["ai"]);
 
     const seen = { id: created.id, revision: cleared.answer.revision };
     await refused("edit_work_item", { ...seen, targetDate: "2031-01-01" }, /targetDate belongs to an objective, and this is a project/);

@@ -30,7 +30,7 @@ QueenPin is one R&D lead's view of a small team's portfolio. It is not a task tr
 - Stopped, finished and archived work raises no flags and adds nothing to anyone's load.
 
 ## History
-Gate decisions, objective versions, the decision log and the change history are permanent. A mistake is corrected by adding a record, and the original stays. Archiving takes an item out of view and can be undone. Changes made by AI start with "[AI]".
+Gate decisions, objective versions, the decision log and the change history are permanent. A mistake is corrected by adding a record, and the original stays. Archiving takes an item out of view and can be undone. Each entry says whether a person or an AI made it. In QueenPin, those made by AI have an "AI" badge.
 
 ## Changing things
 - With changes allowed, everything a person can change in QueenPin can be changed here, apart from the two things named below. Costs and budgets also need finance switched on.

@@ -6,7 +6,7 @@ import { getPageData } from "@/server/queries/page-data";
 import { getConnection } from "@/server/db/client";
 import { readWorkspace } from "../src/reads.mts";
 import { openWorkspace, WorkspaceError } from "../src/workspace.mts";
-import { direct, fingerprint, MIGRATIONS, tempFolder, workspace } from "./helpers.mts";
+import { direct, fingerprint, MIGRATIONS, onCleanup, tempFolder, workspace } from "./helpers.mts";
 
 /** Both modes must refuse, with the folder exactly as it was. */
 function expectRefusal(folder: string, databasePath: string | null, message: RegExp): void {
@@ -59,7 +59,8 @@ describe("a workspace that can't be used is refused, and nothing is created", ()
     }
   });
 
-  it("is from an older version", () => {
+  it("is from an older version, which here is 0.1.0's", () => {
+    expect(migrationTags(MIGRATIONS).at(-2)).toMatch(/^0012/);
     const file = path.join(tempFolder(), "rnd.sqlite");
     const older = direct(file);
     applyMigrations(older, MIGRATIONS, migrationTags(MIGRATIONS).at(-2));
@@ -90,6 +91,12 @@ describe("a workspace that can't be used is refused, and nothing is created", ()
     await expect(readWorkspace({ databasePath: path.join(crashed, "rnd.sqlite"), migrationsDir: MIGRATIONS }, getPageData)).rejects.toThrow(/Open QueenPin once/);
     expect(fingerprint(crashed)).toEqual(before);
   });
+});
+
+it.each(["read", "write"] as const)("a connection to %s trusts no function that the file itself names", (mode) => {
+  const { sqlite } = openWorkspace(workspace().location, mode);
+  onCleanup(() => void sqlite.close());
+  expect(sqlite.pragma("trusted_schema", { simple: true })).toBe(0);
 });
 
 describe("a read", () => {

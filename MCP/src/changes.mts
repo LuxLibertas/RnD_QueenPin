@@ -1,14 +1,14 @@
 // Makes one change to the workspace by running the app's own Server Actions. Their validation, services, triggers and
-// wording all run as they are. This adds what the app doesn't have: the label, a backup first, and one transaction
+// wording all run as they are. This adds what the app doesn't have: a backup first, and one transaction
 // around everything from the first check to the save, so a refusal at any point leaves nothing behind.
 import { isDatabaseEmpty } from "@/server/data-transfer/tables";
 import { createDatabase, withConnection, type AppDatabase, type Sqlite } from "@/server/db/client";
 import type { ActionResult } from "@/ui/action-result";
-import { AI_ID_PREFIX, labelledDatabase, refuseUnlabelledHistory } from "./ai-label.mts";
+import { refuseUnmarkedHistory, withTag } from "./ai-label.mts";
 import { isBackupDue, takeBackup } from "./backups.mts";
 import { inTurn, refuseIfStopped } from "./queue.mts";
 import { RedirectSignal } from "./substitutes/next-navigation.mts";
-import { explainSqliteError, openWorkspace, type WorkspaceLocation } from "./workspace.mts";
+import { explainSqliteError, openWorkspace, refuseIfReplaced, type WorkspaceLocation } from "./workspace.mts";
 
 export type AppAction = (previous: ActionResult, formData: FormData) => Promise<ActionResult>;
 
@@ -40,7 +40,7 @@ export interface Changed<T> {
 interface ChangeOptions<T> {
   /** False to see what the change would do and then undo it all. */
   save: boolean;
-  /** Goes into the ids of the history entries. See labelRow. */
+  /** Goes into the ids of the history entries. See taggedIdStart. */
   tag?: string;
   /** Says when the user has stopped this call, or the AI app has gone. */
   signal?: AbortSignal;
@@ -62,24 +62,25 @@ async function runAction(action: AppAction, form: FormData): Promise<{ redirectT
 
 export function changeWorkspace<T>(location: WorkspaceLocation, work: (change: Change) => Promise<T>, { save, tag = "", signal, check }: ChangeOptions<T>): Promise<Changed<T>> {
   return inTurn(async () => {
-    const { sqlite, filePath } = openWorkspace(location, "write");
+    const { sqlite, filePath, identity } = openWorkspace(location, "write");
     const inApp = <R,>(run: (db: AppDatabase) => Promise<R>) => {
-      const db = labelledDatabase(createDatabase(sqlite), tag);
+      const db = withTag(createDatabase(sqlite), tag);
       return withConnection({ sqlite, filePath, db }, () => run(db));
     };
     /** Does the whole change and leaves its transaction open. */
     const attempt = async () => {
       sqlite.exec("BEGIN IMMEDIATE");
+      refuseIfReplaced(filePath, identity);
       const lastRow = sqlite.prepare(`SELECT coalesce(max(rowid), 0) FROM change_event`).pluck().get();
       const result = await inApp((db) => work({ db, sqlite, run: runAction }));
       const history = sqlite
-        .prepare<unknown[], HistoryEntry>(`SELECT id, entity_type AS entityType, entity_id AS entityId, summary FROM change_event WHERE rowid > ? AND substr(id, 1, ${AI_ID_PREFIX.length}) = '${AI_ID_PREFIX}' ORDER BY rowid`)
+        .prepare<unknown[], HistoryEntry>(`SELECT id, entity_type AS entityType, entity_id AS entityId, summary FROM change_event WHERE rowid > ? ORDER BY rowid`)
         .all(lastRow);
       check?.({ result, history });
       return { result, history };
     };
     try {
-      refuseUnlabelledHistory(sqlite);
+      refuseUnmarkedHistory(sqlite);
       const hadData = !isDatabaseEmpty(sqlite);
       let done = await attempt();
       if (!save) {

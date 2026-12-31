@@ -215,12 +215,13 @@ describe("the workspace", () => {
     expect(fingerprint(withheld.folder)).toEqual(before);
   });
 
-  it("gets one trend snapshot a day", async () => {
-    const { act, refused, sqlite } = setUp();
+  it("gets one trend snapshot a day, marked as made by AI", async () => {
+    const { act, agent, refused, sqlite } = setUp();
     sqlite.exec("DROP TRIGGER trend_snapshot_no_delete");
     sqlite.prepare("DELETE FROM trend_snapshot WHERE taken_on = ?").run(TODAY);
     const { changes } = await act("workspace_action", { action: "take_snapshot" });
-    expect(changes).toMatchObject([{ added: "trend_snapshot", taken_on: TODAY }]);
+    expect(changes).toMatchObject([{ added: "trend_snapshot", taken_on: TODAY, origin: "ai" }]);
+    expect((await agent.read("get_trends")).items.map((item: { takenOn: string; takenBy?: string }) => item.takenBy)[0]).toBe("AI");
     await refused("workspace_action", { action: "take_snapshot" }, /already a snapshot/);
   });
 

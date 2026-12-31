@@ -57,8 +57,9 @@ export const getTrends = readTool({
     return {
       ...about,
       ...page(
-        [...records].reverse().map(({ takenOn, metrics }) => ({
+        [...records].reverse().map(({ takenOn, isByAi, metrics }) => ({
           takenOn,
+          ...(isByAi ? { takenBy: "AI" } : {}),
           teamUtilisation: formatPercent(metrics.kpis.teamUtilisationPercent),
           ...(isMixed(takenOn) ? {} : { flagsToActOn: metrics.flags.act, flagsToWatch: metrics.flags.watch }),
           overdueMilestones: metrics.kpis.overdueMilestones,

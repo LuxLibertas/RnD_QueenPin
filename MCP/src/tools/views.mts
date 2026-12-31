@@ -14,7 +14,6 @@ import type { ConfidenceRating, DependencyType, EvidenceKind, HealthRating, Risk
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, RebaselineRow, WorkItemRef } from "@/server/queries/details";
 import { formatApproachCounts, formatMeasure, pluralise } from "@/ui/format";
 import { CONFIDENCE_LABELS, DECISION_CATEGORY_LABELS, DEPENDENCY_TYPE_VERBS, EVIDENCE_LABELS, HEALTH_LABELS, IMPORTANCE_LABELS, LINK_STATE_LABELS, MILESTONE_STATUS_LABELS, OUTCOME_LABELS, PRIORITY_LABELS, RISK_STATUS_LABELS, STATUS_LABELS } from "@/ui/labels";
-import { AI_ID_PREFIX } from "../ai-label.mts";
 import type { Session } from "./shared.mts";
 
 type Reader = Pick<Session, "today" | "settings" | "capacity">;
@@ -208,11 +207,11 @@ export function rebaselineView(row: RebaselineRow) {
   return { field: REBASELINED[row.field as keyof typeof REBASELINED], from: row.oldDate, to: row.newDate, reason: row.reason, on: localTime(row.createdAt) };
 }
 
-export function changedBy(entry: { id: string }): "AI" | "person" {
-  return entry.id.startsWith(AI_ID_PREFIX) ? "AI" : "person";
+export function changedBy(entry: { isByAi: boolean }): "AI" | "person" {
+  return entry.isByAi ? "AI" : "person";
 }
 
-export function historyView(entry: Pick<ChangeEntry, "id" | "occurredAt" | "summary">) {
+export function historyView(entry: Pick<ChangeEntry, "isByAi" | "occurredAt" | "summary">) {
   return { at: localTime(entry.occurredAt), by: changedBy(entry), summary: entry.summary };
 }
 

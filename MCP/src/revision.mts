@@ -1,9 +1,9 @@
 // A short fingerprint of everything about a record that a change here can alter. A read returns it, a change sends it
-// back, and a difference means someone changed the record in between.
-import { createHash } from "node:crypto";
-import type { Sqlite } from "@/server/db/client";
+// back, and a difference means someone changed the record in between. The app's forms do the same with fewer rows, only
+// those that a form overwrites (see src/server/revision.ts).
+import { createDatabase, type Sqlite } from "@/server/db/client";
+import { CURRENT_VERSION, fingerprint } from "@/server/revision";
 
-const CURRENT_VERSION = `(SELECT id FROM objective_version WHERE objective_id = ? ORDER BY version_no DESC LIMIT 1)`;
 /** People's ratings: a project's health or an objective's confidence. */
 const RATINGS = `SELECT * FROM progress_signal WHERE work_item_id = ? ORDER BY id`;
 const REQUIREMENTS = `SELECT * FROM requirement WHERE work_item_id = ? ORDER BY id`;
@@ -51,17 +51,11 @@ export const RECORD_KINDS = Object.keys(ROWS) as RecordKind[];
 /** What someone costs, apart from the rest of the person, so that a revision says nothing about it with finance off. */
 const MONTHLY_COSTS = [`SELECT id FROM person WHERE id = ?`, `SELECT * FROM person_cost_rate WHERE person_id = ? ORDER BY id`] as const;
 
-function fingerprint(sqlite: Sqlite, queries: readonly string[], id: string): string | null {
-  const [record, ...rest] = queries.map((sql) => sqlite.prepare(sql).all(id));
-  if (record?.length === 0) return null;
-  return createHash("sha256").update(JSON.stringify([record, ...rest])).digest("hex").slice(0, 12);
-}
-
-export const costsRevisionOf = (sqlite: Sqlite, personId: string) => fingerprint(sqlite, MONTHLY_COSTS, personId);
+export const costsRevisionOf = (sqlite: Sqlite, personId: string) => fingerprint(createDatabase(sqlite), MONTHLY_COSTS, personId);
 
 /** Null when there is no such record. */
 export function revisionOf(sqlite: Sqlite, kind: RecordKind, id: string): string | null {
-  return fingerprint(sqlite, ROWS[kind], id);
+  return fingerprint(createDatabase(sqlite), ROWS[kind], id);
 }
 
 /** What an id belongs to, whatever the type. */

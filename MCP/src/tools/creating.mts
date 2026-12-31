@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { ChangeEntityType } from "@/domain/vocabulary";
-import { AI_ID_PREFIX } from "../ai-label.mts";
+import { taggedIdStart } from "../ai-label.mts";
 import { ChangeRefused, type Change } from "../changes.mts";
 import { findRecord } from "../records.mts";
 import { RECORD_KINDS } from "../revision.mts";
@@ -18,7 +18,7 @@ function tagFor(request: object): string {
 }
 
 function createdEarlier({ sqlite }: Change, entityType: ChangeEntityType, tag: string): string | undefined {
-  const start = `${AI_ID_PREFIX}${tag}`;
+  const start = taggedIdStart(tag);
   return sqlite
     .prepare<unknown[], string>(`SELECT entity_id FROM change_event WHERE substr(id, 1, ?) = ? AND entity_type = ? AND action = 'created' AND occurred_at >= ? ORDER BY rowid DESC LIMIT 1`)
     .pluck()

@@ -1,15 +1,14 @@
-// What every change rests on, below the tools: the app's own action, the label, one transaction, and nothing left
+// What every change rests on, below the tools: the app's own action, the AI mark, one transaction, and nothing left
 // behind by a refusal.
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createObjectiveAction, updateObjectiveAction } from "@/app/objectives/actions";
 import { getConnection, withConnection, type Sqlite } from "@/server/db/client";
-import { AI_LABEL } from "../src/ai-label.mts";
 import { ChangeRefused, changeWorkspace, type AppAction } from "../src/changes.mts";
 import { recordToChange } from "../src/records.mts";
 import { revisionOf } from "../src/revision.mts";
+import { EXTENSION_VERSION } from "../src/server.mts";
 import { WorkspaceError, type WorkspaceLocation } from "../src/workspace.mts";
 import { createDatabase } from "../../src/server/db/client";
 import { direct, fingerprint, onCleanup, REPO, workspace } from "./helpers.mts";
@@ -69,14 +68,14 @@ function setUp() {
   const revision = revisionOf(sqlite, "objective", row.id);
   if (revision === null) throw new Error("No revision");
   const request = (form: FormData): ChangeRequest => ({ action: updateObjectiveAction, form, expected: { id: row.id, revision } });
-  const history = () => sqlite.prepare<[], { id: string; summary: string }>(`SELECT id, summary FROM change_event ORDER BY rowid`).all();
+  const history = () => sqlite.prepare<[], { id: string; summary: string; origin: string }>(`SELECT id, summary, origin FROM change_event ORDER BY rowid`).all();
   return { ...place, sqlite, row, request, history };
 }
 
 const CHANGES = { name: "Renamed through the extension", priority: "low", reviewDate: "2031-03-14" };
 
 describe("one ordinary edit", () => {
-  it("saves, and labels every history entry it creates", async () => {
+  it("saves, and marks every history entry it creates as made by AI", async () => {
     const { location, sqlite, row, request, history } = setUp();
     const before = history();
     const outcome = await change(location, request(formFor(row, CHANGES)));
@@ -84,12 +83,12 @@ describe("one ordinary edit", () => {
     expect(anObjective(sqlite)).toEqual({ ...row, ...CHANGES });
     const added = history().slice(before.length);
     expect(added.length).toBeGreaterThanOrEqual(2);
-    expect(added.every((entry) => entry.summary.startsWith(AI_LABEL))).toBe(true);
+    expect(added.every((entry) => entry.origin === "ai")).toBe(true);
     expect(outcome.history.map((entry) => entry.id)).toEqual(added.map((entry) => entry.id));
     expect(history().slice(0, before.length)).toEqual(before);
   });
 
-  it("does exactly what the app does with the same form, apart from the label", async () => {
+  it("does exactly what the app does with the same form", async () => {
     const byHand = setUp();
     const byAi = setUp();
     await withConnection({ sqlite: byHand.sqlite, db: createDatabase(byHand.sqlite), filePath: byHand.file }, () => updateObjectiveAction({ status: "idle" }, formFor(byHand.row, CHANGES)));
@@ -100,7 +99,7 @@ describe("one ordinary edit", () => {
       const rows = (sqlite: Sqlite) => sqlite.prepare(`SELECT * FROM "${table}"`).all();
       expect(rows(byAi.sqlite), table).toEqual(rows(byHand.sqlite));
     }
-    expect(byAi.history().map((entry) => entry.summary.replace(AI_LABEL, ""))).toEqual(byHand.history().map((entry) => entry.summary));
+    expect(byAi.history().map((entry) => entry.summary)).toEqual(byHand.history().map((entry) => entry.summary));
   });
 
   it("creates too, and gives the new item's address", async () => {
@@ -162,18 +161,18 @@ describe("safety around the edit", () => {
     expect(fingerprint(folder)).toEqual(before);
   });
 
-  it("can't write history without the label, because the database refuses it", async () => {
+  it("can't write history that isn't marked, because the database refuses it", async () => {
     const { location, folder, row, request } = setUp();
     const before = fingerprint(folder);
     const sneaky: ChangeRequest["action"] = async () => {
-      getConnection().sqlite.prepare(`INSERT INTO change_event (id, occurred_at, entity_type, entity_id, action, summary) VALUES ('x', '2026-01-01', 'settings', 's', 'a', 'No label')`).run();
+      getConnection().sqlite.prepare(`INSERT INTO change_event (id, occurred_at, entity_type, entity_id, action, summary) VALUES ('x', '2026-01-01', 'settings', 's', 'a', 'No mark')`).run();
       return { status: "success", message: "" };
     };
-    await expect(change(location, { ...request(formFor(row)), action: sneaky })).rejects.toThrow(/must be labelled/);
+    await expect(change(location, { ...request(formFor(row)), action: sneaky })).rejects.toThrow(/must be marked/);
     expect(fingerprint(folder)).toEqual(before);
   });
 
-  it("leaves no trace of itself in the database, so the app's own entries stay unlabelled", async () => {
+  it("leaves no trace of itself in the database, so the app's own entries aren't marked", async () => {
     const { location, sqlite, row, request } = setUp();
     const schema = () => sqlite.prepare(`SELECT type, name, sql FROM sqlite_master ORDER BY name`).all();
     const before = schema();
@@ -236,8 +235,52 @@ describe("safety around the edit", () => {
   });
 });
 
-it("the app and its migrations are exactly those of v0.1.0", () => {
-  const diff = execFileSync("git", ["diff", "--name-only", "v0.1.0", "--", "src", "migrations"], { cwd: REPO, encoding: "utf8" });
-  const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "--", "src", "migrations"], { cwd: REPO, encoding: "utf8" });
-  expect(diff + untracked).toBe("");
+describe("beside a restore in the app", () => {
+  const lockOf = (file: string) => `${file}.replacing`;
+
+  it("refuses while the app is replacing the database, and saves once it has finished", async () => {
+    const { location, file, folder, sqlite, row, request } = setUp();
+    fs.writeFileSync(lockOf(file), JSON.stringify({ pid: process.pid }));
+    const before = fingerprint(folder);
+    const refused = change(location, request(formFor(row, CHANGES)));
+    await expect(refused).rejects.toThrow(WorkspaceError);
+    await expect(refused).rejects.toThrow(/QueenPin is restoring a backup.*Nothing was changed/);
+    expect(fingerprint(folder)).toEqual(before);
+    fs.rmSync(lockOf(file));
+    await change(location, request(formFor(row, CHANGES)));
+    expect(anObjective(sqlite).name).toBe(CHANGES.name);
+  });
+
+  it("isn't held up by a lock that a crash left behind", async () => {
+    const { location, file, sqlite, row, request } = setUp();
+    fs.writeFileSync(lockOf(file), JSON.stringify({ pid: 2 ** 30 }));
+    await change(location, request(formFor(row, CHANGES)));
+    expect(anObjective(sqlite).name).toBe(CHANGES.name);
+  });
+
+  it("refuses when the file was replaced after it was opened, which macOS and Linux allow", async () => {
+    const { location, folder, row, request } = setUp();
+    const before = fingerprint(folder);
+    const real = fs.statSync;
+    // Windows can't replace an open file, so here the second look is told that it's a different one.
+    let looks = 0;
+    const spy = vi.spyOn(fs, "statSync").mockImplementation(((target: string, options?: { bigint?: boolean }) => {
+      const found = real(target, options as { bigint: true });
+      if (options?.bigint === true && ++looks > 1) found.ino += 1n;
+      return found;
+    }) as typeof fs.statSync);
+    onCleanup(() => spy.mockRestore());
+    await expect(change(location, request(formFor(row, CHANGES)))).rejects.toThrow(/replaced.*Nothing was changed/);
+    spy.mockRestore();
+    expect(looks).toBeGreaterThan(1);
+    expect(fingerprint(folder)).toEqual(before);
+  });
+});
+
+it("the extension has the version of the QueenPin it's made from, everywhere it says so", () => {
+  const version = (file: string) => (JSON.parse(fs.readFileSync(path.join(REPO, file), "utf8")) as { version: string }).version;
+  expect(EXTENSION_VERSION).toBe(version("package.json"));
+  expect(version("MCP/package.json")).toBe(EXTENSION_VERSION);
+  expect(version("MCP/package-lock.json")).toBe(EXTENSION_VERSION);
+  expect(version("MCP/packaging/manifest.json")).toBe(EXTENSION_VERSION);
 });

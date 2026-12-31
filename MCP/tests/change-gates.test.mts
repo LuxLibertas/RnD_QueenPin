@@ -44,7 +44,7 @@ describe("a gate", () => {
     expect(edited.changes.filter((change) => change.changed === "gate")).toEqual([{ changed: "gate", id, evidence_required: "Two runs", decision_owner_id: null }]);
     const moved = await act("save_gate", gate(id, { forecastDate: day(40), reason: "Late samples" }));
     expect(moved.changes.filter((change) => change.changed)).toEqual([{ changed: "gate", id, forecast_date: day(40) }]);
-    expect(moved.answer.addedToHistory).toEqual([expect.stringMatching(/^\[AI\] Decision date for "Scale-up decision" moved from no date .*: Late samples$/)]);
+    expect(moved.answer.addedToHistory).toEqual([expect.stringMatching(/^Decision date for "Scale-up decision" moved from no date .*: Late samples$/)]);
 
     const [milestone, other] = sqlite.prepare<unknown[], string>("SELECT id FROM milestone WHERE work_item_id = ? AND archived_at IS NULL ORDER BY id").pluck().all(project);
     const linked = await act("save_gate", gate(id, { addMilestoneIds: [milestone] }));
@@ -67,7 +67,7 @@ describe("a gate", () => {
   });
 
   it("keeps the link to a milestone archived since, when another is added", async () => {
-    const { act, agent, newGate, gate, project, revision, sqlite } = setUp();
+    const { act, agent, newGate, gate, project, refused, revision, sqlite } = setUp();
     const { id } = await newGate();
     const one = await agent.act("save_milestone", { workItemId: project, name: "First" });
     const two = await agent.act("save_milestone", { workItemId: project, name: "Second" });
@@ -75,6 +75,8 @@ describe("a gate", () => {
     await agent.act("archive_item", { id: one.id, revision: revision("milestone", one.id), action: "archive", reason: "Why" });
     await act("save_gate", gate(id, { addMilestoneIds: [two.id] }));
     expect(sqlite.prepare("SELECT milestone_id FROM milestone_gate WHERE gate_id = ? ORDER BY milestone_id").pluck().all(id)).toEqual([one.id, two.id].sort());
+    // It isn't offered as one to link, because the app wouldn't link it afresh.
+    await refused("save_gate", gate(id, { addMilestoneIds: ["nope"] }), /^(?!.*"First").*"Second"/);
   });
 
   it("gets a decision, which stays for good and changes nothing else", async () => {
