@@ -1,9 +1,10 @@
 // Puts the built server together as a user receives it: a folder holding everything it needs, packed once and saved
 // under two names. Claude Desktop opens the .mcpb; other AI apps run the server from the unpacked .zip.
+// The same source always packs to the same bytes, so anyone can rebuild a release and compare its checksum.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { packExtension } from "@anthropic-ai/mcpb";
+import { zipSync } from "fflate";
 
 const root = path.resolve(import.meta.dirname, "..");
 const release = path.join(root, "release");
@@ -24,9 +25,25 @@ for (const part of ["package.json", "LICENSE", "lib", "prebuilds"]) {
   fs.cpSync(path.join(root, "node_modules", "better-sqlite3", part), path.join(folder, "node_modules", "better-sqlite3", part), { recursive: true });
 }
 
+const TEXT = /(\.(md|txt|json|m?js)|LICENSE)$/;
+
+/** Text is packed with LF endings, whatever this checkout uses. */
+function contentOf(file) {
+  const bytes = fs.readFileSync(file);
+  return TEXT.test(file) ? Buffer.from(bytes.toString("utf8").replaceAll("\r\n", "\n")) : bytes;
+}
+
+const files = fs
+  .readdirSync(folder, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => path.join(entry.parentPath, entry.name))
+  .map((file) => [path.relative(folder, file).replaceAll("\\", "/"), contentOf(file)])
+  .sort(([a], [b]) => (a < b ? -1 : 1));
+
 const name = `rnd-queenpin-mcp-${version}`;
 const bundle = path.join(release, `${name}.mcpb`);
-if (!(await packExtension({ extensionPath: folder, outputPath: bundle, silent: true }))) throw new Error("The package wasn't made. Run: npx mcpb validate packaging/manifest.json");
+// A fixed local time, which is what the ZIP format stores, so the bytes don't depend on when or where it was packed.
+fs.writeFileSync(bundle, zipSync(Object.fromEntries(files), { level: 9, mtime: new Date(1980, 0, 1) }));
 fs.copyFileSync(bundle, path.join(release, `${name}.zip`));
 
 const hash = createHash("sha256").update(fs.readFileSync(bundle)).digest("hex");
