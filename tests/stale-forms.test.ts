@@ -1,5 +1,6 @@
 // A form opened before somebody else's change must not put the old values back. The extension makes that ordinary: an
 // AI can change a record while its panel is open.
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -219,6 +220,18 @@ describe("one save", () => {
     expect(result.status).toBe("error");
     expect(project().ref.name).not.toBe("Half saved");
     expect(count("change_event")).toBe(events);
+  });
+
+  it("waits for another program that's in the middle of saving, then sees what it changed", async () => {
+    const { id, revision } = milestone();
+    const form = { id, name: "Mine", revision };
+    const code = `const db = new (require("better-sqlite3"))(process.argv[1]); db.exec("BEGIN IMMEDIATE"); db.prepare("UPDATE milestone SET name = 'Theirs' WHERE id = ?").run(process.argv[2]); console.log("saving"); setTimeout(() => { db.exec("COMMIT"); db.close(); }, 400);`;
+    const other = spawn(process.execPath, ["-e", code, template as string, id], { stdio: ["ignore", "pipe", "inherit"] });
+    const ended = new Promise((resolve) => other.once("exit", resolve));
+    await new Promise((resolve) => other.stdout.once("data", resolve));
+    expect(await submit(updateMilestoneAction, form)).toMatchObject({ status: "error", message: expect.stringMatching(/^This has changed since you opened it/) as string });
+    expect(await ended).toBe(0);
+    expect(getConnection().sqlite.prepare("SELECT name FROM milestone WHERE id = ?").pluck().get(id)).toBe("Theirs");
   });
 
   it("says so in plain words when another program is in the middle of saving", async () => {

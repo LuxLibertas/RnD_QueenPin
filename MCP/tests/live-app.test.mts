@@ -33,21 +33,22 @@ interface Playwright {
   chromium: { launch(options: { channel: string; headless: boolean }): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }> };
 }
 
-async function startApp(folder: string, databasePath: string): Promise<string> {
+async function startApp(folder: string, databasePath: string): Promise<{ address: string; stop: () => Promise<void> }> {
   const port = nextPort++;
   const address = `http://127.0.0.1:${port}`;
   const next = path.join(folder, "node_modules", "next", "dist", "bin", "next");
   const child = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(port)], { cwd: folder, env: { ...process.env, RND_DB_PATH: databasePath, NEXT_TELEMETRY_DISABLED: "1" }, stdio: "ignore" });
   const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
-  onCleanup(async () => {
+  const stop = async () => {
     child.kill();
     await exited;
-  });
+  };
+  onCleanup(stop);
   for (let attempt = 0; attempt < 100; attempt++) {
     if (child.exitCode !== null) throw new Error(`The app stopped with code ${child.exitCode}. Is port ${port} in use, and is the app built?`);
     try {
       await fetch(address);
-      return address;
+      return { address, stop };
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
@@ -57,7 +58,7 @@ async function startApp(folder: string, databasePath: string): Promise<string> {
 
 async function setUp() {
   const { file, folder } = workspace();
-  const address = await startApp(app ?? "", file);
+  const { address, stop } = await startApp(app ?? "", file);
   const { chromium } = createRequire(path.join(app ?? "", "package.json"))("@playwright/test") as Playwright;
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   onCleanup(() => browser.close());
@@ -77,6 +78,12 @@ async function setUp() {
     page,
     call,
     folder,
+    /** Stops the app, runs something without it, and starts it again on the same workspace. */
+    restart: async (meanwhile: () => Promise<unknown>) => {
+      await stop();
+      await meanwhile();
+      return (await startApp(app ?? "", file)).address;
+    },
     /** Windows won't replace a file that is open, so the test lets go of it before a restore. The extension already has. */
     letGo: () => sqlite.close(),
     id,
@@ -228,6 +235,18 @@ describe.skipIf(app === undefined)("with the app open", { timeout: 90_000 }, () 
     const live = (await call("find_items", { types: ["person"], limit: 100 })).items.map((item: Answer) => item.name) as string[];
     expect(saved.filter((name) => !inCopy.includes(name) && !live.includes(name))).toEqual([]);
     expect(live.length).toBeLessThan(start + saved.length);
+  });
+
+  it("the app can be stopped and started again while the AI stays connected", async () => {
+    const { page, call, id, name, row, restart } = await setUp();
+    let { revision } = await call("get_work_item", { id });
+    const address = await restart(async () => {
+      ({ revision } = await call("edit_work_item", { id, revision, name: `${name}, while closed` }));
+    });
+    await page.goto(`${address}/objectives/${id}`);
+    await page.getByRole("heading", { name: `${name}, while closed` }).first().waitFor({ state: "visible" });
+    await call("edit_work_item", { id, revision, name: `${name}, once open` });
+    expect(row()).toMatchObject({ name: `${name}, once open` });
   });
 
   it("a backup restored in the running app takes the AI's change with it, and the extension carries on", async () => {
