@@ -1,6 +1,6 @@
 {
   "name": "rnd-queenpin-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Optional MCP extension that lets the user's own AI work with an R&D QueenPin workspace.",
   "license": "SEE LICENSE IN ../LICENSE",

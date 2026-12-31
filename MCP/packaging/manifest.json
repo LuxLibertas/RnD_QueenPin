@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "rnd-queenpin",
   "display_name": "R&D QueenPin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Lets your AI work with your R&D QueenPin portfolio.",
   "long_description": "Connects your AI to one R&D QueenPin workspace on this computer. It can only read unless you allow changes. What it reads is sent to the AI you use, which may be a cloud service.",
   "author": { "name": "R&D QueenPin" },

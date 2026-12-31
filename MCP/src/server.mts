@@ -9,7 +9,7 @@ import { changeToolsFor, readToolsFor } from "./tools/index.mts";
 import { runTool, ToolInputError, type ToolContext } from "./tools/shared.mts";
 import { WorkspaceError } from "./workspace.mts";
 
-export const EXTENSION_VERSION = "0.2.0";
+export const EXTENSION_VERSION = "0.2.1";
 
 const CHANGING = [
   "This session can change the workspace, by the same rules as a person using QueenPin. Only restoring a backup and importing are left to the QueenPin app. Every change is recorded for good and marked as made by AI.",

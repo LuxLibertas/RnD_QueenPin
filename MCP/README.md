@@ -129,7 +129,7 @@ If your app can't ask, make those changes in QueenPin. You can also turn the que
 ## Before you start
 
 You need:
-- QueenPin 0.2.0, opened at least once. The two need the same version number
+- QueenPin 0.2.1, opened at least once. The two need the same version number
 - Node.js 24 or later, which QueenPin already needs
 - the full path of your database: `rnd.sqlite`, in the `data` folder where QueenPin is installed
 
@@ -137,7 +137,7 @@ To try it safely first, use a copy of the database file. Close QueenPin before y
 
 ## Install
 
-Unzip `rnd-queenpin-mcp-0.2.0.zip` into a folder you'll keep. To check the download first, compare its SHA-256 checksum with the one in `SHA256SUMS.txt` on the same release page. On Windows: `certutil -hashfile rnd-queenpin-mcp-0.2.0.zip SHA256`. In the examples below, replace both paths with your own.
+Unzip `rnd-queenpin-mcp-0.2.1.zip` into a folder you'll keep. To check the download first, compare its SHA-256 checksum with the one in `SHA256SUMS.txt` on the same release page. On Windows: `certutil -hashfile rnd-queenpin-mcp-0.2.1.zip SHA256`. In the examples below, replace both paths with your own.
 
 ### Claude Code
 
@@ -151,7 +151,7 @@ This only lets it read. To allow changes, remove it with `claude mcp remove rnd-
 
 ### Claude Desktop (not tested yet)
 
-Open `rnd-queenpin-mcp-0.2.0.mcpb` with Claude Desktop, choose Install, then pick your database file. The other settings appear as switches, all in their safe position.
+Open `rnd-queenpin-mcp-0.2.1.mcpb` with Claude Desktop, choose Install, then pick your database file. The other settings appear as switches, all in their safe position.
 
 ### Visual Studio Code and other AI apps (not tested yet)
 

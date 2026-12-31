@@ -1,6 +1,6 @@
 # Coverage map
 
-Everything a person can see or do in QueenPin 0.2.0, and how the AI reaches it. A test compares the list of actions with the app's code, so an action can't be added without a row here.
+Everything a person can see or do in QueenPin 0.2.1, and how the AI reaches it. A test compares the list of actions with the app's code, so an action can't be added without a row here.
 
 **Status:** everything here works and is tested, except the rows marked **Not offered**, which give the reason. A two-step change is always finished with `confirm_change`.
 
