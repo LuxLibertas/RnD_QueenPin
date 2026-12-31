@@ -38,6 +38,11 @@ export default function SettingsPage() {
             </dd>
           </div>
         </dl>
+        {status.schemaDifferences.length > 0 ? (
+          <p className={styles.failure}>
+            <strong>This database&apos;s structure has been changed.</strong> The rules that protect your history may not all work: {status.schemaDifferences.join(", ")}. To rebuild it, download a full export and import it into an empty database, or restore a backup from before the change.
+          </p>
+        ) : null}
         {/* A plain link, because this is a file download rather than a page in the app. */}
         <a className={styles.linkButton} href="/api/data/export" download>
           Download a full export (JSON)

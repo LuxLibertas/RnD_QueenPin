@@ -1,6 +1,7 @@
 import { and, count, eq, isNull, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { schemaVersion } from "@/server/db/migrate";
+import { schemaDifferences } from "@/server/db/schema-check";
 import type { Db, Sqlite } from "@/server/db/client";
 import { allocation, gate, gateDecision, milestone, person, risk, workItem } from "@/server/db/schema";
 import { migrationsDir } from "@/server/paths";
@@ -40,6 +41,8 @@ export interface DatabaseStatus {
   schemaVersion: string | null;
   totalRecords: number;
   isEmpty: boolean;
+  /** How its structure differs from the one this version creates. Not empty means some rules may be missing. */
+  schemaDifferences: string[];
 }
 
 export function getDatabaseStatus(sqlite: Sqlite, filePath: string): DatabaseStatus {
@@ -49,5 +52,6 @@ export function getDatabaseStatus(sqlite: Sqlite, filePath: string): DatabaseSta
     schemaVersion: schemaVersion(sqlite, migrationsDir()),
     totalRecords,
     isEmpty: totalRecords === 0,
+    schemaDifferences: schemaDifferences(sqlite, migrationsDir()),
   };
 }

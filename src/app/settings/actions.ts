@@ -8,7 +8,9 @@ import { fields, runAction } from "@/server/action-helpers";
 import { saveSettings } from "@/server/services/settings";
 import { backupDatabase, describeBackupFolderError, exclusive, InvalidDataFileError, listBackups, restoreDatabase } from "@/server/data-transfer/backup";
 import { ImportRejectedError, importIntoEmptyDatabase, parseExport } from "@/server/data-transfer/export-import";
+import { DatabaseInUseError, stagedPath } from "@/server/data-transfer/replace-database";
 import { closeConnection, getConnection } from "@/server/db/client";
+import { ReplaceInProgressError } from "@/server/db/replace-lock";
 import { defaultDbPath, migrationsDir } from "@/server/paths";
 import { resolveBackupDir } from "@/server/queries/settings";
 import type { ActionResult } from "@/ui/action-result";
@@ -24,7 +26,7 @@ function replaceOptions() {
 
 /** Turns an expected rejection into a message on the page. Anything else is a bug, and reaches the error page. */
 function asRejection(error: unknown): ActionResult {
-  if (error instanceof InvalidDataFileError || error instanceof ImportRejectedError) {
+  if (error instanceof InvalidDataFileError || error instanceof ImportRejectedError || error instanceof ReplaceInProgressError || error instanceof DatabaseInUseError) {
     return { status: "error", message: error.message };
   }
   throw error;
@@ -120,7 +122,7 @@ export async function restoreUploadedFile(_previous: ActionResult, formData: For
   const parsed = uploadedFile.safeParse(formData.get("file"));
   if (!parsed.success) return { status: "error", message: "Choose a backup file first." };
 
-  const staged = `${defaultDbPath()}.upload`;
+  const staged = stagedPath(defaultDbPath(), "upload");
   fs.writeFileSync(staged, Buffer.from(await parsed.data.arrayBuffer()));
   try {
     const { safetyBackupPath } = await exclusive(() => restoreDatabase(staged, replaceOptions()));

@@ -23,6 +23,8 @@ export function openSqlite(filePath: string): Sqlite {
   }
   const sqlite = new Database(filePath);
   sqlite.pragma("foreign_keys = ON");
+  // A restored file brings its own triggers and views. This stops them calling anything that could act outside the database.
+  sqlite.pragma("trusted_schema = OFF");
   sqlite.pragma("journal_mode = DELETE");
   sqlite.pragma("synchronous = FULL");
   sqlite.pragma("busy_timeout = 5000");
