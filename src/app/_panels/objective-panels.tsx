@@ -11,7 +11,7 @@ import {
 import type { Named, ObjectiveDetail, ObjectiveVersionRow } from "@/server/queries/details";
 import { CriteriaEditor } from "@/ui/forms/CriteriaEditor";
 import { CheckboxField, CheckboxGroup, DateField, Hidden, NumberField, SelectField, TextArea, TextField } from "@/ui/forms/Fields";
-import { CONFIDENCE_OPTIONS, HYPOTHESIS_STATUS_OPTIONS, IMPORTANCE_OPTIONS, OBJECTIVE_STATUS_OPTIONS, PRIORITY_OPTIONS } from "@/ui/forms/options";
+import { CONFIDENCE_OPTIONS, HYPOTHESIS_STATUS_OPTIONS, IMPORTANCE_OPTIONS, OBJECTIVE_STATUS_OPTIONS, optionsWithSaved, PRIORITY_OPTIONS } from "@/ui/forms/options";
 import { SidePanel } from "@/ui/forms/SidePanel";
 
 function asOptions(rows: readonly Named[]) {
@@ -42,7 +42,7 @@ export function EditObjectivePanel({ detail, people }: { detail: ObjectiveDetail
     <SidePanel label="Edit details" title="Edit details" description="Owner, priority, status and dates. To change the rationale, target or criteria, use Revise so a new version is kept." action={updateObjectiveAction} submitLabel="Save">
       <Hidden name="id" value={detail.ref.id} />
       <TextField label="Name" name="name" required defaultValue={detail.ref.name} />
-      <SelectField label="Owner" name="ownerId" options={asOptions(people)} noneLabel="No owner yet" defaultValue={detail.ownerId} />
+      <SelectField label="Owner" name="ownerId" options={optionsWithSaved(people, { id: detail.ownerId, name: detail.ownerName })} noneLabel="No owner yet" defaultValue={detail.ownerId} />
       <SelectField label="Status" name="status" required options={OBJECTIVE_STATUS_OPTIONS} defaultValue={detail.ref.status} />
       <SelectField label="Priority" name="priority" required options={PRIORITY_OPTIONS} defaultValue={detail.priority} />
       <SelectField label="Strategic importance" name="strategicImportance" required options={IMPORTANCE_OPTIONS} defaultValue={detail.strategicImportance} />

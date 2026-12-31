@@ -14,13 +14,11 @@ import { waitingReasons } from "@/domain/attention";
 import { analyseDependencies, knockOnFor } from "@/domain/dependencies";
 import { localCalendarDate } from "@/domain/calendar-date";
 import { openEvents } from "@/domain/next-event";
-import { workItemResources } from "@/domain/resource-summary";
 import { schedulePosition } from "@/domain/schedule-position";
 import { buildTimelineRows } from "@/domain/timeline";
-import { nextDaysWindow } from "@/domain/utilisation";
 import type { HealthRating } from "@/domain/vocabulary";
 import { getConnection } from "@/server/db/client";
-import { getProjectDetail, listDependencyTargets, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
+import { detailResources, getProjectDetail, listDependencyTargets, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
 import { getPortfolioSnapshot } from "@/server/queries/portfolio";
 import { getSettings } from "@/server/queries/settings";
 import { Badge } from "@/ui/Badge";
@@ -74,11 +72,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const schedule = schedulePosition(detail, activeMilestones, today);
   const next = openEvents(activeMilestones, activeGates, today)[0] ?? null;
   const health = detail.signals[0] ?? null;
-  const resources = workItemResources(
-    detail.allocations.map((row) => ({ personId: row.personId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
-    detail.requiredMfteRows.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte, skillId: row.skillName })),
-    nextDaysWindow(today, settings.utilisationWindowDays),
-  );
+  const resources = detailResources(detail, today, settings.utilisationWindowDays);
   const unlinkedObjectives = listWorkItemRefs(db, "objective").filter((objective) => !detail.objectives.some((linked) => linked.id === objective.id));
   const timelineRow = buildTimelineRows(snapshot, today).filter((row) => row.id === id);
 

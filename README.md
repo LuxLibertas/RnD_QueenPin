@@ -658,7 +658,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 - **Finance is a forecast.** Actual spend isn't recorded. Scenarios can't add cost lines, though their changes to bookings are costed. Trend snapshots don't include money.
 - **Trend snapshots need the app to be opened.** Gaps aren't filled in afterwards.
 - **Automatic backups need the app to be running.** Nothing is backed up while it's stopped.
-- **Objective pages show dependencies read-only.** Edit them on project and milestone pages, or in the dependency matrix.
+- **Objective pages can remove a dependency but not add one.** Add them on project and milestone pages, or in the dependency matrix.
 
 ## 13. Troubleshooting
 

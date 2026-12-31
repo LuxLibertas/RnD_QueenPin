@@ -1,8 +1,11 @@
 // Read models for the detail pages. Unlike the portfolio snapshot these include archived records,
 // because archived work and its history must stay reachable.
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import type { CalendarDate } from "@/domain/calendar-date";
 import { isCurrentWork, type WorkItemFacts } from "@/domain/portfolio";
+import { workItemResources, type WorkItemResources } from "@/domain/resource-summary";
 import type { SearchEntry } from "@/domain/search";
+import { nextDaysWindow } from "@/domain/utilisation";
 import type { ConditionStatus, DecisionCategory, EvidenceKind, GateOutcome, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import {
@@ -369,6 +372,8 @@ export interface AllocationRow {
   id: string;
   personId: string;
   personName: string;
+  /** Their booking stays on record, but no longer counts towards what the work has. */
+  isPersonArchived: boolean;
   workItemId: string;
   workItemName: string;
   workItemKind: WorkItemRef["kind"];
@@ -381,17 +386,18 @@ export interface AllocationRow {
 
 function loadAllocations(db: Db, where: ReturnType<typeof eq>): AllocationRow[] {
   return db
-    .select({ row: allocation, personName: person.name, workItemName: workItem.name, workItemKind: workItem.kind, workItemStatus: workItem.status, workItemArchivedAt: workItem.archivedAt })
+    .select({ row: allocation, personName: person.name, personArchivedAt: person.archivedAt, workItemName: workItem.name, workItemKind: workItem.kind, workItemStatus: workItem.status, workItemArchivedAt: workItem.archivedAt })
     .from(allocation)
     .innerJoin(person, eq(person.id, allocation.personId))
     .innerJoin(workItem, eq(workItem.id, allocation.workItemId))
     .where(and(where, isNull(allocation.scenarioId)))
     .orderBy(asc(allocation.startDate))
     .all()
-    .map(({ row, personName: name, workItemName, workItemKind, workItemStatus, workItemArchivedAt }) => ({
+    .map(({ row, personName: name, personArchivedAt, workItemName, workItemKind, workItemStatus, workItemArchivedAt }) => ({
       id: row.id,
       personId: row.personId,
       personName: name,
+      isPersonArchived: personArchivedAt !== null,
       workItemId: row.workItemId,
       workItemName,
       workItemKind: workItemKind as WorkItemRef["kind"],
@@ -542,6 +548,15 @@ function loadCommon(db: Db, row: typeof workItem.$inferSelect): WorkItemDetailCo
       .map((item) => ({ id: item.id, rating: item.rating, note: item.note, signalOn: item.signalOn })),
     changes: db.select().from(changeEvent).where(eq(changeEvent.workItemId, row.id)).orderBy(desc(changeEvent.occurredAt)).limit(50).all().map(toChange),
   };
+}
+
+/** The work's own page and the Projects list must agree, so both leave archived people out. */
+export function detailResources(detail: Pick<WorkItemDetailCommon, "allocations" | "requiredMfteRows">, today: CalendarDate, windowDays: number): WorkItemResources {
+  return workItemResources(
+    detail.allocations.filter((row) => !row.isPersonArchived).map((row) => ({ personId: row.personId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
+    detail.requiredMfteRows.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte, skillId: row.skillName })),
+    nextDaysWindow(today, windowDays),
+  );
 }
 
 export interface HypothesisRow {
@@ -720,7 +735,8 @@ export interface GateDetail extends GateRow {
   criteria: GateCriterionRow[];
   milestones: Named[];
   hypotheses: { id: string; statement: string; status: HypothesisStatus; objectiveId: string }[];
-  siblingMilestones: Named[];
+  /** What can be linked: the work's current milestones, plus any archived one already linked. */
+  siblingMilestones: (Named & { isArchived: boolean })[];
   evidence: EvidenceEntry[];
   rebaselines: RebaselineRow[];
   changes: ChangeEntry[];
@@ -774,7 +790,14 @@ export function getGateDetail(db: Db, id: string, today: string): GateDetail | n
       .where(eq(hypothesisGate.gateId, id))
       .all()
       .map((item) => ({ ...item, status: item.status as HypothesisStatus })),
-    siblingMilestones: db.select({ id: milestone.id, name: milestone.name }).from(milestone).where(and(eq(milestone.workItemId, row.workItemId), isNull(milestone.archivedAt))).orderBy(asc(milestone.name)).all(),
+    siblingMilestones: db
+      .select({ id: milestone.id, name: milestone.name, archivedAt: milestone.archivedAt, linkedGateId: milestoneGate.gateId })
+      .from(milestone)
+      .leftJoin(milestoneGate, and(eq(milestoneGate.milestoneId, milestone.id), eq(milestoneGate.gateId, id)))
+      .where(and(eq(milestone.workItemId, row.workItemId), or(isNull(milestone.archivedAt), isNotNull(milestoneGate.gateId))))
+      .orderBy(asc(milestone.name))
+      .all()
+      .map((item) => ({ id: item.id, name: item.name, isArchived: item.archivedAt !== null })),
     evidence: loadEvidence(db, db.select().from(evidenceLink).where(eq(evidenceLink.gateId, id)).all()),
     rebaselines: db.select().from(rebaseline).where(eq(rebaseline.gateId, id)).orderBy(desc(rebaseline.createdAt)).all(),
     changes: db.select().from(changeEvent).where(and(eq(changeEvent.entityType, "gate"), eq(changeEvent.entityId, id))).orderBy(desc(changeEvent.occurredAt)).all().map(toChange),

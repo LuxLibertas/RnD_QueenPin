@@ -21,7 +21,7 @@ import {
 } from "@/app/milestones/actions";
 import type { GateDecisionRow, GateDetail, MilestoneDetail, Named } from "@/server/queries/details";
 import { CheckboxField, CheckboxGroup, DateField, Hidden, SelectField, TextArea, TextField } from "@/ui/forms/Fields";
-import { MILESTONE_STATUS_OPTIONS, OUTCOME_OPTIONS } from "@/ui/forms/options";
+import { MILESTONE_STATUS_OPTIONS, optionsWithSaved, OUTCOME_OPTIONS } from "@/ui/forms/options";
 import { SidePanel } from "@/ui/forms/SidePanel";
 
 function asOptions(rows: readonly Named[]) {
@@ -65,7 +65,7 @@ export function EditMilestonePanel({ milestone, people }: { milestone: Milestone
       <Hidden name="id" value={milestone.id} />
       <TextField label="Name" name="name" required defaultValue={milestone.name} />
       <TextArea label="Description" name="description" defaultValue={milestone.description} />
-      <SelectField label="Owner" name="ownerId" options={asOptions(people)} noneLabel="No owner yet" defaultValue={milestone.ownerId} />
+      <SelectField label="Owner" name="ownerId" options={optionsWithSaved(people, { id: milestone.ownerId, name: milestone.ownerName })} noneLabel="No owner yet" defaultValue={milestone.ownerId} />
       <CheckboxField label="Critical" name="isCritical" defaultChecked={milestone.isCritical} />
     </SidePanel>
   );
@@ -143,7 +143,7 @@ export function EditGatePanel({ gate, people }: { gate: GateDetail; people: read
     <SidePanel label="Edit" title="Edit this gate" description="Acceptance criteria are changed separately, so that any change after the lock is marked." action={updateGateAction} submitLabel="Save">
       <Hidden name="id" value={gate.id} />
       <TextField label="Name" name="name" required defaultValue={gate.name} />
-      <SelectField label="Decision owner" name="decisionOwnerId" options={asOptions(people)} noneLabel="No owner yet" defaultValue={gate.decisionOwnerId} />
+      <SelectField label="Decision owner" name="decisionOwnerId" options={optionsWithSaved(people, { id: gate.decisionOwnerId, name: gate.decisionOwnerName })} noneLabel="No owner yet" defaultValue={gate.decisionOwnerId} />
       <TextArea label="Scientific question" name="scientificQuestion" defaultValue={gate.scientificQuestion} />
       <TextArea label="Original hypothesis" name="originalHypothesis" defaultValue={gate.originalHypothesis} />
       <TextArea label="Evidence required" name="evidenceRequired" defaultValue={gate.evidenceRequired} />
@@ -186,7 +186,7 @@ function DecisionFields({ people, today, decision, decidedById }: { people: read
       <TextArea label="Conditions" name="conditions" hint="One per line. Only for a CONDITIONAL GO, which needs at least one. Each is tracked until met." />
       <TextArea label="Resources authorised for the next stage" name="resourcesAuthorised" defaultValue={decision?.resourcesAuthorised} />
       <DateField label="Next review" name="nextReviewDate" hint="A DEFER comes back to you on this date." defaultValue={decision?.nextReviewDate} />
-      <SelectField label="Decided by" name="decidedById" options={asOptions(people)} noneLabel="Not recorded" defaultValue={decision?.decidedById ?? decidedById} />
+      <SelectField label="Decided by" name="decidedById" options={optionsWithSaved(people, decision ? { id: decision.decidedById, name: decision.decidedBy } : null)} noneLabel="Not recorded" defaultValue={decision?.decidedById ?? decidedById} />
       <DateField label="Decided on" name="decidedOn" required defaultValue={decision?.decidedOn ?? today} />
     </>
   );
@@ -236,7 +236,7 @@ export function LinkMilestonesPanel({ gate }: { gate: GateDetail }) {
   return (
     <SidePanel label="Link milestones" title="Link milestones" description="The milestones this decision depends on." action={setGateMilestonesAction} submitLabel="Save">
       <Hidden name="id" value={gate.id} />
-      <CheckboxGroup legend="Milestones" name="milestoneIds" options={asOptions(gate.siblingMilestones)} selected={gate.milestones.map((row) => row.id)} />
+      <CheckboxGroup legend="Milestones" name="milestoneIds" options={gate.siblingMilestones.map((row) => ({ value: row.id, label: row.isArchived ? `${row.name} (archived)` : row.name }))} selected={gate.milestones.map((row) => row.id)} />
     </SidePanel>
   );
 }

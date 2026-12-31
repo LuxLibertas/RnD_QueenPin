@@ -425,7 +425,7 @@ export function TeamCard({ allocations, today, capacity, actions }: { allocation
         <ul className={styles.list}>
           {current.map((row) => (
             <li key={row.id}>
-              <Link href={`/people/${row.personId}`}>{row.personName}</Link> <span className={styles.muted}>{display(row.mfte)}</span>
+              <Link href={`/people/${row.personId}`}>{row.personName}</Link> <span className={styles.muted}>{display(row.mfte)}</span> {row.isPersonArchived ? <Badge tone="neutral">Archived</Badge> : null}
               <div className={`${styles.muted} ${styles.small}`}>
                 Since {formatDate(row.startDate)}
                 {row.endDate ? `, until ${formatDate(row.endDate)}` : ""}
@@ -440,7 +440,7 @@ export function TeamCard({ allocations, today, capacity, actions }: { allocation
           <ul className={styles.list}>
             {other.map((row) => (
               <li key={row.id}>
-                {row.personName}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
+                {row.personName}{row.isPersonArchived ? " (archived)" : ""}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
               </li>
             ))}
           </ul>

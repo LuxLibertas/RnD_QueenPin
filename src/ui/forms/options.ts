@@ -13,6 +13,11 @@ import {
 import { CONFIDENCE_LABELS, EVIDENCE_LABELS, HEALTH_LABELS, HYPOTHESIS_LABELS, IMPORTANCE_LABELS, OUTCOME_LABELS, PRIORITY_LABELS, STATUS_LABELS, UNAVAILABILITY_LABELS } from "@/ui/labels";
 import type { SelectOption } from "./Fields";
 
+interface Choice {
+  id: string;
+  name: string;
+}
+
 function optionsFrom<T extends string>(values: readonly T[], labels: Readonly<Record<T, string>>): SelectOption[] {
   return values.map((value) => ({ value, label: labels[value] }));
 }
@@ -32,3 +37,13 @@ export const MILESTONE_STATUS_OPTIONS: SelectOption[] = [
   { value: "in_progress", label: "In progress" },
   { value: "blocked", label: "Blocked" },
 ];
+
+/**
+ * The current choices, plus the saved one when it has since been archived. Without it the select would fall back to
+ * its first option, and saving any other change would lose who the record names.
+ */
+export function optionsWithSaved(current: readonly Choice[], saved: { id: string | null; name: string | null } | null): SelectOption[] {
+  const options = current.map((row) => ({ value: row.id, label: row.name }));
+  if (saved === null || saved.id === null || current.some((row) => row.id === saved.id)) return options;
+  return [...options, { value: saved.id, label: `${saved.name ?? "Unknown"} (archived)` }];
+}

@@ -99,8 +99,26 @@ describe("project dates", () => {
     const uncommitted = createProject(ctx, { name: "Q", ownerId: null, priority: "low", strategicImportance: "low" });
     commitProjectBaseline(ctx, uncommitted, { startDate: "2026-01-01", endDate: "2026-06-30" });
     expect(db.select().from(project).where(eq(project.workItemId, uncommitted)).get()?.baselineEndDate).toBe("2026-06-30");
-    commitProjectBaseline(ctx, projectId, { startDate: "2020-01-01", endDate: "2020-06-30" });
+    expect(() => commitProjectBaseline(ctx, projectId, { startDate: "2020-01-01", endDate: "2020-06-30" })).toThrow(/already set.*Re-baseline/);
     expect(db.select().from(project).where(eq(project.workItemId, projectId)).get()?.baselineEndDate).toBe("2026-12-31");
+  });
+
+  it("commits the one date still missing, and refuses to drop a change to the other", () => {
+    const { ctx, db } = setup();
+    const id = createProject(ctx, { name: "Q", ownerId: null, priority: "low", strategicImportance: "low", baselineEndDate: "2026-12-31" });
+    const dates = () => db.select({ start: project.baselineStartDate, end: project.baselineEndDate }).from(project).where(eq(project.workItemId, id)).get();
+    expect(() => commitProjectBaseline(ctx, id, { startDate: "2026-02-01", endDate: "2027-03-31" })).toThrow(/target completion is already set/);
+    expect(dates()).toEqual({ start: null, end: "2026-12-31" });
+    commitProjectBaseline(ctx, id, { startDate: "2026-02-01", endDate: null });
+    expect(dates()).toEqual({ start: "2026-02-01", end: "2026-12-31" });
+  });
+
+  it("refuses a commit that sets nothing, and logs nothing for it", () => {
+    const { ctx, projectId, eventsFor } = setup();
+    const before = eventsFor(projectId).length;
+    expect(() => commitProjectBaseline(ctx, projectId, { startDate: null, endDate: null })).toThrow(/no new date/i);
+    expect(() => commitProjectBaseline(ctx, projectId, { startDate: "2026-01-01", endDate: "2026-12-31" })).toThrow(/no new date/i);
+    expect(eventsFor(projectId)).toHaveLength(before);
   });
 });
 

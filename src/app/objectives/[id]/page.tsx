@@ -5,6 +5,7 @@ import { NewGatePanel, NewMilestonePanel } from "@/app/_panels/event-panels";
 import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
 import { archiveWorkItemAction, unarchiveWorkItemAction, unlinkProjectAction } from "@/app/objectives/actions";
 import { WorkItemCostsTab } from "@/app/_finance/WorkItemCostsTab";
+import { removeDependencyAction } from "@/app/timeline/actions";
 import { parsePeriodSize } from "@/app/timeline/href";
 import { localCalendarDate } from "@/domain/calendar-date";
 import { buildTimelineRows } from "@/domain/timeline";
@@ -255,7 +256,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
             </Card>
 
             <TeamCard allocations={detail.allocations} today={today} capacity={capacity} actions={<Link href="/people/allocations">Edit allocations</Link>} />
-            <DependenciesCard dependencies={detail.dependencies} />
+            <DependenciesCard dependencies={detail.dependencies} removeAction={isActive ? removeDependencyAction : undefined} />
 
             <Card title="Version history">
               <ol className={styles.history}>
