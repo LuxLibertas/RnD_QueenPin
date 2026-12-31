@@ -283,11 +283,19 @@ export function rebaselineProject(ctx: ServiceContext, projectId: string, field:
   });
 }
 
-/** Sets a baseline that isn't set yet. Once set, only `rebaselineProject` can change it. */
+/** Sets a baseline that isn't set yet. Once set, only `rebaselineProject` can change it, so a different date is refused rather than dropped. */
 export function commitProjectBaseline(ctx: ServiceContext, projectId: string, dates: { startDate: string | null; endDate: string | null }): void {
   inTransaction(ctx, (tx) => {
     const current = tx.db.select().from(project).where(eq(project.workItemId, projectId)).get();
     if (!current) throw new DomainError(`Project ${projectId} not found`);
+    const refuseChange = (label: string, saved: string | null, wanted: string | null) => {
+      if (saved !== null && wanted !== null && saved !== wanted) throw new DomainError(`The ${label} is already set, to ${day(saved)}. Use Re-baseline to change it.`);
+    };
+    refuseChange("planned start", current.baselineStartDate, dates.startDate);
+    refuseChange("target completion", current.baselineEndDate, dates.endDate);
+    const setsStart = current.baselineStartDate === null && dates.startDate !== null;
+    const setsEnd = current.baselineEndDate === null && dates.endDate !== null;
+    if (!setsStart && !setsEnd) throw new DomainError("There's no new date to commit.");
     tx.db
       .update(project)
       .set({

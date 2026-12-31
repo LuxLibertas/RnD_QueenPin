@@ -97,4 +97,8 @@ export const CHANGE_ENTITY_TYPES = [
 ] as const;
 export type ChangeEntityType = (typeof CHANGE_ENTITY_TYPES)[number];
 
+/** Who made a change: a person using the app, or an AI through the optional MCP extension. */
+export const CHANGE_ORIGINS = ["person", "ai"] as const;
+export type ChangeOrigin = (typeof CHANGE_ORIGINS)[number];
+
 export const CAPACITY_DISPLAY_UNITS = ["fte_percent", "hours_per_week"] as const;

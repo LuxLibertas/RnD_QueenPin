@@ -1,9 +1,12 @@
 import fs from "node:fs";
-import { backupDatabase, InvalidDataFileError } from "@/server/data-transfer/backup";
+import path from "node:path";
+import { describeBackupFolderError, InvalidDataFileError, safetyCopy } from "@/server/data-transfer/backup";
 import { ImportRejectedError } from "@/server/data-transfer/export-import";
+import { DatabaseInUseError, replaceDatabaseFile, stagedPath } from "@/server/data-transfer/replace-database";
 import { isDatabaseEmpty } from "@/server/data-transfer/tables";
-import { createDatabase, openSqlite } from "@/server/db/client";
+import { createDatabase, openSqlite, type Sqlite } from "@/server/db/client";
 import { applyMigrations, appliedMigrations } from "@/server/db/migrate";
+import { ReplaceInProgressError } from "@/server/db/replace-lock";
 import { defaultBackupDir, defaultDbPath, migrationsDir } from "@/server/paths";
 import { resolveBackupDir } from "@/server/queries/settings";
 
@@ -13,8 +16,9 @@ export class CliError extends Error {}
 /** Runs a script's async body and exits non-zero on failure. tsx compiles to CommonJS, so no top-level await. */
 export function runCli(main: () => Promise<void>): void {
   main().catch((error: unknown) => {
-    if (error instanceof CliError || error instanceof ImportRejectedError || error instanceof InvalidDataFileError) {
-      console.error(error.message);
+    const isExpected = [CliError, ImportRejectedError, InvalidDataFileError, ReplaceInProgressError, DatabaseInUseError].some((kind) => error instanceof kind);
+    if (isExpected) {
+      console.error((error as Error).message);
     } else {
       console.error(error);
     }
@@ -35,36 +39,46 @@ export function positionalArg(flagsWithValues: string[] = []): string | undefine
 }
 
 /**
- * Deletes the database file and creates a migrated, empty one.
- * Deleting the file is the only way to wipe: history tables refuse DELETE by design.
+ * Replaces the database file with a migrated, empty one.
+ * Replacing the file is the only way to wipe: history tables refuse DELETE by design.
  */
-export async function resetDatabase(): Promise<string | null> {
+export function resetDatabase(): string | null {
   const dbPath = defaultDbPath();
-  let backupPath: string | null = null;
-
-  if (fs.existsSync(dbPath)) {
-    const current = openSqlite(dbPath);
-    try {
-      if (appliedMigrations(current).length > 0 && !isDatabaseEmpty(current)) {
-        backupPath = await backupDatabase(current, resolveBackupDirSafely(current), "pre-reset");
-      }
-    } finally {
-      current.close();
-    }
-    fs.rmSync(dbPath);
-  }
-
-  const fresh = openSqlite(dbPath);
+  const staged = stagedPath(dbPath, "importing");
   try {
-    applyMigrations(fresh, migrationsDir());
+    const fresh = openSqlite(staged);
+    try {
+      applyMigrations(fresh, migrationsDir());
+    } finally {
+      fresh.close();
+    }
+    return replaceDatabaseFile(staged, { dbPath, closeCurrent: () => {} }, (current) =>
+      appliedMigrations(current).length > 0 && !isDatabaseEmpty(current) ? safetyCopy(current, usableBackupDir(current), "pre-reset") : null,
+    );
   } finally {
-    fresh.close();
+    fs.rmSync(staged, { force: true });
   }
-  return backupPath;
 }
 
-/** A database behind on migrations may lack the settings table, and that must not block a safety backup. */
-function resolveBackupDirSafely(sqlite: ReturnType<typeof openSqlite>): string {
+/**
+ * The backup folder chosen in Settings, or the default one if that can't be used, saying so. A drive that's been
+ * unplugged must not stop the app starting after an update.
+ */
+export function usableBackupDir(sqlite: Sqlite): string {
+  // A database behind on migrations may lack the settings table, and that must not block a safety backup.
   const hasSettings = sqlite.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'`).get();
-  return hasSettings ? resolveBackupDir(createDatabase(sqlite)) : defaultBackupDir();
+  if (!hasSettings) return defaultBackupDir();
+  const chosen = resolveBackupDir(createDatabase(sqlite));
+  try {
+    fs.mkdirSync(chosen, { recursive: true });
+    const probe = path.join(chosen, `.write-test-${process.pid}`);
+    fs.writeFileSync(probe, "");
+    fs.rmSync(probe);
+    return chosen;
+  } catch (error) {
+    const message = describeBackupFolderError(error, chosen);
+    if (message === null || chosen === defaultBackupDir()) throw error;
+    console.warn(`${message} This backup goes to ${defaultBackupDir()} instead.`);
+    return defaultBackupDir();
+  }
 }

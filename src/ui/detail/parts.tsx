@@ -4,6 +4,7 @@ import { ageInDays } from "@/domain/freshness";
 import { gateState, type GateDates } from "@/domain/gate-status";
 import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain/milestone-status";
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
+import { AiBadge } from "@/ui/AiBadge";
 import { Badge } from "@/ui/Badge";
 import { EvidenceLocation } from "@/ui/EvidenceLocation";
 import { ActionButton } from "@/ui/forms/ActionButton";
@@ -85,7 +86,7 @@ function ChangeList({ changes }: { changes: readonly ChangeEntry[] }) {
     <ol className={styles.history}>
       {changes.map((change) => (
         <li key={change.id}>
-          <span className={`${styles.muted} ${styles.small}`}>{formatDateTime(change.occurredAt)}</span>
+          <span className={`${styles.muted} ${styles.small}`}>{formatDateTime(change.occurredAt)}</span> {change.isByAi ? <AiBadge /> : null}
           <br />
           {change.summary}
         </li>
@@ -425,7 +426,7 @@ export function TeamCard({ allocations, today, capacity, actions }: { allocation
         <ul className={styles.list}>
           {current.map((row) => (
             <li key={row.id}>
-              <Link href={`/people/${row.personId}`}>{row.personName}</Link> <span className={styles.muted}>{display(row.mfte)}</span>
+              <Link href={`/people/${row.personId}`}>{row.personName}</Link> <span className={styles.muted}>{display(row.mfte)}</span> {row.isPersonArchived ? <Badge tone="neutral">Archived</Badge> : null}
               <div className={`${styles.muted} ${styles.small}`}>
                 Since {formatDate(row.startDate)}
                 {row.endDate ? `, until ${formatDate(row.endDate)}` : ""}
@@ -440,7 +441,7 @@ export function TeamCard({ allocations, today, capacity, actions }: { allocation
           <ul className={styles.list}>
             {other.map((row) => (
               <li key={row.id}>
-                {row.personName}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
+                {row.personName}{row.isPersonArchived ? " (archived)" : ""}: {display(row.mfte)}, {formatDate(row.startDate)} to {row.endDate ? formatDate(row.endDate) : "open-ended"}
               </li>
             ))}
           </ul>

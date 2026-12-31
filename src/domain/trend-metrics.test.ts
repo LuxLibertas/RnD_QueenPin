@@ -33,7 +33,7 @@ function snapshot(overrides: Partial<PortfolioSnapshot> = {}): PortfolioSnapshot
 }
 
 function record(takenOn: string, overrides: Partial<TrendMetrics> = {}): TrendRecord {
-  return { takenOn, metrics: { ...computeTrendMetrics(snapshot(), TODAY, DEFAULT_SETTINGS), ...overrides } };
+  return { takenOn, isByAi: false, metrics: { ...computeTrendMetrics(snapshot(), TODAY, DEFAULT_SETTINGS), ...overrides } };
 }
 
 describe("computeTrendMetrics", () => {

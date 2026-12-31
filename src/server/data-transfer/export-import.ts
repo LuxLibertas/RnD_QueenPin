@@ -3,6 +3,7 @@ import { z } from "zod";
 import { openSqlite, type Sqlite } from "@/server/db/client";
 import { applyMigrations, migrationTags, schemaVersion } from "@/server/db/migrate";
 import type { ReplaceDatabaseOptions } from "./backup";
+import { replaceDatabaseFile, stagedPath } from "./replace-database";
 import { columnNames, dataTableNames, isDatabaseEmpty, tablesInDependencyOrder } from "./tables";
 
 const EXPORT_FORMAT = "rnd-portfolio-export";
@@ -113,19 +114,19 @@ export function importIntoEmptyDatabase(file: ExportFile, options: ReplaceDataba
     throw new ImportRejectedError(`Export is from a newer version of this app (schema ${file.schemaVersion})`);
   }
 
+  const refuseIfNotEmpty = (current: Sqlite) => {
+    if (!isDatabaseEmpty(current)) throw new ImportRejectedError("Import needs an empty database. Reset first, or restore from a backup instead.");
+  };
   if (fs.existsSync(options.dbPath)) {
     const current = openSqlite(options.dbPath);
     try {
-      if (!isDatabaseEmpty(current)) {
-        throw new ImportRejectedError("Import needs an empty database. Reset first, or restore from a backup instead.");
-      }
+      refuseIfNotEmpty(current);
     } finally {
       current.close();
     }
   }
 
-  const staged = `${options.dbPath}.importing`;
-  fs.rmSync(staged, { force: true });
+  const staged = stagedPath(options.dbPath, "importing");
   const target = openSqlite(staged);
   try {
     applyMigrations(target, options.migrationsDir, file.schemaVersion);
@@ -145,6 +146,10 @@ export function importIntoEmptyDatabase(file: ExportFile, options: ReplaceDataba
   }
   target.close();
 
-  options.closeCurrent();
-  fs.renameSync(staged, options.dbPath);
+  try {
+    // Checked again, in case something was added while the file was being built.
+    replaceDatabaseFile(staged, options, refuseIfNotEmpty);
+  } finally {
+    fs.rmSync(staged, { force: true });
+  }
 }

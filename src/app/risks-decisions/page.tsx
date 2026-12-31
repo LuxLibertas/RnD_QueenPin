@@ -4,12 +4,13 @@ import { CorrectLogDecisionPanel, NewDecisionPanel, NewRiskPanel } from "@/app/_
 import { filterDecisions, type DecisionFilter } from "@/domain/decision-log";
 import { EVIDENCE_SUPPORT_TYPES, type EvidenceFilter, type EvidenceSupportType } from "@/domain/evidence";
 import { parseRiskCell } from "@/domain/risks";
-import { DECISION_CATEGORIES, EVIDENCE_KINDS, type DecisionCategory, type EvidenceKind } from "@/domain/vocabulary";
+import { CHANGE_ORIGINS, DECISION_CATEGORIES, EVIDENCE_KINDS, type ChangeOrigin, type DecisionCategory, type EvidenceKind } from "@/domain/vocabulary";
 import { getConnection } from "@/server/db/client";
 import { listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
 import { listEvidence, listEvidenceTargets } from "@/server/queries/evidence";
 import { getPageData } from "@/server/queries/page-data";
 import { getActivity, getDecisionLog, getRiskRegister } from "@/server/queries/register";
+import { AiBadge } from "@/ui/AiBadge";
 import { DecisionListItem, workItemHref } from "@/ui/detail/parts";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { formatDateTime, pluralise } from "@/ui/format";
@@ -39,6 +40,10 @@ function parseEvidenceFilter(params: Record<string, string | string[] | undefine
     age: age === "recent" || age === "older" ? age : null,
     includeArchived: firstOf(params.archived) === "1",
   };
+}
+
+function parseOrigin(value: unknown): ChangeOrigin | null {
+  return CHANGE_ORIGINS.includes(value as ChangeOrigin) ? (value as ChangeOrigin) : null;
 }
 
 function parseFilter(value: unknown): DecisionFilter {
@@ -86,7 +91,9 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
   const filter = parseFilter(firstOf(params.category));
   const matching = filterDecisions(decisions, query, filter);
   const shown = Number.parseInt(firstOf(params.show) ?? "", 10);
-  const activity = getActivity(db, Number.isInteger(shown) && shown > 0 ? shown : ACTIVITY_PAGE);
+  const origin = parseOrigin(firstOf(params.by));
+  const activity = getActivity(db, Number.isInteger(shown) && shown > 0 ? shown : ACTIVITY_PAGE, origin);
+  const activityHref = (by: ChangeOrigin | null) => `/risks-decisions?tab=activity${by === null ? "" : `&by=${by}`}`;
   const evidence = listEvidence(db);
   const evidenceTargets = listEvidenceTargets(db);
 
@@ -176,8 +183,18 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
         {tab === "evidence" ? <EvidenceTab evidence={evidence} filter={parseEvidenceFilter(params)} targets={evidenceTargets} today={today} settings={settings} /> : null}
 
         {tab === "activity" ? (
+          <FilterTabs
+            label="Changes made by"
+            tabs={[
+              { label: "All", href: activityHref(null), isCurrent: origin === null },
+              { label: "People", href: activityHref("person"), isCurrent: origin === "person" },
+              { label: "AI", href: activityHref("ai"), isCurrent: origin === "ai" },
+            ]}
+          />
+        ) : null}
+        {tab === "activity" ? (
           activity.entries.length === 0 ? (
-            <p className={styles.nothing}>Nothing has happened yet.</p>
+            <p className={styles.nothing}>{origin === "ai" ? "No changes made by an AI. They come from the optional MCP extension." : origin === "person" ? "No changes made by people yet." : "Nothing has happened yet."}</p>
           ) : (
             <>
               <p className={styles.note}>The newest {pluralise(activity.entries.length, "change")} of {activity.total}.</p>
@@ -188,7 +205,7 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
                     <li key={entry.id} className={styles.logItem}>
                       <div>{href ? <Link href={href}>{entry.summary}</Link> : entry.summary}</div>
                       <div className={styles.note}>
-                        {formatDateTime(entry.occurredAt)}
+                        {entry.isByAi ? <AiBadge /> : null} {formatDateTime(entry.occurredAt)}
                         {entry.workItem ? (
                           <>
                             {", "}
@@ -202,7 +219,7 @@ export default async function RisksDecisionsPage({ searchParams }: { searchParam
               </ul>
               {activity.entries.length < activity.total ? (
                 <p className={styles.more}>
-                  <Link href={`/risks-decisions?tab=activity&show=${activity.entries.length + ACTIVITY_PAGE}`}>Show {ACTIVITY_PAGE} more</Link>
+                  <Link href={`${activityHref(origin)}&show=${activity.entries.length + ACTIVITY_PAGE}`}>Show {ACTIVITY_PAGE} more</Link>
                 </p>
               ) : null}
             </>

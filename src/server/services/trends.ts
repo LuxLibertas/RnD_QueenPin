@@ -18,7 +18,7 @@ export function takeSnapshot(ctx: ServiceContext, on: string): void {
       throw new DomainError(`There's already a snapshot for ${formatCalendarDate(on)}. Each day has one, so it can't be overwritten.`);
     }
     const metrics = computeTrendMetrics(snapshot, on, getSettings(tx.db));
-    tx.db.insert(trendSnapshot).values({ id: tx.newId(), takenOn: on, metricsVersion: TREND_METRICS_VERSION, payload: JSON.stringify(metrics), createdAt: tx.now() }).run();
+    tx.db.insert(trendSnapshot).values({ id: tx.newId(), takenOn: on, metricsVersion: TREND_METRICS_VERSION, payload: JSON.stringify(metrics), createdAt: tx.now(), origin: tx.origin }).run();
   });
 }
 

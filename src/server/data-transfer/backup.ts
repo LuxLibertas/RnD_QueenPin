@@ -4,6 +4,8 @@ import Database from "better-sqlite3";
 import { isBackupLabel, type BackupLabel } from "@/domain/backups";
 import { openSqlite, type Sqlite } from "@/server/db/client";
 import { applyMigrations, appliedMigrations, migrationTags, pendingMigrations } from "@/server/db/migrate";
+import { schemaDifferences } from "@/server/db/schema-check";
+import { replaceDatabaseFile, stagedPath } from "./replace-database";
 import { isDatabaseEmpty } from "./tables";
 
 export class InvalidDataFileError extends Error {}
@@ -80,11 +82,7 @@ function backupFileName(label: BackupLabel, attempt: number): string {
   return `rnd-${stamp}-${label}${suffix}.sqlite`;
 }
 
-/**
- * Copies the database with SQLite's online backup, so an in-progress write can't produce a torn file. It's written
- * under a temporary name and renamed when complete, so a failure part-way never leaves a broken file in the list.
- */
-export async function backupDatabase(sqlite: Sqlite, backupDir: string, label: BackupLabel): Promise<string> {
+function newBackupPath(backupDir: string, label: BackupLabel): string {
   fs.mkdirSync(backupDir, { recursive: true });
   let attempt = 0;
   let target = path.join(backupDir, backupFileName(label, attempt));
@@ -92,6 +90,29 @@ export async function backupDatabase(sqlite: Sqlite, backupDir: string, label: B
     attempt += 1;
     target = path.join(backupDir, backupFileName(label, attempt));
   }
+  return target;
+}
+
+/** The same in one synchronous step, for the copy taken just before the database is replaced, when nothing may save in between. */
+export function safetyCopy(sqlite: Sqlite, backupDir: string, label: BackupLabel): string {
+  const target = newBackupPath(backupDir, label);
+  const partial = `${target}.partial`;
+  try {
+    fs.writeFileSync(partial, sqlite.serialize(), { flush: true });
+    fs.renameSync(partial, target);
+  } catch (error) {
+    fs.rmSync(partial, { force: true });
+    throw error;
+  }
+  return target;
+}
+
+/**
+ * Copies the database with SQLite's online backup, so an in-progress write can't produce a torn file. It's written
+ * under a temporary name and renamed when complete, so a failure part-way never leaves a broken file in the list.
+ */
+export async function backupDatabase(sqlite: Sqlite, backupDir: string, label: BackupLabel): Promise<string> {
+  const target = newBackupPath(backupDir, label);
   const partial = `${target}.partial`;
   try {
     await sqlite.backup(partial);
@@ -128,7 +149,9 @@ export async function migrateWithBackup(
   return { applied: applyMigrations(sqlite, options.migrationsDir), backupPath };
 }
 
-/** Rejects anything that isn't a healthy database from this app or an earlier version of it. */
+const DIFFERENCES_NAMED = 3;
+
+/** Rejects anything that isn't a healthy database from this app or an earlier version of it, with its rules intact. */
 export function validateDatabaseFile(filePath: string, dir: string): void {
   let candidate: Sqlite;
   try {
@@ -137,14 +160,7 @@ export function validateDatabaseFile(filePath: string, dir: string): void {
     throw new InvalidDataFileError(`Could not open ${path.basename(filePath)}: ${(error as Error).message}`);
   }
   try {
-    const integrity = candidate.pragma("integrity_check", { simple: true });
-    if (integrity !== "ok") {
-      throw new InvalidDataFileError(`Integrity check failed: ${String(integrity)}`);
-    }
-    const violations = candidate.pragma("foreign_key_check") as unknown[];
-    if (violations.length > 0) {
-      throw new InvalidDataFileError(`File has ${violations.length} foreign key violation(s)`);
-    }
+    candidate.pragma("trusted_schema = OFF");
     const applied = appliedMigrations(candidate);
     if (applied.length === 0) {
       throw new InvalidDataFileError("Not a database from this app: it has no migration history");
@@ -153,6 +169,19 @@ export function validateDatabaseFile(filePath: string, dir: string): void {
     const unknown = applied.filter((tag) => !known.includes(tag));
     if (unknown.length > 0) {
       throw new InvalidDataFileError(`File is from a newer version of this app (unknown migrations: ${unknown.join(", ")})`);
+    }
+    const differences = schemaDifferences(candidate, dir);
+    if (differences.length > 0) {
+      const more = differences.length > DIFFERENCES_NAMED ? `, and ${differences.length - DIFFERENCES_NAMED} more` : "";
+      throw new InvalidDataFileError(`This file's structure isn't the one this app creates, so the rules that protect your history may not work in it: ${differences.slice(0, DIFFERENCES_NAMED).join(", ")}${more}. Choose another backup.`);
+    }
+    const integrity = candidate.pragma("integrity_check", { simple: true });
+    if (integrity !== "ok") {
+      throw new InvalidDataFileError(`Integrity check failed: ${String(integrity)}`);
+    }
+    const violations = candidate.pragma("foreign_key_check") as unknown[];
+    if (violations.length > 0) {
+      throw new InvalidDataFileError(`File has ${violations.length} foreign key violation(s)`);
     }
   } catch (error) {
     if (error instanceof InvalidDataFileError) throw error;
@@ -171,40 +200,30 @@ export interface ReplaceDatabaseOptions {
 }
 
 /**
- * Replaces the live database with a validated file, brought up to the current schema first, so a failure
- * at any point leaves the live database as it was. It's backed up too, and the source file is left untouched.
+ * Replaces the live database with a file that has been copied, checked and brought up to the current schema, in that
+ * order, so what's installed is exactly what was checked, and a failure at any point leaves the live database as it was.
+ * The live database is copied to the backups last, just before the swap. The source file is left untouched.
  */
 export async function restoreDatabase(
   sourcePath: string,
   options: ReplaceDatabaseOptions,
 ): Promise<{ safetyBackupPath: string | null }> {
-  validateDatabaseFile(sourcePath, options.migrationsDir);
-
-  let safetyBackupPath: string | null = null;
-  if (fs.existsSync(options.dbPath)) {
-    const current = openSqlite(options.dbPath);
-    try {
-      safetyBackupPath = await backupDatabase(current, options.backupDir, "pre-restore");
-    } finally {
-      current.close();
-    }
-  }
-
-  const staged = `${options.dbPath}.restoring`;
-  fs.copyFileSync(sourcePath, staged);
+  const staged = stagedPath(options.dbPath, "restoring");
   try {
+    try {
+      fs.copyFileSync(sourcePath, staged);
+    } catch (error) {
+      throw new InvalidDataFileError(`Could not open ${path.basename(sourcePath)}: ${(error as Error).message}`);
+    }
+    validateDatabaseFile(staged, options.migrationsDir);
     const candidate = openSqlite(staged);
     try {
       await migrateWithBackup(candidate, { migrationsDir: options.migrationsDir, backupDir: options.backupDir });
     } finally {
       candidate.close();
     }
-  } catch (error) {
-    fs.rmSync(staged, { force: true });
-    throw error;
+    return { safetyBackupPath: replaceDatabaseFile(staged, options, (current) => safetyCopy(current, options.backupDir, "pre-restore")) };
+  } finally {
+    fs.rmSync(staged, { force: true }); // Still there only if something failed.
   }
-
-  options.closeCurrent();
-  fs.renameSync(staged, options.dbPath);
-  return { safetyBackupPath };
 }

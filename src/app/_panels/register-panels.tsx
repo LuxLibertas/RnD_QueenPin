@@ -4,6 +4,7 @@ import { DECISION_CATEGORIES, RISK_STATUSES } from "@/domain/vocabulary";
 import type { DecisionEntry, Named, WorkItemRef } from "@/server/queries/details";
 import type { RiskRegisterRow } from "@/server/queries/register";
 import { DateField, Hidden, SelectField, TextArea, TextField } from "@/ui/forms/Fields";
+import { optionsWithSaved } from "@/ui/forms/options";
 import { SidePanel } from "@/ui/forms/SidePanel";
 import { DECISION_CATEGORY_LABELS, RISK_STATUS_LABELS } from "@/ui/labels";
 
@@ -25,7 +26,7 @@ function RiskFields({ people, risk }: { people: readonly Named[]; risk?: RiskReg
       <TextArea label="Description" name="description" required defaultValue={risk?.description} />
       <SelectField label="Probability" name="probability" required options={RATINGS} defaultValue={String(risk?.probability ?? 3)} />
       <SelectField label="Impact" name="impact" required options={RATINGS} defaultValue={String(risk?.impact ?? 3)} />
-      <SelectField label="Owner" name="ownerId" options={asOptions(people)} noneLabel="No owner yet" defaultValue={risk?.ownerId} />
+      <SelectField label="Owner" name="ownerId" options={optionsWithSaved(people, risk ? { id: risk.ownerId, name: risk.ownerName } : null)} noneLabel="No owner yet" defaultValue={risk?.ownerId} />
       <TextArea label="Mitigation" name="mitigation" defaultValue={risk?.mitigation} />
       <DateField label="Review date" name="reviewDate" defaultValue={risk?.reviewDate} />
     </>
@@ -43,7 +44,7 @@ export function NewRiskPanel({ people, workItems }: { people: readonly Named[]; 
 
 export function EditRiskPanel({ risk, people }: { risk: RiskRegisterRow; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit" variant="quiet" title="Edit this risk" action={updateRiskAction} submitLabel="Save">
+    <SidePanel revision={risk.revision} label="Edit" variant="quiet" title="Edit this risk" action={updateRiskAction} submitLabel="Save">
       <Hidden name="id" value={risk.id} />
       <RiskFields people={people} risk={risk} />
       <SelectField label="Status" name="status" required options={RISK_STATUSES.map((value) => ({ value, label: RISK_STATUS_LABELS[value] }))} defaultValue={risk.status} />
@@ -69,9 +70,9 @@ function DecisionFields({ people, workItems, today, decision }: { people: readon
     <>
       <TextField label="Decision" name="title" required defaultValue={decision?.title} />
       <SelectField label="Category" name="category" required options={DECISION_CATEGORIES.map((value) => ({ value, label: DECISION_CATEGORY_LABELS[value] }))} defaultValue={decision?.category ?? "approach"} />
-      <SelectField label="Related work" name="workItemId" options={asOptions(workItems)} noneLabel="None: portfolio-wide" defaultValue={decision?.workItem?.id} />
+      <SelectField label="Related work" name="workItemId" options={optionsWithSaved(workItems, decision?.workItem ?? null)} noneLabel="None: portfolio-wide" defaultValue={decision?.workItem?.id} />
       <TextArea label="Rationale" name="rationale" required defaultValue={decision?.rationale} />
-      <SelectField label="Decided by" name="decidedById" options={asOptions(people)} noneLabel="Not recorded" defaultValue={decision?.decidedById} />
+      <SelectField label="Decided by" name="decidedById" options={optionsWithSaved(people, decision ? { id: decision.decidedById, name: decision.decidedBy } : null)} noneLabel="Not recorded" defaultValue={decision?.decidedById} />
       <DateField label="Decided on" name="decidedOn" required defaultValue={decision?.decidedOn ?? today} />
     </>
   );
@@ -87,7 +88,7 @@ export function NewDecisionPanel({ people, workItems, today }: { people: readonl
 
 export function CorrectLogDecisionPanel({ decision, people, workItems, today }: { decision: DecisionEntry; people: readonly Named[]; workItems: readonly WorkItemRef[]; today: string }) {
   return (
-    <SidePanel label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordLogDecisionAction} submitLabel="Save correction">
+    <SidePanel revision={decision.revision ?? undefined} label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordLogDecisionAction} submitLabel="Save correction">
       <Hidden name="supersedesId" value={decision.id} />
       <DecisionFields people={people} workItems={workItems} today={today} decision={decision} />
       <TextArea label="Why the correction" name="correctionReason" required />

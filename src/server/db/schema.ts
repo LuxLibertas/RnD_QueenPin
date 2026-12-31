@@ -20,6 +20,7 @@ import {
 import {
   CAPACITY_DISPLAY_UNITS,
   CHANGE_ENTITY_TYPES,
+  CHANGE_ORIGINS,
   CONDITION_STATUSES,
   COST_CATEGORIES,
   COST_PROFILES,
@@ -944,9 +945,11 @@ export const changeEvent = sqliteTable(
     action: text("action").notNull(),
     summary: text("summary").notNull(),
     isSignificant: integer("is_significant").notNull().default(1),
+    origin: text("origin").notNull().default("person"),
   },
   (t) => [
     isOneOf("change_event", "entity_type", CHANGE_ENTITY_TYPES),
+    isOneOf("change_event", "origin", CHANGE_ORIGINS),
     isBoolean("change_event", "is_significant"),
     index("change_event_work_item_idx").on(t.workItemId, t.occurredAt),
     index("change_event_entity_idx").on(t.entityType, t.entityId),
@@ -966,9 +969,11 @@ export const trendSnapshot = sqliteTable(
     metricsVersion: integer("metrics_version").notNull(),
     payload: text("payload").notNull(),
     createdAt: createdAt(),
+    origin: text("origin").notNull().default("person"),
   },
   (t) => [
     isCalendarDate("trend_snapshot", "taken_on"),
+    isOneOf("trend_snapshot", "origin", CHANGE_ORIGINS),
     check("trend_snapshot_version_positive", sql.raw(`"metrics_version" >= 1`)),
     check("trend_snapshot_payload_is_json", sql.raw(`json_valid("payload")`)),
     uniqueIndex("trend_snapshot_taken_on_unique").on(t.takenOn),

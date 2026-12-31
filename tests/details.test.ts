@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getGateDetail, getMilestoneDetail, getObjectiveDetail, getPersonDetail, getProjectDetail, getSearchIndex, listArchivedPeople, listArchivedWorkItems, listPeopleOptions, listWorkItemRefs } from "@/server/queries/details";
+import { buildPortfolioRows } from "@/domain/portfolio";
+import { detailResources, getGateDetail, getMilestoneDetail, getObjectiveDetail, getPersonDetail, getProjectDetail, getSearchIndex, listArchivedPeople, listArchivedWorkItems, listPeopleOptions, listWorkItemRefs, type ProjectDetail } from "@/server/queries/details";
+import { getPortfolioSnapshot } from "@/server/queries/portfolio";
+import { getSettings } from "@/server/queries/settings";
 import { seedDatabase } from "@/server/seed/seed";
+import { createGate, setGateMilestones } from "@/server/services/gates";
+import { archiveMilestone, createMilestone } from "@/server/services/milestones";
 import { archivePerson } from "@/server/services/people";
 import { archiveWorkItem } from "@/server/services/work-items";
 import { createTestDatabase } from "./helpers";
@@ -171,6 +176,59 @@ describe("getPersonDetail", () => {
 
   it("is null for an unknown id", () => {
     expect(getPersonDetail(seeded().db, "missing")).toBeNull();
+  });
+});
+
+describe("a gate's milestone links", () => {
+  function linkedGate() {
+    const { ctx, db, projects } = seeded();
+    const workItemId = projects.capping as string;
+    const milestoneIds = ["Kept", "Archived later", "Never linked"].map((name) => createMilestone(ctx, { workItemId, name })) as [string, string, string];
+    const gateId = createGate(ctx, { workItemId, name: "Linked gate" });
+    setGateMilestones(ctx, gateId, [milestoneIds[0], milestoneIds[1]]);
+    const history = () => getGateDetail(db, gateId, ANCHOR)?.changes.map((change) => change.summary);
+    return { ctx, db, gateId, milestoneIds, history, detail: () => getGateDetail(db, gateId, ANCHOR) };
+  }
+
+  it("still offers an archived milestone that's already linked, marked as archived, and no other archived one", () => {
+    const { ctx, milestoneIds, detail } = linkedGate();
+    archiveMilestone(ctx, milestoneIds[1], "Superseded");
+    archiveMilestone(ctx, milestoneIds[2], "Superseded");
+    const offered = detail()?.siblingMilestones.filter((row) => milestoneIds.includes(row.id));
+    expect(offered).toEqual([
+      { id: milestoneIds[1], name: "Archived later", isArchived: true },
+      { id: milestoneIds[0], name: "Kept", isArchived: false },
+    ]);
+  });
+
+  it("names what was linked and unlinked in the history", () => {
+    const { ctx, gateId, milestoneIds, history } = linkedGate();
+    expect(history()).toContain('Milestones on "Linked gate": linked "Kept", "Archived later"');
+    setGateMilestones(ctx, gateId, [milestoneIds[0], milestoneIds[2]]);
+    expect(history()).toContain('Milestones on "Linked gate": linked "Never linked"; unlinked "Archived later"');
+  });
+
+  it("logs nothing when the links stay as they were", () => {
+    const { ctx, gateId, milestoneIds, detail } = linkedGate();
+    const before = detail()?.changes.length;
+    setGateMilestones(ctx, gateId, [milestoneIds[1], milestoneIds[0]]);
+    expect(detail()?.changes).toHaveLength(before as number);
+  });
+});
+
+describe("a project page's resources", () => {
+  it("match the Projects list when someone booked on it has been archived", () => {
+    const { db, ctx, people, projects } = seeded();
+    const id = projects.capping as string;
+    const settings = getSettings(db);
+    const onPage = () => detailResources(getProjectDetail(db, id) as ProjectDetail, ANCHOR, settings.utilisationWindowDays);
+    const onList = () => buildPortfolioRows(getPortfolioSnapshot(db), ANCHOR, settings).projects.find((row) => row.id === id)?.resources;
+    const before = onPage();
+    expect(before).toEqual(onList());
+    archivePerson(ctx, people.farid as string, "Left");
+    expect(onPage()).toEqual(onList());
+    expect(onPage().peopleCount).toBe(before.peopleCount - 1);
+    expect(getProjectDetail(db, id)?.allocations.filter((row) => row.isPersonArchived).map((row) => row.personName)).toContain("Farid Nasser");
   });
 });
 

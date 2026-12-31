@@ -3,6 +3,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+import type { ChangeOrigin } from "@/domain/vocabulary";
 import { pendingMigrations } from "@/server/db/migrate";
 import { defaultDbPath, migrationsDir } from "@/server/paths";
 import * as schema from "./schema";
@@ -23,6 +24,8 @@ export function openSqlite(filePath: string): Sqlite {
   }
   const sqlite = new Database(filePath);
   sqlite.pragma("foreign_keys = ON");
+  // A restored file brings its own triggers and views. This stops them calling anything that could act outside the database.
+  sqlite.pragma("trusted_schema = OFF");
   sqlite.pragma("journal_mode = DELETE");
   sqlite.pragma("synchronous = FULL");
   sqlite.pragma("busy_timeout = 5000");
@@ -33,10 +36,12 @@ export function createDatabase(sqlite: Sqlite): AppDatabase {
   return drizzle(sqlite, { schema });
 }
 
-interface Connection {
+export interface Connection {
   sqlite: Sqlite;
   db: AppDatabase;
   filePath: string;
+  /** Who is making changes through it. The MCP extension runs the same actions on a connection of its own, marked "ai". */
+  origin: ChangeOrigin;
 }
 
 // Kept on globalThis so dev-server reloads and separate route bundles share one connection.
@@ -53,7 +58,7 @@ export function getConnection(): Connection {
     sqlite.close();
     throw new Error(`Database at ${filePath} needs ${pending.length} migration(s). Run: npm run db:migrate`);
   }
-  holder.__rndConnection = { sqlite, db: createDatabase(sqlite), filePath };
+  holder.__rndConnection = { sqlite, db: createDatabase(sqlite), filePath, origin: "person" };
   return holder.__rndConnection;
 }
 

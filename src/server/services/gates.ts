@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { formatCalendarDate as day } from "@/domain/calendar-date";
 import type { GateOutcome } from "@/domain/vocabulary";
 import {
@@ -7,6 +7,7 @@ import {
   gateCriterion,
   gateDecision,
   hypothesisGate,
+  milestone,
   milestoneGate,
   rebaseline,
   workItem,
@@ -337,9 +338,16 @@ export function rebaselineGate(ctx: ServiceContext, gateId: string, newDate: str
 export function setGateMilestones(ctx: ServiceContext, gateId: string, milestoneIds: readonly string[]): void {
   inTransaction(ctx, (tx) => {
     const row = getGate(tx, gateId);
-    tx.db.delete(milestoneGate).where(eq(milestoneGate.gateId, gateId)).run();
-    for (const milestoneId of milestoneIds) tx.db.insert(milestoneGate).values({ milestoneId, gateId }).run();
-    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "milestones_linked", summary: `Linked milestones changed on "${row.name}"` });
+    const linked = tx.db.select({ id: milestoneGate.milestoneId }).from(milestoneGate).where(eq(milestoneGate.gateId, gateId)).all().map((link) => link.id);
+    const added = milestoneIds.filter((id) => !linked.includes(id));
+    const removed = linked.filter((id) => !milestoneIds.includes(id));
+    if (added.length === 0 && removed.length === 0) return;
+
+    if (removed.length > 0) tx.db.delete(milestoneGate).where(and(eq(milestoneGate.gateId, gateId), inArray(milestoneGate.milestoneId, removed))).run();
+    for (const milestoneId of added) tx.db.insert(milestoneGate).values({ milestoneId, gateId }).run();
+    const names = (ids: readonly string[]) => ids.map((id) => `"${tx.db.select({ name: milestone.name }).from(milestone).where(eq(milestone.id, id)).get()?.name ?? "Unknown"}"`).join(", ");
+    const parts = [added.length > 0 ? `linked ${names(added)}` : null, removed.length > 0 ? `unlinked ${names(removed)}` : null];
+    logChange(tx, { entityType: "gate", entityId: gateId, workItemId: row.workItemId, action: "milestones_linked", summary: `Milestones on "${row.name}": ${parts.filter((part) => part !== null).join("; ")}` });
   });
 }
 

@@ -2,10 +2,13 @@ import { asc, eq, isNull } from "drizzle-orm";
 import type { EvidenceFacts, EvidenceSupport } from "@/domain/evidence";
 import type { EvidenceKind } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
+import { formRevision } from "@/server/revision";
 import { evidence, evidenceLink, gate, hypothesis, milestone, objectiveVersion, workItem } from "@/server/db/schema";
 
 export interface EvidenceRecord extends EvidenceFacts {
   id: string;
+  /** Sent back by the form that corrects it, to notice a change made in between. */
+  revision: string;
   /** The objective version current when recorded, to show if the goalposts have since moved. */
   versionNo: number | null;
   supports: (EvidenceSupport & { objectiveId?: string })[];
@@ -43,6 +46,7 @@ export function listEvidence(db: Db): EvidenceRecord[] {
     .all()
     .map(({ row, versionNo }) => ({
       id: row.id,
+      revision: formRevision(db, "evidence", row.id),
       kind: row.kind as EvidenceKind,
       title: row.title,
       uri: row.uri,

@@ -23,11 +23,26 @@ R&D QueenPin is a free, open-source app for the person who leads a small researc
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-24%2B-green)
 ![Runs offline](https://img.shields.io/badge/network-none%20at%20runtime-lightgrey)
-![No AI features](https://img.shields.io/badge/AI%20features-none-lightgrey)
+![AI: none built in, connect your own if you like](https://img.shields.io/badge/AI-optional%2C%20your%20own-lightgrey)
 
 ![The executive dashboard: key figures, decisions coming up, team load and flags that need attention](docs/images/dashboard.png)
 
 > **It is not a task tracker.** There are no to-dos, tickets or timesheets. It's built for a leader making portfolio decisions, and it leaves scientists to run their own work.
+
+### With or without AI
+
+QueenPin has no AI built in, and works fully without one. If you'd like your own AI assistant to help, there's an optional extension.
+
+- **No AI.** Install QueenPin and use it. Nothing leaves your computer, and there's nothing to switch off.
+- **With your own AI.** MCP (Model Context Protocol) is an open standard that lets an AI app use other software. With the [MCP extension](MCP/README.md), an AI you already use, such as Claude, can read your portfolio, answer questions about it and, if you allow it, make changes.
+
+**What that's good for:** asking "what needs a decision this month?", preparing a portfolio review, entering updates from meeting notes, trying a what-if, or making QueenPin one step in a larger workflow.
+
+**You stay in control.** The extension starts read-only, with costs hidden. Permanent changes need your approval, and every change the AI makes is marked as AI in the history. You can go back to working by hand at any time: it's the same data and the same rules.
+
+**Before you connect one:** what your AI reads goes to that AI's provider. Check that your organisation allows it.
+
+It's tested with Claude Code. Claude Desktop and Visual Studio Code should work, but haven't been tested. Services that can only connect to a web address, such as Microsoft Copilot Studio, can't use it.
 
 ### Who this README is for
 
@@ -35,6 +50,7 @@ R&D QueenPin is a free, open-source app for the person who leads a small researc
 |---|---|
 | Lead an R&D team and want to know whether this suits you | [Why use it](#why-use-it) and [A quick tour](#a-quick-tour) |
 | Want to install it and use it, without programming | [Part 1: Using R&D QueenPin](#part-1-using-rd-queenpin) |
+| Want your own AI to work with it | [With or without AI](#with-or-without-ai), then the [extension's own guide](MCP/README.md) |
 | Want to change the code or build your own version | [Part 2: For developers](#part-2-for-developers) |
 
 <details>
@@ -42,6 +58,7 @@ R&D QueenPin is a free, open-source app for the person who leads a small researc
 
 - [Genesis](#genesis)
 - [What it is](#what-it-is)
+  - [With or without AI](#with-or-without-ai)
 - [Why use it](#why-use-it)
 - [A quick tour](#a-quick-tour)
 - [Is it right for you?](#is-it-right-for-you)
@@ -76,7 +93,7 @@ Most small R&D teams track their portfolio in spreadsheets, slide decks and the 
 - **"What if" before you commit.** Try moving people between work in a scenario. See what happens to load, shortfalls and flags. Then promote it to the plan or discard it.
 - **Costs follow the plan.** Materials, services, equipment and people's time are costed month by month. When work slips, the forecast moves with it, and the frozen budget shows the overrun.
 - **History can't be rewritten.** Gate decisions, objective versions, the decision log and every change are append-only, enforced by the database itself. Mistakes are corrected with a new record, and the old one stays visible.
-- **Your data stays with you.** There's no cloud, account, telemetry or AI. Everything lives in one SQLite file that you can back up by copying it.
+- **Your data stays with you.** There's no cloud, account or telemetry, and no AI unless you connect your own. Everything lives in one SQLite file that you can back up by copying it.
 
 ## A quick tour
 
@@ -178,16 +195,16 @@ Don't use Documents or Desktop: Windows 11 often syncs them to OneDrive. Syncing
 
 **Easiest: download the release ZIP.**
 
-1. Open the [latest release](https://github.com/LuxLibertas/RnD_QueenPin/releases/latest). Under **Assets**, download `RnD_QueenPin-<version>.zip`, for example `RnD_QueenPin-0.1.0.zip`, and `SHA256SUMS.txt`. The **Source code** links that GitHub adds hold the same code, but have no checksum to check them against.
+1. Open the [latest release](https://github.com/LuxLibertas/RnD_QueenPin/releases/latest). Under **Assets**, download `RnD_QueenPin-<version>.zip`, for example `RnD_QueenPin-0.2.0.zip`, and `SHA256SUMS.txt`. The **Source code** links that GitHub adds hold the same code, but have no checksum to check them against.
 2. Check the download (recommended). Open Command Prompt (press the Windows key, type `cmd`, press Enter) and type, with your version number:
 
    ```bat
-   certutil -hashfile "%USERPROFILE%\Downloads\RnD_QueenPin-0.1.0.zip" SHA256
+   certutil -hashfile "%USERPROFILE%\Downloads\RnD_QueenPin-0.2.0.zip" SHA256
    ```
 
-   The long string of letters and digits it prints must match the one in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 ~/Downloads/RnD_QueenPin-0.1.0.zip`. On Linux, `sha256sum -c SHA256SUMS.txt` in the download folder prints `OK`. If they don't match, delete the ZIP and download it again. If they still don't match, don't use it, and please report it as [SECURITY.md](SECURITY.md) describes.
+   The long string of letters and digits it prints must match the one beside that file name in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 ~/Downloads/RnD_QueenPin-0.2.0.zip`. On Linux, `sha256sum -c --ignore-missing SHA256SUMS.txt` in the download folder prints `OK`. If they don't match, delete the ZIP and download it again. If they still don't match, don't use it, and please report it as [SECURITY.md](SECURITY.md) describes.
 3. Right-click the ZIP and choose **Extract All**. Choose your home folder, `C:\Users\<your name>`, as the destination.
-4. This creates a folder called `RnD_QueenPin-0.1.0`. Rename it to `RnD_QueenPin`, removing the version number.
+4. This creates a folder called `RnD_QueenPin-0.2.0`. Rename it to `RnD_QueenPin`, removing the version number.
 
 Open the folder. You should see `package.json` and `install.bat` straight away, not another folder.
 
@@ -197,7 +214,7 @@ Open the folder. You should see `package.json` and `install.bat` straight away, 
 git clone https://github.com/LuxLibertas/RnD_QueenPin.git
 ```
 
-This gives you the latest code on `main`, which can be ahead of the latest release. To use a release instead, run `git checkout` with its tag in the new folder, for example `git checkout v0.1.0`.
+This gives you the latest code on `main`, which can be ahead of the latest release. To use a release instead, run `git checkout` with its tag in the new folder, for example `git checkout v0.2.0`.
 
 ### On Windows, the quick way: install.bat
 
@@ -260,7 +277,7 @@ The first start creates an empty database at `data/rnd.sqlite`, inside the app's
 - **If you used Git:** run `git pull`, or, if you're on a release, `git fetch --tags` and `git checkout` the new tag. Then run `npm install`, `npm run build` and `npm start`.
 - **If you downloaded a ZIP:** stop the app, then download and check the latest release as in [step 2](#step-2-get-the-code), and extract it into your home folder. It lands beside your current copy, in a folder named after its version. Copy the whole `data` folder from your old copy into the new one. Then, in the new folder, double-click `install.bat` on Windows, or run `npm install`, `npm run build` and `npm start`. Keep the old folder until you're happy with the new one.
 
-If the update changes the database, `npm start` makes a safety backup first and then upgrades the database for you.
+If the update changes the database, `npm start` makes a safety backup first and then upgrades the database for you. The older version can't open it after that, so to go back, restore that backup with the older version. If you use the MCP extension, update it at the same time: the two need the same version number.
 
 **Which version do I have?** The **About** page shows it. The [releases page](https://github.com/LuxLibertas/RnD_QueenPin/releases) lists what changed in each one.
 
@@ -543,13 +560,14 @@ Five tabs:
 - **Decisions**: the decision log, for any significant management decision, gate or not. **Record a decision** and **Correct** are here. Promoted scenarios appear here too.
 - **Gate history**: every gate decision across the portfolio, newest first.
 - **Evidence**: a searchable repository of every piece of evidence, including links, file locations and summaries. **Add evidence**, **Edit** to correct the record, **Link** to attach it to another objective, hypothesis, gate or milestone as well, and **Archive**.
-- **Activity**: the full change history across the portfolio.
+- **Activity**: the full change history across the portfolio. An **AI** badge marks what an AI did through the [MCP extension](MCP/README.md), and you can show only people's changes or only AI's.
 
 ### Settings (`/settings`)
 
 - **Preferences and thresholds**: every threshold the flags use. Choose **Edit** to change them. See [Settings](#9-settings).
 - **Legend**: what every mark and colour means.
 - **Backups**: when the last one was taken, whether automatic backups are on, **Back up now**, and the newest backups with what each is for.
+- **Your data**: where the file is and what it holds. It warns you if the rules that protect your history are missing from the file or have been altered.
 - **Export**: **Download a full export (JSON)**.
 - **Import an export**: load an export into an empty database.
 - **Restore from a backup file**: for a backup kept elsewhere. The file is checked before anything changes, and you're asked to confirm.
@@ -587,6 +605,8 @@ These explain behaviour that might otherwise surprise you.
 - **The app warns; only people change dates.** If something late affects what waits on it, the app says what could slip and why, but it never moves a date itself.
 - **Locked criteria stay honest.** Changes after the lock are allowed, but each one is marked post-hoc.
 - **Progress is never "% of milestones done".** Projects show schedule position and health. Objectives show progress against success criteria, confidence and their hypotheses.
+- **A form can't undo a newer change.** If a record changed after you opened its form, in another tab or through your AI, saving is refused. Open the form again to see the new values.
+- **History says when an AI made a change,** if you connect one. The database keeps that with the entry, for good.
 - **"Delayed" is calculated from dates**, never typed in.
 - **Stopped work holds nothing up.** Finished, cancelled or archived work raises no flags and drops out of everyone's load. Anything still waiting on it, if it stopped before doing its part, is flagged as **Act**.
 - **Someone with no capacity is over capacity.** If leave covers someone's whole utilisation window, any work they hold flags them.
@@ -633,7 +653,8 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 - **Backups happen by themselves.** While the app is running it takes an automatic backup every day, and keeps the newest 14. Settings shows when the last backup was taken. If one fails, for example because the backup drive isn't connected, every page says so until a backup works again.
 - **Back up somewhere else as well.** By default, backups sit on the same disk as the database, and Settings warns about it. Set **Backup folder** to a synced or external location, such as OneDrive, Dropbox or a USB drive.
 - **A backup or an export?** A backup is an exact copy of the database, and it's the one to rely on. An export is readable JSON holding the same data, useful for inspection or for moving to another machine.
-- **Safety copies are automatic.** Restoring, resetting, re-seeding and upgrading all back up a database that holds data first. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
+- **Safety copies are automatic.** Restoring, resetting, re-seeding and upgrading all back up a database that holds data first. The copies go to your **Backup folder**, or to `backups` beside the database if that folder can't be used. Files are named by date and reason, for example `rnd-20261103-072450-pre-reset.sqlite`.
+- **A restore is checked first.** The file is refused if it isn't a sound QueenPin database, or if the rules that protect its history are missing or altered.
 - **Import needs an empty database.** On one that already holds data it's refused. Restore a backup instead, or reset first with `npm run db:reset -- --yes`, which also backs up first.
 - **Stop the app before you restore or import from a terminal.** The Settings versions are safe while it's running.
 - **Moving to a new computer:** install the app there (section 1), then copy `data/rnd.sqlite` across, or use **Restore from a backup file**.
@@ -641,14 +662,15 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 ## 11. Privacy
 
 - **Nothing leaves your computer.** The running app makes no network requests: no telemetry, no analytics, no remote fonts or scripts. Only installation (`npm install`) uses the internet.
-- **Only your computer can reach it.** The app listens on `127.0.0.1` and refuses requests that don't come from this machine.
+- **Connecting an AI changes that.** If you install the [MCP extension](MCP/README.md), what your AI looks up goes to that AI, which may be a cloud service. QueenPin can't tell which AI it is or how secure it is, so that choice is yours. Turning finance off there applies to new sessions, and doesn't remove figures an AI has already seen.
+- **Only your computer can reach it.** The app listens on `127.0.0.1`, an address other computers can't connect to, and won't start on any other. It also refuses requests addressed to another name or passed on from another computer, for example by a tunnel. There's no sign-in, so anyone using this computer can open it.
 - **There's no login.** Anyone using your computer account can open it while it's running.
 - **The database isn't encrypted.** Protect the file and its backups as you would any confidential document, for example on an encrypted disk.
 - **Found a security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
 
 ## 12. Known limits
 
-- **One user.** There's no multi-user editing and no accounts.
+- **One user.** There's no multi-user editing and no accounts. An AI connected through the extension works on your behalf, and the history marks its changes, but it isn't a separate user.
 - **Undo on the timeline** covers only the latest move, and is lost on reload.
 - **Dragging needs a mouse or trackpad.** From the keyboard, use **Move forecast**. Touch screens haven't been tested, and nor has real screen-reader use.
 - **The dependency matrix** gets hard to read beyond about 60 rows. Filter it, collapse rows or use **Only linked work**.
@@ -658,7 +680,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 - **Finance is a forecast.** Actual spend isn't recorded. Scenarios can't add cost lines, though their changes to bookings are costed. Trend snapshots don't include money.
 - **Trend snapshots need the app to be opened.** Gaps aren't filled in afterwards.
 - **Automatic backups need the app to be running.** Nothing is backed up while it's stopped.
-- **Objective pages show dependencies read-only.** Edit them on project and milestone pages, or in the dependency matrix.
+- **Objective pages can remove a dependency but not add one.** Add them on project and milestone pages, or in the dependency matrix.
 
 ## 13. Troubleshooting
 
@@ -676,13 +698,21 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 **`npm start` says there's no build.** Run `npm run build` first.
 
-**"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address.
+**"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address. Port forwarding and tunnels are refused too.
+
+**"R&D QueenPin wasn't started" or "only runs on this computer".** Start it with `npm start` or `start.bat`. It can't be started with `next start`, or on a network address.
 
 **The port is already in use.** Another copy is probably running in another window. Stop it, or use `npm start -- -p 3001`.
 
 **The app shows no data, or the wrong data.** Check which database the terminal is using. `RND_DB_PATH` lasts only as long as that terminal window. Without it, the app uses `data/rnd.sqlite`.
 
 **"The database already holds data" when seeding.** The demo won't overwrite anything. Use a separate demo database (section 3), or, with the app stopped, run `npm run seed -- --force`, which backs up first.
+
+**"This has changed since you opened it."** The record was changed in another tab or by your AI while the form was open. Nothing was saved. Close the panel, open it again and make your change to the new values.
+
+**"The database file couldn't be replaced, because another program has it open."** Close anything else that's using the database, such as a database viewer or a terminal running one of the commands above, then restore again. Nothing was changed.
+
+**A restore is refused because the file's structure is different.** The file has lost some of the rules that protect your history, or has extra ones. Use another backup. If all of them are refused, please report it.
 
 **"Import needs an empty database."** Run `npm run db:reset -- --yes` first, or use restore with a backup.
 
@@ -718,7 +748,7 @@ Read [`CLAUDE.md`](CLAUDE.md) before changing anything. It's the working guidanc
 | Fonts | Self-hosted Cormorant Garamond and Jost |
 | Tests | Vitest, Playwright with axe, and a Python oracle for the finance arithmetic |
 
-There are seven runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm`, `zod` and `marked`, which turns this README into the in-app About page. Versions are pinned and the lockfile is committed. `.npmrc` sets `ignore-scripts=true`, so no dependency runs code while installing. That also stops npm from trying to compile better-sqlite3, which ships ready-built binaries. If you add a dependency that really needs its install script, run it with `npm rebuild <package> --ignore-scripts=false`.
+There are eight runtime dependencies: `next`, `react`, `react-dom`, `better-sqlite3`, `drizzle-orm`, `zod`, `marked`, which turns this README into the in-app About page, and `tsx`, which runs the scripts that `npm start` and the other commands use. Versions are pinned and the lockfile is committed. `.npmrc` sets `ignore-scripts=true`, so no dependency runs code while installing. That also stops npm from trying to compile better-sqlite3, which ships ready-built binaries. If you add a dependency that really needs its install script, run it with `npm rebuild <package> --ignore-scripts=false`.
 
 ## Commands
 
@@ -760,9 +790,10 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 | `src/server/seed/` | The demo portfolio, built through the real services |
 | `src/app/`, `src/ui/` | Routes and components, with no SQL or business rules. `src/app/_panels/` holds the side panels, and `src/app/*/actions.ts` the Server Actions |
 | `migrations/` | drizzle-kit output, plus custom SQL for triggers |
-| `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry |
+| `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry and keeps the server on this computer |
 | `tests/` | Integration tests, browser tests in `tests/e2e/` and the finance oracle in `tests/oracle/`. Unit tests sit beside the code in `src/domain/` |
 | `data/` | The real database and backups (gitignored) |
+| `MCP/` | The optional MCP extension: its own package, tests and [guide](MCP/README.md). It bundles the app's code, and nothing in the app depends on it |
 | `install.bat`, `start.bat` | Double-click installer and launcher for Windows. `.gitattributes` keeps them CRLF, which `cmd` needs |
 
 **Key design points:**
@@ -772,6 +803,7 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 - **Capacity is absolute:** integer mFTE (1000 = 1.0 FTE), converted only for display.
 - **Calendar dates aren't timestamps.** Date-only values are stored as `YYYY-MM-DD`.
 - **Derived figures are pure and tested.** Utilisation, flags, progress, conflicts, single points of failure, the dependency matrix and finance all live in `src/domain/`. The dashboard's summaries use the same functions as the lists, so they can't disagree.
+- **Two programs can share the database.** Forms carry a fingerprint of the record they were opened on, a lock file marks a restore in progress, and `origin` records whether a person or an AI made each change (ADR 0015).
 - **Scenarios are overlays.** Impact comes from running the same pure functions on the overlaid plan, so there's never a second capacity calculation.
 - **Money is whole units.** Largest-remainder share-out and running-total rounding, checked against an independent Python model using exact fractions.
 
@@ -790,6 +822,8 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 - [0011: Finance is a layer on the plan, not a separate budget](docs/decisions/0011-finance-layer.md)
 - [0012: No dependency install scripts](docs/decisions/0012-no-dependency-install-scripts.md)
 - [0013: Automatic backups](docs/decisions/0013-automatic-backups.md)
+- [0014: An optional MCP extension, outside the app](docs/decisions/0014-optional-mcp-extension.md)
+- [0015: Two programs on one database](docs/decisions/0015-two-programs-one-database.md)
 
 ## Testing
 
@@ -803,17 +837,18 @@ npm run test:e2e
 - **`npm test`** covers the domain logic, the services, the database triggers (with negative tests that use direct SQL) and the export and import round trip.
 - **Finance** is also checked against `tests/oracle/finance_oracle.py`, which uses only the Python standard library. It writes random cases to a committed fixture, which `npm test` compares unit for unit. Set `FINANCE_ORACLE_FIXTURE` to test another file.
 - **`npm run test:e2e`** runs real journeys against production builds in the installed Edge, each on a throwaway database. It also fails on console errors, serious axe accessibility findings and any request leaving the machine. It needs ports from 3100 upwards free.
+- **The extension** has its own checks. After `npm ci` in both folders, run `npm run check` in `MCP/`. With the app built, `npm run test:app` there tests the two side by side.
 - Tests never touch `data/rnd.sqlite`.
-- **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, `npm test` and a production build on every push to `main` and every pull request. The browser tests need Edge, so they run locally.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, `npm test` and a production build on every push to `main` and every pull request, and the extension's checks in a job of their own. The browser tests need Edge, so they run locally.
 - ESLint skips `.claude/`, where Claude Code keeps temporary git worktrees.
 
 **Definition of done for a change:** types, lint and tests pass. The seed still loads. The export and import round trip still passes. The affected screen works with both the seed data and an empty database.
 
 ## Dependency audit
 
-`npm audit` reported 0 vulnerabilities on 2026-12-19, including development tools. `npm audit --omit=dev` covers only what the running app uses.
+`npm audit` reported 0 vulnerabilities on 2026-12-31, in the main folder and in `MCP/`, including development tools. `npm audit --omit=dev` covers only what the running app uses.
 
-One result comes from an override in `package.json`:
+One result in the main folder comes from an override in `package.json`:
 
 | Override | Why | Remove it when |
 |---|---|---|
@@ -833,11 +868,12 @@ Everything else was at its latest version on 2026-12-17, apart from three held b
 
 Users install from GitHub Releases, so `main` can move ahead between releases. Version numbers follow [semantic versioning](https://semver.org/): a patch (0.1.1) for fixes, a minor version (0.2.0) for features or anything with a database migration, and 1.0 once updates promise not to break existing data or the export format. Security fixes, data loss and a broken install get a patch release straight away; other fixes can wait for the next one.
 
-1. Run every check, including `npm run test:e2e` and `npm audit`.
-2. Set the new version in `package.json` with `npm version <x.y.z> --no-git-tag-version`, which updates the lockfile too, and commit it.
+1. Run every check, including `npm run test:e2e`, and `npm run check` and `npm run test:app` in `MCP/`. Run `npm audit` in both folders.
+2. Set the new version in `package.json` with `npm version <x.y.z> --no-git-tag-version`, which updates the lockfile too. Do the same in `MCP/`, and set it in `MCP/packaging/manifest.json` and `MCP/src/server.mts`: a test fails if they differ. Commit it.
 3. Tag the commit and push the tag: `git tag -a v<x.y.z> -m "v<x.y.z>"`, then `git push origin v<x.y.z>`.
 4. Build the ZIP: `npm run release:zip -- v<x.y.z>`. It refuses a tag whose `package.json` carries a different version. The ZIP comes from `git archive` with line endings pinned, so anyone can rebuild it from the tag and get the same checksum.
-5. Publish: `gh release create v<x.y.z> release/v<x.y.z>/RnD_QueenPin-<x.y.z>.zip release/v<x.y.z>/SHA256SUMS.txt --title v<x.y.z> --notes-file <notes>`. Say in the notes if the release upgrades the database.
+5. With that tag checked out, build the extension: `npm ci`, then `npm run package` in `MCP/`. The same source always gives the same checksum. Add its two lines to the list: `cat MCP/release/SHA256SUMS.txt >> release/v<x.y.z>/SHA256SUMS.txt`.
+6. Publish: `gh release create v<x.y.z> release/v<x.y.z>/* MCP/release/rnd-queenpin-mcp-<x.y.z>.mcpb MCP/release/rnd-queenpin-mcp-<x.y.z>.zip --title v<x.y.z> --notes-file <notes>`. Say in the notes if the release upgrades the database.
 
 ## Status and roadmap
 
@@ -849,8 +885,9 @@ Users install from GitHub Releases, so `main` can move ahead between releases. V
 | 3: Advanced planning | Time-varying allocations, what-if scenarios, planned against actual, trends, evidence repository | Done |
 | Beyond the brief | Dependency matrix with loop detection, chain tracing and a slip preview | Done |
 | Beyond the brief | Finance: cost lines, people's cost, budgets, and People, Costs and Combined timeline views | Done |
+| Beyond the brief | An optional MCP extension, so that a user's own AI can work with the portfolio | Done |
 
-Deliberately out of scope: AI features, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. Further ideas are in the parking lot, `instructions.md` section 11.
+Deliberately out of scope: AI features inside the app, authentication and multi-user editing, cloud sync or hosting, task-level management, and integrations with tools such as ELNs and LIMS. The local [MCP extension](MCP/README.md) is the one exception, and stays separate. Further ideas are in the parking lot, `instructions.md` section 11.
 
 ---
 
@@ -862,13 +899,15 @@ Deliberately out of scope: AI features, authentication and multi-user editing, c
 
 **Can it work for an academic lab or research group?** Yes. Objectives with hypotheses and evidence suit exploratory research, and people, leave and capacity cover a lab's staff. Costs and budgets can be used for grant budgets, though it doesn't produce funder reports.
 
-**Does it need the internet or a server?** No. It runs on one computer and makes no network calls once installed.
+**Does it need the internet or a server?** No. It runs on one computer and makes no network calls once installed. The optional MCP extension makes none either, but the AI you connect to it may.
 
 **Can my whole team use it?** Not at once. It's designed for one person, the lead, to maintain. The team appears as data.
 
 **Where is my data, and how do I get it out?** In one SQLite file. Export everything as JSON at any time from Settings.
 
-**Does it use AI?** No. Every figure comes from deterministic, tested rules.
+**Does it use AI?** Not unless you choose to. The app has none, and every figure comes from deterministic, tested rules. If you'd like your own AI to work with your portfolio, install the [MCP extension](MCP/README.md). It gives the AI those same figures.
+
+**What is MCP?** The Model Context Protocol, an open standard for connecting AI apps to other software. It saves you from copying figures into a chat or uploading a file: the AI looks up what it needs and, if you allow it, records the result. See [With or without AI](#with-or-without-ai).
 
 **What does it cost?** Nothing. It's MIT-licensed open source.
 
@@ -881,5 +920,5 @@ The fonts in `src/fonts/` aren't covered by the MIT licence. They keep their own
 <!--
 Keywords for search: R&D portfolio management, research portfolio dashboard, stage-gate software, decision gate tracking,
 resource capacity planning, R&D resource management, lab management, research group management, biotech startup,
-deep tech startup, innovation portfolio, project portfolio management (PPM), open source, self-hosted, local-first, offline, SQLite, Next.js.
+deep tech startup, innovation portfolio, project portfolio management (PPM), MCP server, Model Context Protocol, open source, self-hosted, local-first, offline, SQLite, Next.js.
 -->

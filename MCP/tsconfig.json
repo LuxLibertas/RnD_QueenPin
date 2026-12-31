@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    "paths": {
+      "@/server/db/client": ["./src/substitutes/db-client.mts"],
+      "@/*": ["../src/*"],
+      "next/cache": ["./src/substitutes/next-cache.mts"],
+      "next/navigation": ["./src/substitutes/next-navigation.mts"],
+      "better-sqlite3": ["./node_modules/@types/better-sqlite3"],
+      "drizzle-orm": ["./node_modules/drizzle-orm"],
+      "drizzle-orm/*": ["./node_modules/drizzle-orm/*"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["src/**/*.mts", "tests/**/*.mts", "eval/**/*.mts", "vitest.config.mts"]
+}

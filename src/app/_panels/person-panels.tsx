@@ -30,7 +30,7 @@ export function NewPersonPanel({ settings, defaultOpen }: { settings: AppSetting
 
 export function EditPersonPanel({ person, settings }: { person: PersonDetail; settings: AppSettings }) {
   return (
-    <SidePanel label="Edit" title="Edit this person" action={updatePersonAction} submitLabel="Save">
+    <SidePanel revision={person.revision} label="Edit" title="Edit this person" action={updatePersonAction} submitLabel="Save">
       <Hidden name="id" value={person.id} />
       <TextField label="Name" name="name" required defaultValue={person.name} />
       <TextField label="Role" name="role" defaultValue={person.role} />

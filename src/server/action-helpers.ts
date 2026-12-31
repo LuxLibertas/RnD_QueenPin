@@ -6,8 +6,9 @@ import { ftePercentToMfte, hoursPerWeekToMfte } from "@/domain/capacity";
 import type { AppSettings } from "@/domain/settings";
 import { getConnection } from "@/server/db/client";
 import { getSettings } from "@/server/queries/settings";
+import { isFormStale } from "@/server/revision";
 import { createServiceContext, DomainError, type ServiceContext } from "@/server/services/context";
-import type { ActionResult } from "@/ui/action-result";
+import { REVISION_FIELD, type ActionResult } from "@/ui/action-result";
 
 export const fields = {
   requiredText: (label: string) => z.string().trim().min(1, `${label} is required.`),
@@ -39,6 +40,10 @@ export const fields = {
     .transform((value) => (value === undefined ? [] : Array.isArray(value) ? value : [value])),
 };
 
+class StaleFormError extends DomainError {}
+
+const STALE_FORM_MESSAGE = "This has changed since you opened it. Nothing was saved. Close this panel and open it again.";
+
 function formToObject(formData: FormData): Record<string, string | string[]> {
   const values: Record<string, string | string[]> = {};
   for (const key of new Set(formData.keys())) {
@@ -54,6 +59,7 @@ function rejectionMessage(error: unknown): string | null {
   if (error instanceof DomainError) return error.message;
   if (error instanceof Error && "code" in error && typeof error.code === "string") {
     if (error.code === "SQLITE_CONSTRAINT_TRIGGER") return error.message;
+    if (error.code.startsWith("SQLITE_BUSY")) return "Another program is saving to the database at the moment. Nothing was saved. Try again in a few seconds.";
     if (error.code.startsWith("SQLITE_CONSTRAINT")) return "That breaks one of the data rules. Check that dates are in order and values are in range.";
   }
   return null;
@@ -74,6 +80,9 @@ export interface ActionOutcome {
 /**
  * The shape of every write: validate first, run the service, then turn an expected rejection into a message on the
  * page. Anything unexpected is a bug, so it carries on to the error page rather than being swallowed.
+ *
+ * A form that shows stored values sends the revision it was opened with. Checking it and saving are one transaction that
+ * takes the write lock first, so no other program can save between the two (ADR 0015).
  */
 export function runAction<Schema extends z.ZodType>(schema: Schema, formData: FormData, work: (input: z.output<Schema>, context: ActionContext) => ActionOutcome): ActionResult {
   const parsed = schema.safeParse(formToObject(formData));
@@ -81,13 +90,22 @@ export function runAction<Schema extends z.ZodType>(schema: Schema, formData: Fo
     return { status: "error", message: parsed.error.issues.map((issue) => issue.message).join(" ") };
   }
 
-  const { db } = getConnection();
+  const { db, origin } = getConnection();
+  const revision = formData.get(REVISION_FIELD);
   let outcome: ActionOutcome;
   try {
-    outcome = work(parsed.data, { ctx: createServiceContext(db), today: localCalendarDate(new Date()), settings: getSettings(db) });
+    outcome = db.transaction(
+      (tx) => {
+        if (revision !== null && isFormStale(tx, String(revision))) throw new StaleFormError(STALE_FORM_MESSAGE);
+        return work(parsed.data, { ctx: createServiceContext(tx, origin), today: localCalendarDate(new Date()), settings: getSettings(tx) });
+      },
+      { behavior: "immediate" },
+    );
   } catch (error) {
     const message = rejectionMessage(error);
     if (message === null) throw error;
+    // The page behind the panel is out of date too, and the panel reopens from it.
+    if (error instanceof StaleFormError) revalidatePath("/", "layout");
     return { status: "error", message };
   }
 

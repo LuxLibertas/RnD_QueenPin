@@ -24,7 +24,7 @@ runCli(async () => {
     throw new CliError("The database already holds data. To replace it, stop the app and run: npm run seed -- --force");
   }
 
-  const backupPath = await resetDatabase();
+  const backupPath = resetDatabase();
   if (backupPath) console.log(`Backed up to ${backupPath}`);
 
   const sqlite = openSqlite(defaultDbPath());

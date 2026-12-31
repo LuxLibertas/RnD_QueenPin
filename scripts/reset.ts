@@ -5,7 +5,7 @@ runCli(async () => {
   if (!process.argv.includes("--yes")) {
     throw new CliError("This replaces the whole database with an empty one. Stop the app, then run: npm run db:reset -- --yes");
   }
-  const backupPath = await resetDatabase();
+  const backupPath = resetDatabase();
   if (backupPath) console.log(`Backed up to ${backupPath}`);
   console.log("Database reset. It is now empty.");
 });

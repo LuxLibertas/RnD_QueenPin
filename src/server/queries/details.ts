@@ -1,9 +1,13 @@
 // Read models for the detail pages. Unlike the portfolio snapshot these include archived records,
 // because archived work and its history must stay reachable.
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import type { CalendarDate } from "@/domain/calendar-date";
 import { isCurrentWork, type WorkItemFacts } from "@/domain/portfolio";
+import { workItemResources, type WorkItemResources } from "@/domain/resource-summary";
 import type { SearchEntry } from "@/domain/search";
+import { nextDaysWindow } from "@/domain/utilisation";
 import type { ConditionStatus, DecisionCategory, EvidenceKind, GateOutcome, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
+import { formRevision } from "@/server/revision";
 import type { Db } from "@/server/db/client";
 import {
   allocation,
@@ -121,10 +125,12 @@ export interface ChangeEntry {
   occurredAt: string;
   summary: string;
   isSignificant: boolean;
+  /** Made by an AI through the MCP extension. */
+  isByAi: boolean;
 }
 
 function toChange(row: typeof changeEvent.$inferSelect): ChangeEntry {
-  return { id: row.id, occurredAt: row.occurredAt, summary: row.summary, isSignificant: row.isSignificant === 1 };
+  return { id: row.id, occurredAt: row.occurredAt, summary: row.summary, isSignificant: row.isSignificant === 1, isByAi: row.origin === "ai" };
 }
 
 export interface EvidenceEntry {
@@ -173,6 +179,8 @@ function loadEvidence(db: Db, links: readonly (typeof evidenceLink.$inferSelect)
 
 export interface DecisionEntry {
   id: string;
+  /** Null for a gate decision, which is corrected on its gate. */
+  revision: string | null;
   kind: "gate" | "log";
   decidedOn: string;
   createdAt: string;
@@ -210,6 +218,7 @@ export function toDecisionEntries(db: Db, logged: readonly (typeof decisionLog.$
         const parent = refOf(row.workItemId);
         return {
         id: row.id,
+        revision: formRevision(db, "loggedDecision", row.id),
         kind: "log",
         decidedOn: row.decidedOn,
         createdAt: row.createdAt,
@@ -234,6 +243,7 @@ export function toDecisionEntries(db: Db, logged: readonly (typeof decisionLog.$
         const parent = refOf(source?.workItemId);
         return {
         id: row.id,
+        revision: null,
         kind: "gate",
         decidedOn: row.decidedOn,
         createdAt: row.createdAt,
@@ -287,6 +297,7 @@ function toMilestoneRow(db: Db, row: typeof milestone.$inferSelect): MilestoneRo
 
 export interface GateDecisionRow {
   id: string;
+  revision: string;
   outcome: GateOutcome;
   rationale: string;
   resourcesAuthorised: string;
@@ -338,6 +349,7 @@ function toGateRow(db: Db, row: typeof gate.$inferSelect): GateRow {
       rationale: decision.rationale,
       resourcesAuthorised: decision.resourcesAuthorised,
       nextReviewDate: decision.nextReviewDate,
+      revision: formRevision(db, "gateDecision", decision.id),
       decidedBy: personName(db, decision.decidedById),
       decidedById: decision.decidedById,
       decidedOn: decision.decidedOn,
@@ -369,6 +381,8 @@ export interface AllocationRow {
   id: string;
   personId: string;
   personName: string;
+  /** Their booking stays on record, but no longer counts towards what the work has. */
+  isPersonArchived: boolean;
   workItemId: string;
   workItemName: string;
   workItemKind: WorkItemRef["kind"];
@@ -381,17 +395,18 @@ export interface AllocationRow {
 
 function loadAllocations(db: Db, where: ReturnType<typeof eq>): AllocationRow[] {
   return db
-    .select({ row: allocation, personName: person.name, workItemName: workItem.name, workItemKind: workItem.kind, workItemStatus: workItem.status, workItemArchivedAt: workItem.archivedAt })
+    .select({ row: allocation, personName: person.name, personArchivedAt: person.archivedAt, workItemName: workItem.name, workItemKind: workItem.kind, workItemStatus: workItem.status, workItemArchivedAt: workItem.archivedAt })
     .from(allocation)
     .innerJoin(person, eq(person.id, allocation.personId))
     .innerJoin(workItem, eq(workItem.id, allocation.workItemId))
     .where(and(where, isNull(allocation.scenarioId)))
     .orderBy(asc(allocation.startDate))
     .all()
-    .map(({ row, personName: name, workItemName, workItemKind, workItemStatus, workItemArchivedAt }) => ({
+    .map(({ row, personName: name, personArchivedAt, workItemName, workItemKind, workItemStatus, workItemArchivedAt }) => ({
       id: row.id,
       personId: row.personId,
       personName: name,
+      isPersonArchived: personArchivedAt !== null,
       workItemId: row.workItemId,
       workItemName,
       workItemKind: workItemKind as WorkItemRef["kind"],
@@ -544,8 +559,18 @@ function loadCommon(db: Db, row: typeof workItem.$inferSelect): WorkItemDetailCo
   };
 }
 
+/** The work's own page and the Projects list must agree, so both leave archived people out. */
+export function detailResources(detail: Pick<WorkItemDetailCommon, "allocations" | "requiredMfteRows">, today: CalendarDate, windowDays: number): WorkItemResources {
+  return workItemResources(
+    detail.allocations.filter((row) => !row.isPersonArchived).map((row) => ({ personId: row.personId, start: row.startDate, end: row.endDate, mfte: row.mfte })),
+    detail.requiredMfteRows.map((row) => ({ start: row.startDate, end: row.endDate, mfte: row.mfte, skillId: row.skillName })),
+    nextDaysWindow(today, windowDays),
+  );
+}
+
 export interface HypothesisRow {
   id: string;
+  revision: string;
   statement: string;
   status: HypothesisStatus;
   statusReason: string;
@@ -565,6 +590,10 @@ export interface ObjectiveVersionRow {
 }
 
 export interface ObjectiveDetail extends WorkItemDetailCommon {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
+  /** The same for its current version, which Revise starts from. */
+  versionRevision: string;
   targetDate: string | null;
   reviewDate: string | null;
   versions: ObjectiveVersionRow[];
@@ -582,6 +611,8 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
 
   return {
     ...loadCommon(db, row),
+    revision: formRevision(db, "objective", id),
+    versionRevision: formRevision(db, "objectiveVersion", id),
     targetDate: detail.targetDate,
     reviewDate: detail.reviewDate,
     versions: db
@@ -615,6 +646,7 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
       .all()
       .map((item) => ({
         id: item.id,
+        revision: formRevision(db, "hypothesis", item.id),
         statement: item.statement,
         status: item.status as HypothesisStatus,
         statusReason: item.statusReason,
@@ -626,6 +658,8 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
 }
 
 export interface ProjectDetail extends WorkItemDetailCommon {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   description: string;
   deliverables: string;
   baselineStartDate: string | null;
@@ -646,6 +680,7 @@ export function getProjectDetail(db: Db, id: string): ProjectDetail | null {
   const objectiveRows = db.select({ row: workItem }).from(projectObjective).innerJoin(workItem, eq(workItem.id, projectObjective.objectiveId)).where(eq(projectObjective.projectId, id)).orderBy(asc(workItem.name)).all();
   return {
     ...loadCommon(db, row),
+    revision: formRevision(db, "project", id),
     description: detail.description,
     deliverables: detail.deliverables,
     baselineStartDate: detail.baselineStartDate,
@@ -667,6 +702,8 @@ export function getProjectDetail(db: Db, id: string): ProjectDetail | null {
 }
 
 export interface MilestoneDetail extends MilestoneRow {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   description: string;
   archivedAt: string | null;
   parent: WorkItemRef | null;
@@ -682,6 +719,7 @@ export function getMilestoneDetail(db: Db, id: string): MilestoneDetail | null {
   if (!row) return null;
   return {
     ...toMilestoneRow(db, row),
+    revision: formRevision(db, "milestone", id),
     description: row.description,
     archivedAt: row.archivedAt,
     parent: workItemRef(db, row.workItemId),
@@ -704,6 +742,10 @@ export interface GateCriterionRow {
 }
 
 export interface GateDetail extends GateRow {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
+  /** The same for its links to milestones. */
+  milestonesRevision: string;
   decisionOwnerId: string | null;
   scientificQuestion: string;
   originalHypothesis: string;
@@ -719,8 +761,9 @@ export interface GateDetail extends GateRow {
   currentVersionNo: number | null;
   criteria: GateCriterionRow[];
   milestones: Named[];
-  hypotheses: { id: string; statement: string; status: HypothesisStatus; objectiveId: string }[];
-  siblingMilestones: Named[];
+  hypotheses: { id: string; revision: string; statement: string; status: HypothesisStatus; objectiveId: string }[];
+  /** What can be linked: the work's current milestones, plus any archived one already linked. */
+  siblingMilestones: (Named & { isArchived: boolean })[];
   evidence: EvidenceEntry[];
   rebaselines: RebaselineRow[];
   changes: ChangeEntry[];
@@ -739,6 +782,8 @@ export function getGateDetail(db: Db, id: string, today: string): GateDetail | n
 
   return {
     ...toGateRow(db, row),
+    revision: formRevision(db, "gate", id),
+    milestonesRevision: formRevision(db, "gateMilestones", id),
     decisionOwnerId: row.decisionOwnerId,
     scientificQuestion: row.scientificQuestion,
     originalHypothesis: row.originalHypothesis,
@@ -773,8 +818,15 @@ export function getGateDetail(db: Db, id: string, today: string): GateDetail | n
       .innerJoin(hypothesis, eq(hypothesis.id, hypothesisGate.hypothesisId))
       .where(eq(hypothesisGate.gateId, id))
       .all()
-      .map((item) => ({ ...item, status: item.status as HypothesisStatus })),
-    siblingMilestones: db.select({ id: milestone.id, name: milestone.name }).from(milestone).where(and(eq(milestone.workItemId, row.workItemId), isNull(milestone.archivedAt))).orderBy(asc(milestone.name)).all(),
+      .map((item) => ({ ...item, revision: formRevision(db, "hypothesis", item.id), status: item.status as HypothesisStatus })),
+    siblingMilestones: db
+      .select({ id: milestone.id, name: milestone.name, archivedAt: milestone.archivedAt, linkedGateId: milestoneGate.gateId })
+      .from(milestone)
+      .leftJoin(milestoneGate, and(eq(milestoneGate.milestoneId, milestone.id), eq(milestoneGate.gateId, id)))
+      .where(and(eq(milestone.workItemId, row.workItemId), or(isNull(milestone.archivedAt), isNotNull(milestoneGate.gateId))))
+      .orderBy(asc(milestone.name))
+      .all()
+      .map((item) => ({ id: item.id, name: item.name, isArchived: item.archivedAt !== null })),
     evidence: loadEvidence(db, db.select().from(evidenceLink).where(eq(evidenceLink.gateId, id)).all()),
     rebaselines: db.select().from(rebaseline).where(eq(rebaseline.gateId, id)).orderBy(desc(rebaseline.createdAt)).all(),
     changes: db.select().from(changeEvent).where(and(eq(changeEvent.entityType, "gate"), eq(changeEvent.entityId, id))).orderBy(desc(changeEvent.occurredAt)).all().map(toChange),
@@ -793,6 +845,8 @@ export interface UnavailabilityRow {
 
 export interface PersonDetail {
   id: string;
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   name: string;
   role: string;
   capacityMfte: number;
@@ -810,6 +864,7 @@ export function getPersonDetail(db: Db, id: string): PersonDetail | null {
   if (!row) return null;
   return {
     id: row.id,
+    revision: formRevision(db, "person", id),
     name: row.name,
     role: row.role,
     capacityMfte: row.capacityMfte,

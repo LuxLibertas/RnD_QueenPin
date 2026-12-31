@@ -315,6 +315,7 @@ export function TimelineChart({
       <div
         ref={scrollRef}
         className={styles.scroll}
+        data-dragging={activeMove !== null ? "true" : undefined}
         tabIndex={0}
         role="region"
         aria-label="Portfolio timeline chart"

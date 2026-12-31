@@ -96,6 +96,8 @@ export function isSnapshotDue(latestTakenOn: CalendarDate | null, today: Calenda
 
 export interface TrendRecord {
   takenOn: CalendarDate;
+  /** Taken by an AI through the MCP extension, rather than by opening the app. */
+  isByAi: boolean;
   metrics: TrendMetrics;
 }
 

@@ -239,7 +239,7 @@ export function CostsTab({
                 <span className={styles.money}>{totalOf.has(line.id) ? formatMoney(totalOf.get(line.id) ?? 0, currency) : <Badge tone="warn">Not placed</Badge>}</span>
                 {canEdit ? (
                   <>
-                    <EditCostLinePanel lineId={line.id} draft={line} span={item.span} currency={currency} />
+                    <EditCostLinePanel lineId={line.id} revision={line.revision} draft={line} span={item.span} currency={currency} />
                     <ArchiveCostLinePanel lineId={line.id} />
                   </>
                 ) : null}

@@ -5,6 +5,7 @@ import { NewGatePanel, NewMilestonePanel } from "@/app/_panels/event-panels";
 import { AddEvidencePanel, ArchivePanel } from "@/app/_panels/shared-panels";
 import { archiveWorkItemAction, unarchiveWorkItemAction, unlinkProjectAction } from "@/app/objectives/actions";
 import { WorkItemCostsTab } from "@/app/_finance/WorkItemCostsTab";
+import { removeDependencyAction } from "@/app/timeline/actions";
 import { parsePeriodSize } from "@/app/timeline/href";
 import { localCalendarDate } from "@/domain/calendar-date";
 import { buildTimelineRows } from "@/domain/timeline";
@@ -71,7 +72,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
           isActive ? (
             <>
               <ConfidencePanel id={id} today={today} />
-              <ReviseObjectivePanel id={id} current={current} />
+              <ReviseObjectivePanel id={id} revision={detail.versionRevision} current={current} />
               <EditObjectivePanel detail={detail} people={people} />
               <ArchivePanel noun="objective" id={id} action={archiveWorkItemAction} />
             </>
@@ -181,7 +182,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
                       </div>
                       {isActive ? (
                         <>
-                          <HypothesisStatusPanel hypothesisId={hypothesis.id} statement={hypothesis.statement} status={hypothesis.status} />
+                          <HypothesisStatusPanel hypothesisId={hypothesis.id} revision={hypothesis.revision} statement={hypothesis.statement} status={hypothesis.status} />
                           <AddEvidencePanel targetKind="hypothesisId" targetId={hypothesis.id} today={today} variant="quiet" note={hypothesis.statement} />
                         </>
                       ) : null}
@@ -255,7 +256,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
             </Card>
 
             <TeamCard allocations={detail.allocations} today={today} capacity={capacity} actions={<Link href="/people/allocations">Edit allocations</Link>} />
-            <DependenciesCard dependencies={detail.dependencies} />
+            <DependenciesCard dependencies={detail.dependencies} removeAction={isActive ? removeDependencyAction : undefined} />
 
             <Card title="Version history">
               <ol className={styles.history}>

@@ -63,7 +63,7 @@ export function listTrendRecords(db: Db): TrendRecord[] {
     .all()
     .map((row) => {
       if (row.metricsVersion !== 1) throw new Error(`Snapshot of ${row.takenOn} has version ${row.metricsVersion}, which this version of the app can't read`);
-      return { takenOn: row.takenOn, metrics: metricsV1.parse(JSON.parse(row.payload)) };
+      return { takenOn: row.takenOn, isByAi: row.origin === "ai", metrics: metricsV1.parse(JSON.parse(row.payload)) };
     });
 }
 

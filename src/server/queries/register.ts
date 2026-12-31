@@ -1,12 +1,14 @@
 // Read models for Risks & Decisions, across the whole portfolio.
-import { count, desc } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import type { RiskFacts } from "@/domain/risks";
-import type { RiskStatus } from "@/domain/vocabulary";
+import type { ChangeOrigin, RiskStatus } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import { changeEvent, decisionLog, gateDecision, person, risk } from "@/server/db/schema";
+import { formRevision } from "@/server/revision";
 import { toDecisionEntries, type DecisionEntry, type WorkItemRef, workItemRef } from "./details";
 
 export interface RiskRegisterRow extends RiskFacts {
+  revision: string;
   ownerName: string | null;
   mitigation: string;
   workItem: WorkItemRef;
@@ -26,6 +28,7 @@ export function getRiskRegister(db: Db): RiskRegisterRow[] {
       return [
         {
           id: row.id,
+          revision: formRevision(db, "risk", row.id),
           workItemId: row.workItemId,
           description: row.description,
           probability: row.probability,
@@ -53,6 +56,7 @@ export interface ActivityEntry {
   entityType: string;
   entityId: string;
   summary: string;
+  isByAi: boolean;
   workItem: WorkItemRef | null;
 }
 
@@ -61,16 +65,19 @@ export interface ActivityPage {
   total: number;
 }
 
-export function getActivity(db: Db, limit: number): ActivityPage {
-  const rows = db.select().from(changeEvent).orderBy(desc(changeEvent.occurredAt), desc(changeEvent.id)).limit(limit).all();
+/** Newest first. `origin` limits it to changes made by people or by an AI; null means both. */
+export function getActivity(db: Db, limit: number, origin: ChangeOrigin | null = null): ActivityPage {
+  const isWanted = origin === null ? undefined : eq(changeEvent.origin, origin);
+  const rows = db.select().from(changeEvent).where(isWanted).orderBy(desc(changeEvent.occurredAt), desc(changeEvent.id)).limit(limit).all();
   return {
-    total: db.select({ total: count() }).from(changeEvent).get()?.total ?? 0,
+    total: db.select({ total: count() }).from(changeEvent).where(isWanted).get()?.total ?? 0,
     entries: rows.map((row) => ({
       id: row.id,
       occurredAt: row.occurredAt,
       entityType: row.entityType,
       entityId: row.entityId,
       summary: row.summary,
+      isByAi: row.origin === "ai",
       workItem: row.workItemId === null ? null : workItemRef(db, row.workItemId),
     })),
   };
