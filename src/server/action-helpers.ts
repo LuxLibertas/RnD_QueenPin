@@ -81,10 +81,10 @@ export function runAction<Schema extends z.ZodType>(schema: Schema, formData: Fo
     return { status: "error", message: parsed.error.issues.map((issue) => issue.message).join(" ") };
   }
 
-  const { db } = getConnection();
+  const { db, origin } = getConnection();
   let outcome: ActionOutcome;
   try {
-    outcome = work(parsed.data, { ctx: createServiceContext(db), today: localCalendarDate(new Date()), settings: getSettings(db) });
+    outcome = work(parsed.data, { ctx: createServiceContext(db, origin), today: localCalendarDate(new Date()), settings: getSettings(db) });
   } catch (error) {
     const message = rejectionMessage(error);
     if (message === null) throw error;

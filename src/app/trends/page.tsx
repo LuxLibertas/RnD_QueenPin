@@ -7,6 +7,7 @@ import { PRIORITIES, STRATEGIC_IMPORTANCE, type ConfidenceRating, type HealthRat
 import { getConnection } from "@/server/db/client";
 import { getPageData } from "@/server/queries/page-data";
 import { listTrendRecords } from "@/server/queries/trends";
+import { AiBadge } from "@/ui/AiBadge";
 import { workItemHref } from "@/ui/detail/parts";
 import { ActionButton } from "@/ui/forms/ActionButton";
 import { formatPercent, pluralise } from "@/ui/format";
@@ -176,7 +177,9 @@ export default function TrendsPage() {
                 <tbody>
                   {[...records].reverse().map((record) => (
                     <tr key={record.takenOn}>
-                      <th scope="row">{formatCalendarDate(record.takenOn)}</th>
+                      <th scope="row">
+                        {formatCalendarDate(record.takenOn)} {record.isByAi ? <AiBadge /> : null}
+                      </th>
                       <td>{formatPercent(record.metrics.kpis.teamUtilisationPercent)}</td>
                       <td>{record.metrics.flags.act}</td>
                       <td>{record.metrics.flags.watch}</td>

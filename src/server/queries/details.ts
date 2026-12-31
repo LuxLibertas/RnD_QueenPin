@@ -124,10 +124,12 @@ export interface ChangeEntry {
   occurredAt: string;
   summary: string;
   isSignificant: boolean;
+  /** Made by an AI through the MCP extension. */
+  isByAi: boolean;
 }
 
 function toChange(row: typeof changeEvent.$inferSelect): ChangeEntry {
-  return { id: row.id, occurredAt: row.occurredAt, summary: row.summary, isSignificant: row.isSignificant === 1 };
+  return { id: row.id, occurredAt: row.occurredAt, summary: row.summary, isSignificant: row.isSignificant === 1, isByAi: row.origin === "ai" };
 }
 
 export interface EvidenceEntry {

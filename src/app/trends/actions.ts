@@ -10,7 +10,8 @@ import type { ActionResult } from "@/ui/action-result";
 
 /** Doesn't go through runAction, because nothing on the page changes, so there's nothing to revalidate or report. */
 export async function takeSnapshotIfDueAction(): Promise<void> {
-  takeSnapshotIfDue(createServiceContext(getConnection().db), localCalendarDate(new Date()));
+  const { db, origin } = getConnection();
+  takeSnapshotIfDue(createServiceContext(db, origin), localCalendarDate(new Date()));
 }
 
 export async function takeSnapshotAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {

@@ -63,6 +63,7 @@ function createSeedContext(db: AppDatabase, anchor: string) {
       idCounter += 1;
       return `00000000-0000-4000-8000-${String(idCounter).padStart(12, "0")}`;
     },
+    origin: "person",
   };
   const on = (offset: number) => {
     date = addDays(anchor, offset);
@@ -77,6 +78,8 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
 
   return db.transaction((tx) => {
     const c: ServiceContext = { ...ctx, db: tx };
+    /** What an AI would do through the MCP extension, so the demo shows how its changes are marked. */
+    const byAi: ServiceContext = { ...c, origin: "ai" };
 
     // ---- People: different skills, different leave -------------------------------------------
     on(-200);
@@ -554,7 +557,7 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     // ---- A planned change, past the utilisation window so today's figures don't depend on it -------------------
     on(-2);
     setAllocationPeriod(c, { personId: elena, workItemId: mrna, startDate: day(60), endDate: null, mfte: 300, today: day(-2) });
-    setRequirementPeriod(c, { workItemId: lnp, startDate: day(60), endDate: null, mfte: 900, today: day(-2) });
+    setRequirementPeriod(byAi, { workItemId: lnp, startDate: day(60), endDate: null, mfte: 900, today: day(-2) });
 
     // ---- Two months that didn't go as planned, one of them corrected twice ---------------------------------------
     on(-3);
@@ -562,7 +565,7 @@ export function seedDatabase(db: AppDatabase, anchor: string): SeedSummary {
     recordActual(c, { personId: farid, workItemId: capping, month: lastMonth, mfte: 400, note: "A cell line failed, so he helped on mRNA for a week.", today: day(-3) });
     recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 500, today: day(-3) });
     on(-1);
-    recordActual(c, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 450, note: "Corrected after checking the batch records.", today: day(-1) });
+    recordActual(byAi, { personId: farid, workItemId: mrna, month: lastMonth, mfte: 450, note: "Corrected after checking the batch records.", today: day(-1) });
 
     // ---- Money (ADR 0011). Early in the story, so no item looks fresher than it should. Michal has no monthly cost,
     // so the platform objective shows what an uncosted person looks like. ---------------------------------------------

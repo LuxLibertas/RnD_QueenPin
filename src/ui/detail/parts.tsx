@@ -4,6 +4,7 @@ import { ageInDays } from "@/domain/freshness";
 import { gateState, type GateDates } from "@/domain/gate-status";
 import { daysLate, isOverdue, varianceDays, type MilestoneDates } from "@/domain/milestone-status";
 import type { AllocationRow, ChangeEntry, DecisionEntry, DependencyRow, EvidenceEntry, RebaselineRow, RiskRow, WorkItemRef } from "@/server/queries/details";
+import { AiBadge } from "@/ui/AiBadge";
 import { Badge } from "@/ui/Badge";
 import { EvidenceLocation } from "@/ui/EvidenceLocation";
 import { ActionButton } from "@/ui/forms/ActionButton";
@@ -85,7 +86,7 @@ function ChangeList({ changes }: { changes: readonly ChangeEntry[] }) {
     <ol className={styles.history}>
       {changes.map((change) => (
         <li key={change.id}>
-          <span className={`${styles.muted} ${styles.small}`}>{formatDateTime(change.occurredAt)}</span>
+          <span className={`${styles.muted} ${styles.small}`}>{formatDateTime(change.occurredAt)}</span> {change.isByAi ? <AiBadge /> : null}
           <br />
           {change.summary}
         </li>
