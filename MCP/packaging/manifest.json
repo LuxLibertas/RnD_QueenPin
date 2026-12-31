@@ -1,0 +1,93 @@
+{
+  "manifest_version": "0.3",
+  "name": "rnd-queenpin",
+  "display_name": "R&D QueenPin",
+  "version": "0.1.0",
+  "description": "Lets your AI work with your R&D QueenPin portfolio.",
+  "long_description": "Connects your AI to one R&D QueenPin workspace on this computer. It can only read unless you allow changes. What it reads is sent to the AI you use, which may be a cloud service.",
+  "author": { "name": "R&D QueenPin" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.mjs"],
+      "env": {
+        "QUEENPIN_DATABASE": "${user_config.database}",
+        "QUEENPIN_ALLOW_CHANGES": "${user_config.allow_changes}",
+        "QUEENPIN_INCLUDE_FINANCE": "${user_config.include_finance}",
+        "QUEENPIN_ASK_BEFORE_PERMANENT": "${user_config.ask_before_permanent}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "portfolio_overview", "description": "How the portfolio stands today" },
+    { "name": "list_attention", "description": "What needs attention, and why" },
+    { "name": "find_items", "description": "Find anything by name, type or state" },
+    { "name": "get_work_item", "description": "One objective or project in full" },
+    { "name": "get_milestone_or_gate", "description": "One milestone or decision gate in full" },
+    { "name": "list_milestones_and_gates", "description": "What's due, overdue or awaiting a decision" },
+    { "name": "get_resources", "description": "Who is on what, now, ahead and looking back" },
+    { "name": "get_person", "description": "One person's work, capacity and leave" },
+    { "name": "get_scenario", "description": "What-if plans against the real plan" },
+    { "name": "analyse_dependencies", "description": "What waits on what, and what a slip would do" },
+    { "name": "get_register", "description": "Risks, decisions and evidence" },
+    { "name": "get_trends", "description": "How things have moved over time" },
+    { "name": "get_changes", "description": "What changed, by people and by AI" },
+    { "name": "get_workspace", "description": "Settings, backups and this session's access" },
+    { "name": "get_finance", "description": "Costs and budgets. Only when finance is included" },
+    { "name": "create_work_item", "description": "Create an objective or project. Only when changes are allowed" },
+    { "name": "edit_work_item", "description": "Edit an objective's or project's details and dates. Only when changes are allowed" },
+    { "name": "record_progress", "description": "Record health, confidence, measured values and approaches. Only when changes are allowed" },
+    { "name": "save_milestone", "description": "Add or change a milestone. Only when changes are allowed" },
+    { "name": "save_gate", "description": "Add or change a decision gate. Only when changes are allowed" },
+    { "name": "save_risk", "description": "Add or change a risk. Only when changes are allowed" },
+    { "name": "save_evidence", "description": "Add or correct evidence. Only when changes are allowed" },
+    { "name": "save_person", "description": "Add or change a person, their skills and leave. Only when changes are allowed" },
+    { "name": "set_capacity", "description": "Set time planned, needed or really spent. Only when changes are allowed" },
+    { "name": "save_scenario", "description": "Try out a change of plan. Only when changes are allowed" },
+    { "name": "link_items", "description": "Link projects to objectives, and set what waits for what. Only when changes are allowed" },
+    { "name": "archive_item", "description": "Archive something or bring it back. Only when changes are allowed" },
+    { "name": "save_cost", "description": "Plan a cost or set what someone costs. Only when finance is included and changes are allowed" },
+    { "name": "workspace_action", "description": "Back up, export or take a snapshot. Only when changes are allowed" },
+    { "name": "preview_record", "description": "Show what revising an objective, closing a risk, logging a decision or linking evidence would do. Only when changes are allowed" },
+    { "name": "preview_gate_change", "description": "Show what a decision or another lasting change at a gate would do. Only when changes are allowed" },
+    { "name": "preview_baseline", "description": "Show what a new or changed baseline would do. Only when changes are allowed" },
+    { "name": "preview_plan_or_settings", "description": "Show what settling a scenario, deleting leave or new settings would do. Only when changes are allowed" },
+    { "name": "preview_cost_change", "description": "Show what a budget or another lasting change to money would do. Only when finance is included and changes are allowed" },
+    { "name": "confirm_change", "description": "Save a previewed change. Only when changes are allowed" }
+  ],
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "node": ">=24" }
+  },
+  "user_config": {
+    "database": {
+      "type": "file",
+      "title": "QueenPin database file",
+      "description": "The file named rnd.sqlite in the data folder where QueenPin is installed.",
+      "required": true
+    },
+    "allow_changes": {
+      "type": "boolean",
+      "title": "Allow changes",
+      "description": "Lets the AI change what you can change in QueenPin, by the same rules as you. Costs and budgets also need Include finance. Every change is recorded for good and marked [AI]. Off means it can only read.",
+      "default": false,
+      "required": false
+    },
+    "include_finance": {
+      "type": "boolean",
+      "title": "Include finance",
+      "description": "Lets the AI see costs, cost rates, budgets and forecasts, and change them if changes are allowed. Text you typed yourself, such as a risk note, is always readable.",
+      "default": false,
+      "required": false
+    },
+    "ask_before_permanent": {
+      "type": "boolean",
+      "title": "Ask me before permanent changes",
+      "description": "QueenPin asks you itself before a change that can't be undone, such as a gate decision or a new baseline. If your AI app can't show the question, the change is refused. Turn this off only for work that runs with nobody there to answer.",
+      "default": true,
+      "required": false
+    }
+  }
+}
