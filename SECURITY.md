@@ -46,7 +46,7 @@ We appreciate responsible security research and the contribution it makes to imp
 
 This policy covers security vulnerabilities in the R&D QueenPin application, the optional MCP extension in `MCP/`, and their maintained source code.
 
-R&D QueenPin is a single-user app that runs on the user's own computer. It listens on `127.0.0.1` only, refuses requests that don't come from that machine, and makes no network requests while running. Reports are especially welcome if they show that:
+R&D QueenPin is a single-user app that runs on the user's own computer. It listens on `127.0.0.1` only, refuses requests addressed to another name or forwarded from another machine, and makes no network requests while running. Reports are especially welcome if they show that:
 
 - another computer, or a website open in the user's browser, can read or change the app's data;
 - the running app sends anything off the machine;
@@ -62,9 +62,9 @@ The MCP extension is installed separately. It's started by the user's AI app, wo
 
 These are deliberate, documented limits rather than vulnerabilities:
 
-- there is no login: anyone using the computer account can open the app while it runs;
+- there is no login: anyone using the computer can open the app while it runs;
 - the database and its backups are not encrypted at rest;
-- running the app on a network address instead of `127.0.0.1`, which isn't supported;
+- opening the app to a network by changing the code that prevents it;
 - what an AI reads through the extension goes to that AI's provider, and an AI app that can open files itself can reach the database without the extension;
 - some AI apps can be set to answer approval questions automatically, which the extension can't detect;
 - advisories in development-only tools (`npm run dev`, `drizzle-kit`) that the running app doesn't use.

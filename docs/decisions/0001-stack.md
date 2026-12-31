@@ -26,4 +26,5 @@ A single user runs this on their own machine. The brief requires Next.js, localh
 - Next.js collects telemetry by default, so all Next commands go through `scripts/run-next.mjs`.
 - `next dev` fetches `registry.npmjs.org` to check for a newer Next version, and no setting turns this off. Normal use is therefore the production build (`npm start`), which makes no such call. `npm run dev` is for development only.
 - Binding to 127.0.0.1 doesn't stop DNS rebinding, so `src/proxy.ts` rejects any non-local Host header.
+- Since 0.2.0 the binding doesn't rest on the `-H` flag in `package.json` alone, because Next.js listens on every network without it. `scripts/run-next.mjs` refuses any other address, and the server stops at start-up if that launcher didn't start it (`src/server/launch-check.ts`). `src/proxy.ts` also rejects requests forwarded for another machine. It reads what the `X-Forwarded` headers say, because Next.js adds them to every request itself.
 - Uploads go through Server Actions, which carry Next's origin check, rather than route handlers, which don't.

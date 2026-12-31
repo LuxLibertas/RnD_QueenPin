@@ -663,7 +663,7 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 - **Nothing leaves your computer.** The running app makes no network requests: no telemetry, no analytics, no remote fonts or scripts. Only installation (`npm install`) uses the internet.
 - **Connecting an AI changes that.** If you install the [MCP extension](MCP/README.md), what your AI looks up goes to that AI, which may be a cloud service. QueenPin can't tell which AI it is or how secure it is, so that choice is yours. Turning finance off there applies to new sessions, and doesn't remove figures an AI has already seen.
-- **Only your computer can reach it.** The app listens on `127.0.0.1` and refuses requests that don't come from this machine.
+- **Only your computer can reach it.** The app listens on `127.0.0.1`, an address other computers can't connect to, and won't start on any other. It also refuses requests addressed to another name or passed on from another computer, for example by a tunnel. There's no sign-in, so anyone using this computer can open it.
 - **There's no login.** Anyone using your computer account can open it while it's running.
 - **The database isn't encrypted.** Protect the file and its backups as you would any confidential document, for example on an encrypted disk.
 - **Found a security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
@@ -698,7 +698,9 @@ Everything lives in **one file**: `data/rnd.sqlite` in the app's folder.
 
 **`npm start` says there's no build.** Run `npm run build` first.
 
-**"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address.
+**"This app only answers on localhost."** Open <http://127.0.0.1:3000> or `http://localhost:3000`, not your computer's name or IP address. Port forwarding and tunnels are refused too.
+
+**"R&D QueenPin wasn't started" or "only runs on this computer".** Start it with `npm start` or `start.bat`. It can't be started with `next start`, or on a network address.
 
 **The port is already in use.** Another copy is probably running in another window. Stop it, or use `npm start -- -p 3001`.
 
@@ -788,7 +790,7 @@ Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 | `src/server/seed/` | The demo portfolio, built through the real services |
 | `src/app/`, `src/ui/` | Routes and components, with no SQL or business rules. `src/app/_panels/` holds the side panels, and `src/app/*/actions.ts` the Server Actions |
 | `migrations/` | drizzle-kit output, plus custom SQL for triggers |
-| `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry |
+| `scripts/` | Command-line wrappers. `run-next.mjs` turns off Next.js telemetry and keeps the server on this computer |
 | `tests/` | Integration tests, browser tests in `tests/e2e/` and the finance oracle in `tests/oracle/`. Unit tests sit beside the code in `src/domain/` |
 | `data/` | The real database and backups (gitignored) |
 | `MCP/` | The optional MCP extension: its own package, tests and [guide](MCP/README.md). It bundles the app's code, and nothing in the app depends on it |

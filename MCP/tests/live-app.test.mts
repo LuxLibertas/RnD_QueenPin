@@ -1,7 +1,7 @@
 // The real QueenPin app and the packaged extension on one workspace at the same time, with changes by hand made in a
 // real browser on the app's own forms. It needs a built app, so it runs only when QUEENPIN_APP names the folder of one:
 // npm run test:app
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -36,11 +36,15 @@ interface Playwright {
 async function startApp(folder: string, databasePath: string): Promise<{ address: string; stop: () => Promise<void> }> {
   const port = nextPort++;
   const address = `http://127.0.0.1:${port}`;
-  const next = path.join(folder, "node_modules", "next", "dist", "bin", "next");
-  const child = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(port)], { cwd: folder, env: { ...process.env, RND_DB_PATH: databasePath, NEXT_TELEMETRY_DISABLED: "1" }, stdio: "ignore" });
+  const windows = process.platform === "win32";
+  const child = spawn(process.execPath, [path.join("scripts", "run-next.mjs"), "start", "-p", String(port)], { cwd: folder, env: { ...process.env, RND_DB_PATH: databasePath }, stdio: "ignore", detached: !windows });
   const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
   const stop = async () => {
-    child.kill();
+    // The server is the launcher's own child, so both have to stop.
+    if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
+      if (windows) spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+      else process.kill(-child.pid);
+    }
     await exited;
   };
   onCleanup(stop);

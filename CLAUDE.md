@@ -157,7 +157,7 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `src/instrumentation.ts` | Starts the automatic backups when the server starts |
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
 | `MCP/` | The optional MCP extension, a package of its own (ADR 0014). `MCP/README.md` is its manual, `MCP/docs/` its coverage map and evaluation. |
-| `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. `release.ts` holds the release ZIP's pure rules, tested in `tests/release.test.ts`. |
+| `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry and allows only a local address; the server won't start without it (`src/server/launch-check.ts`). `release.ts` holds the release ZIP's pure rules, tested in `tests/release.test.ts`. |
 | `data/` | Real database and backups (gitignored) |
 | `install.bat`, `start.bat` | Windows double-click installer (`npm ci`, build) and launcher. Keep them ASCII and CRLF (`.gitattributes`); README section 1 describes them |
 | `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build, and the extension's own check. Browser tests stay local (they need Edge). |
