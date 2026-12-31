@@ -10,7 +10,7 @@ import { isFullPath } from "../src/workspace.mts";
 import { agentOn, changing, direct, onCleanup, tempFolder, workspace, type Answer } from "./helpers.mts";
 
 const TODAY = localCalendarDate(new Date());
-const DECLINE = { ask: true, person: { action: "decline", approve: false } } as const;
+const DECLINE = { ask: true, person: { action: "decline" } } as const;
 
 describe("a change based on what is no longer true", () => {
   /** Two people at work on one record, both starting from the same reading of it. */

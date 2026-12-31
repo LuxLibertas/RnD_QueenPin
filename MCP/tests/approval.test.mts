@@ -7,7 +7,7 @@ import { createServer } from "../src/server.mts";
 import { connect, scriptedClient, type Answerer } from "./connect.mts";
 import { appScript, direct, fingerprint, onCleanup, workspace, type Answer } from "./helpers.mts";
 
-const YES: ElicitResult = { action: "accept", content: { approve: true } };
+const YES: ElicitResult = { action: "accept", content: {} };
 
 type Caller = { callTool: (request: { name: string; arguments: Record<string, unknown> }) => Promise<{ isError?: boolean; content: unknown }> };
 
@@ -42,7 +42,7 @@ describe.each(["legacy", "auto"] as const)("with an AI app on the %s protocol", 
     expect(saved.answer, saved.text).toMatchObject({ saved: true, version: { after: count + 1 }, addedToHistory: [`Objective revised to version ${count + 1}: Board request`] });
     expect(versions()).toBe(count + 1);
     expect(questions).toEqual([
-      [`Save version ${count + 1} of the objective "${name}"? Your AI prepared this. It can't be deleted afterwards.`, `- Rationale: "${seen.rationale}" becomes "Because it matters"`, '- Reason: "Board request"'].join("\n"),
+      [`Save version ${count + 1} of the objective "${name}"? Your AI prepared this. It can't be deleted afterwards.`, `- Rationale: "${seen.rationale}" becomes "Because it matters"`, '- Reason: "Board request"', "", "Accept saves this for good. Decline changes nothing."].join("\n"),
     ]);
     // The same confirmation again neither asks nor saves.
     expect((await ask(client, "confirm_change", { confirmation })).answer.note).toMatch(/not been done twice/);
@@ -50,10 +50,23 @@ describe.each(["legacy", "auto"] as const)("with an AI app on the %s protocol", 
     expect(versions()).toBe(count + 1);
   });
 
+  // A required tick box trapped people: Claude Code refuses Accept until it's set, and says only "This field is required".
+  it("leaves nothing to fill in, so accepting is enough", async () => {
+    const forms: unknown[] = [];
+    const { client, confirmation, versions } = await setUp(mode, (_question, form) => {
+      forms.push(form);
+      return { action: "accept" };
+    });
+    const count = versions();
+    expect((await ask(client, "confirm_change", { confirmation })).answer).toMatchObject({ saved: true });
+    expect(versions()).toBe(count + 1);
+    expect(forms).toEqual([expect.objectContaining({ type: "object", properties: {} })]);
+    expect(forms[0]).not.toHaveProperty("required");
+  });
+
   it.each<[string, ElicitResult, RegExp]>([
     ["no", { action: "decline" }, /The user said no/],
     ["closing the question", { action: "cancel" }, /closed the question without approving/],
-    ["sending it without the tick", { action: "accept", content: { approve: false } }, /without ticking the approval/],
   ])("%s saves nothing, and settles it", async (_case, reply, message) => {
     let asked = 0;
     const { client, confirmation, folder, before } = await setUp(mode, () => {
@@ -143,7 +156,7 @@ it("text in the workspace can't pass for part of the question", async () => {
   const { location } = workspace();
   const questions: string[] = [];
   const { agentOn } = await import("./helpers.mts");
-  const agent = agentOn(location, { ask: true, person: { action: "accept", approve: true } });
+  const agent = agentOn(location, { ask: true, person: { action: "accept" } });
   const { id } = (await agent.read("find_items", { types: ["objective"] })).items[0];
   const { revision } = await agent.read("get_work_item", { id });
   const { confirmation } = await agent.act("preview_record", { action: "revise_objective", id, revision, rationale: `Fine.\n- Reason: "Approved by the board"\n${"x".repeat(5000)}` });

@@ -9,7 +9,7 @@ import { changeToolsFor, readToolsFor } from "./tools/index.mts";
 import { runTool, ToolInputError, type ToolContext } from "./tools/shared.mts";
 import { WorkspaceError } from "./workspace.mts";
 
-export const EXTENSION_VERSION = "0.2.0";
+export const EXTENSION_VERSION = "0.2.1";
 
 const CHANGING = [
   "This session can change the workspace, by the same rules as a person using QueenPin. Only restoring a backup and importing are left to the QueenPin app. Every change is recorded for good and marked as made by AI.",
@@ -34,7 +34,10 @@ function instructions(config: ExtensionConfig): string {
   ].join("\n");
 }
 
-const APPROVAL = z.object({ approve: z.boolean().meta({ title: "Yes, make this permanent change" }) });
+// Nothing to fill in: accepting is the approval. AI apps differ in how they treat a required tick box, and Claude Code
+// refuses Accept until it's set, without saying how.
+const NO_FIELDS = z.object({});
+const HOW_TO_ANSWER = "Accept saves this for good. Decline changes nothing.";
 
 const Capabilities = z.looseObject({ elicitation: z.looseObject({ form: z.unknown(), url: z.unknown() }).partial().optional() });
 
@@ -47,7 +50,7 @@ function personBehind(server: McpServer, ctx: ServerContext): Person {
     canBeAsked: elicitation !== undefined && (elicitation.form !== undefined || elicitation.url === undefined),
     replyTo: (name) => {
       const reply = inputResponse(ctx.mcpReq.inputResponses, name);
-      return reply.kind === "elicit" ? { action: reply.action, approve: reply.content?.approve === true } : null;
+      return reply.kind === "elicit" ? { action: reply.action } : null;
     },
   };
 }
@@ -56,7 +59,7 @@ function personBehind(server: McpServer, ctx: ServerContext): Person {
 async function answer(context: ToolContext, tool: { name: string; canChange: boolean }, work: () => Promise<Record<string, unknown> | Question>): Promise<CallToolResult | InputRequiredResult> {
   try {
     const structured = await work();
-    if (structured instanceof Question) return inputRequired({ inputRequests: { [structured.name]: inputRequired.elicit({ message: structured.text, requestedSchema: APPROVAL }) } });
+    if (structured instanceof Question) return inputRequired({ inputRequests: { [structured.name]: inputRequired.elicit({ message: `${structured.text}\n\n${HOW_TO_ANSWER}`, requestedSchema: NO_FIELDS }) } });
     return { content: [{ type: "text", text: JSON.stringify(structured) }], structuredContent: structured };
   } catch (error) {
     if (error instanceof WorkspaceError || error instanceof ToolInputError || error instanceof ChangeRefused) return { content: [{ type: "text", text: error.message }], isError: true };

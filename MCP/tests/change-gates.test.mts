@@ -227,7 +227,7 @@ describe("a baseline", () => {
 });
 
 it("what the person is asked names the change, the gate and who decided, and a no saves nothing", async () => {
-  const { act, agent, newGate, gate, sqlite, idOf } = setUp("demo", { ask: true, person: { action: "decline", approve: false } });
+  const { act, agent, newGate, gate, sqlite, idOf } = setUp("demo", { ask: true, person: { action: "decline" } });
   const { name: decider, id: decidedBy } = sqlite.prepare("SELECT id, name FROM person WHERE archived_at IS NULL LIMIT 1").get() as { id: string; name: string };
   const { id } = await newGate({ acceptanceCriteria: ["It works"] });
   const { answer } = await act("preview_gate_change", gate(id, { ...GO, decidedBy }));

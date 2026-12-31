@@ -3,11 +3,11 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { onCleanup, PACKAGED_SERVER, tempFolder } from "./helpers.mts";
 
 /** The person's side of a scripted AI app: how they answer each question. Left out, the app can't show questions. */
-export type Answerer = (question: string) => ElicitResult | Promise<ElicitResult>;
+export type Answerer = (question: string, form: unknown) => ElicitResult | Promise<ElicitResult>;
 
 export function scriptedClient(mode: "auto" | "legacy", answerer?: Answerer): Client {
   const client = new Client({ name: "test", version: "1.0.0" }, { versionNegotiation: { mode }, capabilities: answerer === undefined ? {} : { elicitation: { form: {} } } });
-  if (answerer !== undefined) client.setRequestHandler("elicitation/create", (request) => answerer(request.params.message));
+  if (answerer !== undefined) client.setRequestHandler("elicitation/create", (request) => answerer(request.params.message, "requestedSchema" in request.params ? request.params.requestedSchema : undefined));
   return client;
 }
 

@@ -195,16 +195,16 @@ Don't use Documents or Desktop: Windows 11 often syncs them to OneDrive. Syncing
 
 **Easiest: download the release ZIP.**
 
-1. Open the [latest release](https://github.com/LuxLibertas/RnD_QueenPin/releases/latest). Under **Assets**, download `RnD_QueenPin-<version>.zip`, for example `RnD_QueenPin-0.2.0.zip`, and `SHA256SUMS.txt`. The **Source code** links that GitHub adds hold the same code, but have no checksum to check them against.
+1. Open the [latest release](https://github.com/LuxLibertas/RnD_QueenPin/releases/latest). Under **Assets**, download `RnD_QueenPin-<version>.zip`, for example `RnD_QueenPin-0.2.1.zip`, and `SHA256SUMS.txt`. The **Source code** links that GitHub adds hold the same code, but have no checksum to check them against.
 2. Check the download (recommended). Open Command Prompt (press the Windows key, type `cmd`, press Enter) and type, with your version number:
 
    ```bat
-   certutil -hashfile "%USERPROFILE%\Downloads\RnD_QueenPin-0.2.0.zip" SHA256
+   certutil -hashfile "%USERPROFILE%\Downloads\RnD_QueenPin-0.2.1.zip" SHA256
    ```
 
-   The long string of letters and digits it prints must match the one beside that file name in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 ~/Downloads/RnD_QueenPin-0.2.0.zip`. On Linux, `sha256sum -c --ignore-missing SHA256SUMS.txt` in the download folder prints `OK`. If they don't match, delete the ZIP and download it again. If they still don't match, don't use it, and please report it as [SECURITY.md](SECURITY.md) describes.
+   The long string of letters and digits it prints must match the one beside that file name in `SHA256SUMS.txt`. On macOS, use `shasum -a 256 ~/Downloads/RnD_QueenPin-0.2.1.zip`. On Linux, `sha256sum -c --ignore-missing SHA256SUMS.txt` in the download folder prints `OK`. If they don't match, delete the ZIP and download it again. If they still don't match, don't use it, and please report it as [SECURITY.md](SECURITY.md) describes.
 3. Right-click the ZIP and choose **Extract All**. Choose your home folder, `C:\Users\<your name>`, as the destination.
-4. This creates a folder called `RnD_QueenPin-0.2.0`. Rename it to `RnD_QueenPin`, removing the version number.
+4. This creates a folder called `RnD_QueenPin-0.2.1`. Rename it to `RnD_QueenPin`, removing the version number.
 
 Open the folder. You should see `package.json` and `install.bat` straight away, not another folder.
 
@@ -214,7 +214,7 @@ Open the folder. You should see `package.json` and `install.bat` straight away, 
 git clone https://github.com/LuxLibertas/RnD_QueenPin.git
 ```
 
-This gives you the latest code on `main`, which can be ahead of the latest release. To use a release instead, run `git checkout` with its tag in the new folder, for example `git checkout v0.2.0`.
+This gives you the latest code on `main`, which can be ahead of the latest release. To use a release instead, run `git checkout` with its tag in the new folder, for example `git checkout v0.2.1`.
 
 ### On Windows, the quick way: install.bat
 
