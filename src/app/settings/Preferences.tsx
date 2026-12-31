@@ -19,7 +19,7 @@ const UNIT_LABELS: Readonly<Record<AppSettings["capacityDisplay"], string>> = {
   hours_per_week: "Hours per week",
 };
 
-export function Preferences({ settings }: { settings: AppSettings }) {
+export function Preferences({ settings, revision }: { settings: AppSettings; revision: string }) {
   const rows: readonly [string, string][] = [
     ["Capacity shown as", UNIT_LABELS[settings.capacityDisplay]],
     ["Standard working week", `${settings.standardHoursPerWeek} hours`],
@@ -45,7 +45,7 @@ export function Preferences({ settings }: { settings: AppSettings }) {
       <section className={styles.card} aria-labelledby="preferences-title">
         <div className={styles.cardHeader}>
           <h2 id="preferences-title">Preferences and thresholds</h2>
-          <SidePanel label="Edit" title="Preferences and thresholds" description="Every automatic flag in the app reads these. Stored capacity doesn't change, only how it's displayed." action={savePreferences} submitLabel="Save">
+          <SidePanel revision={revision} label="Edit" title="Preferences and thresholds" description="Every automatic flag in the app reads these. Stored capacity doesn't change, only how it's displayed." action={savePreferences} submitLabel="Save">
             <SelectField
               label="Show capacity as"
               name="capacityDisplay"

@@ -2,6 +2,7 @@ import { getConnection } from "@/server/db/client";
 import { getBackupOverview } from "@/server/queries/backups";
 import { getDatabaseStatus } from "@/server/queries/overview";
 import { getSettings, resolveBackupDir } from "@/server/queries/settings";
+import { formRevision, SETTINGS_ID } from "@/server/revision";
 import { pluralise } from "@/ui/format";
 import { PageHeader } from "@/ui/PageHeader";
 import { BackupPanel, ImportPanel, RestoreFilePanel } from "./DataPanel";
@@ -52,7 +53,7 @@ export default function SettingsPage() {
       <BackupPanel {...getBackupOverview({ backupDir, dbPath: filePath, isDatabaseEmpty: status.isEmpty, settings, now: new Date() })} backupDir={backupDir} />
       <ImportPanel isEmpty={status.isEmpty} />
       <RestoreFilePanel />
-      <Preferences settings={settings} />
+      <Preferences settings={settings} revision={formRevision(db, "settings", SETTINGS_ID)} />
     </>
   );
 }

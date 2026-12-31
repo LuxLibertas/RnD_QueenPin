@@ -31,7 +31,7 @@ export function NewEvidencePanel({ targets, today }: { targets: readonly SelectO
 
 export function EditEvidencePanel({ evidence, today }: { evidence: EvidenceRecord; today: string }) {
   return (
-    <SidePanel label="Edit" ariaLabel={`Edit ${evidence.title}`} variant="quiet" title="Correct this evidence" description="For correcting the record. New findings belong in a new record, so this one stays what was known then." action={updateEvidenceAction} submitLabel="Save">
+    <SidePanel revision={evidence.revision} label="Edit" ariaLabel={`Edit ${evidence.title}`} variant="quiet" title="Correct this evidence" description="For correcting the record. New findings belong in a new record, so this one stays what was known then." action={updateEvidenceAction} submitLabel="Save">
       <Hidden name="id" value={evidence.id} />
       <EvidenceFields evidence={evidence} today={today} />
     </SidePanel>

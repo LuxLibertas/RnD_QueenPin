@@ -7,6 +7,7 @@ import { workItemResources, type WorkItemResources } from "@/domain/resource-sum
 import type { SearchEntry } from "@/domain/search";
 import { nextDaysWindow } from "@/domain/utilisation";
 import type { ConditionStatus, DecisionCategory, EvidenceKind, GateOutcome, HypothesisStatus, MilestoneStatus, ObjectiveStatus, Priority, ProjectStatus, StrategicImportance } from "@/domain/vocabulary";
+import { formRevision } from "@/server/revision";
 import type { Db } from "@/server/db/client";
 import {
   allocation,
@@ -178,6 +179,8 @@ function loadEvidence(db: Db, links: readonly (typeof evidenceLink.$inferSelect)
 
 export interface DecisionEntry {
   id: string;
+  /** Null for a gate decision, which is corrected on its gate. */
+  revision: string | null;
   kind: "gate" | "log";
   decidedOn: string;
   createdAt: string;
@@ -215,6 +218,7 @@ export function toDecisionEntries(db: Db, logged: readonly (typeof decisionLog.$
         const parent = refOf(row.workItemId);
         return {
         id: row.id,
+        revision: formRevision(db, "loggedDecision", row.id),
         kind: "log",
         decidedOn: row.decidedOn,
         createdAt: row.createdAt,
@@ -239,6 +243,7 @@ export function toDecisionEntries(db: Db, logged: readonly (typeof decisionLog.$
         const parent = refOf(source?.workItemId);
         return {
         id: row.id,
+        revision: null,
         kind: "gate",
         decidedOn: row.decidedOn,
         createdAt: row.createdAt,
@@ -292,6 +297,7 @@ function toMilestoneRow(db: Db, row: typeof milestone.$inferSelect): MilestoneRo
 
 export interface GateDecisionRow {
   id: string;
+  revision: string;
   outcome: GateOutcome;
   rationale: string;
   resourcesAuthorised: string;
@@ -343,6 +349,7 @@ function toGateRow(db: Db, row: typeof gate.$inferSelect): GateRow {
       rationale: decision.rationale,
       resourcesAuthorised: decision.resourcesAuthorised,
       nextReviewDate: decision.nextReviewDate,
+      revision: formRevision(db, "gateDecision", decision.id),
       decidedBy: personName(db, decision.decidedById),
       decidedById: decision.decidedById,
       decidedOn: decision.decidedOn,
@@ -563,6 +570,7 @@ export function detailResources(detail: Pick<WorkItemDetailCommon, "allocations"
 
 export interface HypothesisRow {
   id: string;
+  revision: string;
   statement: string;
   status: HypothesisStatus;
   statusReason: string;
@@ -582,6 +590,10 @@ export interface ObjectiveVersionRow {
 }
 
 export interface ObjectiveDetail extends WorkItemDetailCommon {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
+  /** The same for its current version, which Revise starts from. */
+  versionRevision: string;
   targetDate: string | null;
   reviewDate: string | null;
   versions: ObjectiveVersionRow[];
@@ -599,6 +611,8 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
 
   return {
     ...loadCommon(db, row),
+    revision: formRevision(db, "objective", id),
+    versionRevision: formRevision(db, "objectiveVersion", id),
     targetDate: detail.targetDate,
     reviewDate: detail.reviewDate,
     versions: db
@@ -632,6 +646,7 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
       .all()
       .map((item) => ({
         id: item.id,
+        revision: formRevision(db, "hypothesis", item.id),
         statement: item.statement,
         status: item.status as HypothesisStatus,
         statusReason: item.statusReason,
@@ -643,6 +658,8 @@ export function getObjectiveDetail(db: Db, id: string): ObjectiveDetail | null {
 }
 
 export interface ProjectDetail extends WorkItemDetailCommon {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   description: string;
   deliverables: string;
   baselineStartDate: string | null;
@@ -663,6 +680,7 @@ export function getProjectDetail(db: Db, id: string): ProjectDetail | null {
   const objectiveRows = db.select({ row: workItem }).from(projectObjective).innerJoin(workItem, eq(workItem.id, projectObjective.objectiveId)).where(eq(projectObjective.projectId, id)).orderBy(asc(workItem.name)).all();
   return {
     ...loadCommon(db, row),
+    revision: formRevision(db, "project", id),
     description: detail.description,
     deliverables: detail.deliverables,
     baselineStartDate: detail.baselineStartDate,
@@ -684,6 +702,8 @@ export function getProjectDetail(db: Db, id: string): ProjectDetail | null {
 }
 
 export interface MilestoneDetail extends MilestoneRow {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   description: string;
   archivedAt: string | null;
   parent: WorkItemRef | null;
@@ -699,6 +719,7 @@ export function getMilestoneDetail(db: Db, id: string): MilestoneDetail | null {
   if (!row) return null;
   return {
     ...toMilestoneRow(db, row),
+    revision: formRevision(db, "milestone", id),
     description: row.description,
     archivedAt: row.archivedAt,
     parent: workItemRef(db, row.workItemId),
@@ -721,6 +742,10 @@ export interface GateCriterionRow {
 }
 
 export interface GateDetail extends GateRow {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
+  /** The same for its links to milestones. */
+  milestonesRevision: string;
   decisionOwnerId: string | null;
   scientificQuestion: string;
   originalHypothesis: string;
@@ -736,7 +761,7 @@ export interface GateDetail extends GateRow {
   currentVersionNo: number | null;
   criteria: GateCriterionRow[];
   milestones: Named[];
-  hypotheses: { id: string; statement: string; status: HypothesisStatus; objectiveId: string }[];
+  hypotheses: { id: string; revision: string; statement: string; status: HypothesisStatus; objectiveId: string }[];
   /** What can be linked: the work's current milestones, plus any archived one already linked. */
   siblingMilestones: (Named & { isArchived: boolean })[];
   evidence: EvidenceEntry[];
@@ -757,6 +782,8 @@ export function getGateDetail(db: Db, id: string, today: string): GateDetail | n
 
   return {
     ...toGateRow(db, row),
+    revision: formRevision(db, "gate", id),
+    milestonesRevision: formRevision(db, "gateMilestones", id),
     decisionOwnerId: row.decisionOwnerId,
     scientificQuestion: row.scientificQuestion,
     originalHypothesis: row.originalHypothesis,
@@ -791,7 +818,7 @@ export function getGateDetail(db: Db, id: string, today: string): GateDetail | n
       .innerJoin(hypothesis, eq(hypothesis.id, hypothesisGate.hypothesisId))
       .where(eq(hypothesisGate.gateId, id))
       .all()
-      .map((item) => ({ ...item, status: item.status as HypothesisStatus })),
+      .map((item) => ({ ...item, revision: formRevision(db, "hypothesis", item.id), status: item.status as HypothesisStatus })),
     siblingMilestones: db
       .select({ id: milestone.id, name: milestone.name, archivedAt: milestone.archivedAt, linkedGateId: milestoneGate.gateId })
       .from(milestone)
@@ -818,6 +845,8 @@ export interface UnavailabilityRow {
 
 export interface PersonDetail {
   id: string;
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   name: string;
   role: string;
   capacityMfte: number;
@@ -835,6 +864,7 @@ export function getPersonDetail(db: Db, id: string): PersonDetail | null {
   if (!row) return null;
   return {
     id: row.id,
+    revision: formRevision(db, "person", id),
     name: row.name,
     role: row.role,
     capacityMfte: row.capacityMfte,

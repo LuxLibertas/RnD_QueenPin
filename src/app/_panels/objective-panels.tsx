@@ -39,7 +39,7 @@ export function NewObjectivePanel({ people, defaultOpen }: { people: readonly Na
 
 export function EditObjectivePanel({ detail, people }: { detail: ObjectiveDetail; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit details" title="Edit details" description="Owner, priority, status and dates. To change the rationale, target or criteria, use Revise so a new version is kept." action={updateObjectiveAction} submitLabel="Save">
+    <SidePanel revision={detail.revision} label="Edit details" title="Edit details" description="Owner, priority, status and dates. To change the rationale, target or criteria, use Revise so a new version is kept." action={updateObjectiveAction} submitLabel="Save">
       <Hidden name="id" value={detail.ref.id} />
       <TextField label="Name" name="name" required defaultValue={detail.ref.name} />
       <SelectField label="Owner" name="ownerId" options={optionsWithSaved(people, { id: detail.ownerId, name: detail.ownerName })} noneLabel="No owner yet" defaultValue={detail.ownerId} />
@@ -53,9 +53,9 @@ export function EditObjectivePanel({ detail, people }: { detail: ObjectiveDetail
   );
 }
 
-export function ReviseObjectivePanel({ id, current }: { id: string; current: ObjectiveVersionRow | undefined }) {
+export function ReviseObjectivePanel({ id, revision, current }: { id: string; revision: string; current: ObjectiveVersionRow | undefined }) {
   return (
-    <SidePanel
+    <SidePanel revision={revision}
       label="Revise"
       title="Revise this objective"
       description={`This saves a new version${current ? ` after version ${current.versionNo}` : ""}. Earlier versions stay, and gates and evidence keep the version they were set against, so moved goalposts stay visible.`}
@@ -105,9 +105,9 @@ export function HypothesisPanel({ id, projects }: { id: string; projects: readon
   );
 }
 
-export function HypothesisStatusPanel({ hypothesisId, statement, status }: { hypothesisId: string; statement: string; status: string }) {
+export function HypothesisStatusPanel({ hypothesisId, revision, statement, status }: { hypothesisId: string; revision: string; statement: string; status: string }) {
   return (
-    <SidePanel label="Change status" variant="quiet" title="Change status" description={statement} action={setHypothesisStatusAction} submitLabel="Save">
+    <SidePanel revision={revision} label="Change status" variant="quiet" title="Change status" description={statement} action={setHypothesisStatusAction} submitLabel="Save">
       <Hidden name="hypothesisId" value={hypothesisId} />
       <SelectField label="Status" name="status" required options={HYPOTHESIS_STATUS_OPTIONS} defaultValue={status} />
       <TextArea label="Why" name="reason" required />

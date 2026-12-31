@@ -29,7 +29,7 @@ export function NewProjectPanel({ people, objectives, defaultOpen }: { people: r
 
 export function EditProjectPanel({ detail, people }: { detail: ProjectDetail; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit" title="Edit this project" description="Slippage moves the forecast. The baseline changes only through Re-baseline." action={updateProjectAction} submitLabel="Save">
+    <SidePanel revision={detail.revision} label="Edit" title="Edit this project" description="Slippage moves the forecast. The baseline changes only through Re-baseline." action={updateProjectAction} submitLabel="Save">
       <Hidden name="id" value={detail.ref.id} />
       <TextField label="Name" name="name" required defaultValue={detail.ref.name} />
       <SelectField label="Owner" name="ownerId" options={optionsWithSaved(people, { id: detail.ownerId, name: detail.ownerName })} noneLabel="No owner yet" defaultValue={detail.ownerId} />

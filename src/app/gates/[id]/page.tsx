@@ -71,8 +71,8 @@ export default async function GatePage({ params }: { params: Promise<{ id: strin
           isActive ? (
             <>
               <RecordDecisionPanel gateId={id} people={people} today={today} ownerId={gate.decisionOwnerId} isDecided={!state.isAwaitingDecision} />
-              {state.isAwaitingDecision ? <MoveForecastPanel id={id} current={gate.forecastDate} kind="gate" /> : null}
-              {gate.baselineDate === null ? <CommitPanel id={id} kind="gate" suggested={gate.forecastDate} /> : <RebaselinePanel id={id} kind="gate" />}
+              {state.isAwaitingDecision ? <MoveForecastPanel id={id} revision={gate.revision} current={gate.forecastDate} kind="gate" /> : null}
+              {gate.baselineDate === null ? <CommitPanel id={id} revision={gate.revision} kind="gate" suggested={gate.forecastDate} /> : <RebaselinePanel id={id} kind="gate" />}
               <EditGatePanel gate={gate} people={people} />
               <ArchivePanel noun="gate" id={id} action={archiveGateAction} />
             </>
@@ -102,7 +102,7 @@ export default async function GatePage({ params }: { params: Promise<{ id: strin
                   ? openHypotheses.map((hypothesis) => (
                       <li key={hypothesis.id} className={styles.followUpRow}>
                         <span>Hypothesis still open: {hypothesis.statement}</span>
-                        <HypothesisStatusPanel hypothesisId={hypothesis.id} statement={hypothesis.statement} status={hypothesis.status} />
+                        <HypothesisStatusPanel hypothesisId={hypothesis.id} revision={hypothesis.revision} statement={hypothesis.statement} status={hypothesis.status} />
                       </li>
                     ))
                   : null}

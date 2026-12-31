@@ -44,7 +44,7 @@ export function NewRiskPanel({ people, workItems }: { people: readonly Named[]; 
 
 export function EditRiskPanel({ risk, people }: { risk: RiskRegisterRow; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit" variant="quiet" title="Edit this risk" action={updateRiskAction} submitLabel="Save">
+    <SidePanel revision={risk.revision} label="Edit" variant="quiet" title="Edit this risk" action={updateRiskAction} submitLabel="Save">
       <Hidden name="id" value={risk.id} />
       <RiskFields people={people} risk={risk} />
       <SelectField label="Status" name="status" required options={RISK_STATUSES.map((value) => ({ value, label: RISK_STATUS_LABELS[value] }))} defaultValue={risk.status} />
@@ -88,7 +88,7 @@ export function NewDecisionPanel({ people, workItems, today }: { people: readonl
 
 export function CorrectLogDecisionPanel({ decision, people, workItems, today }: { decision: DecisionEntry; people: readonly Named[]; workItems: readonly WorkItemRef[]; today: string }) {
   return (
-    <SidePanel label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordLogDecisionAction} submitLabel="Save correction">
+    <SidePanel revision={decision.revision ?? undefined} label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordLogDecisionAction} submitLabel="Save correction">
       <Hidden name="supersedesId" value={decision.id} />
       <DecisionFields people={people} workItems={workItems} today={today} decision={decision} />
       <TextArea label="Why the correction" name="correctionReason" required />

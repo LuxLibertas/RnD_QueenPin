@@ -60,10 +60,10 @@ export default async function MilestonePage({ params }: { params: Promise<{ id: 
         actions={
           isActive ? (
             <>
-              {isOpen ? <MoveForecastPanel id={id} current={milestone.forecastDate} kind="milestone" /> : null}
+              {isOpen ? <MoveForecastPanel id={id} revision={milestone.revision} current={milestone.forecastDate} kind="milestone" /> : null}
               {isOpen ? <CompleteMilestonePanel id={id} today={today} /> : null}
               <MilestoneStatusPanel milestone={milestone} />
-              {milestone.baselineDate === null ? <CommitPanel id={id} kind="milestone" suggested={milestone.forecastDate} /> : <RebaselinePanel id={id} kind="milestone" />}
+              {milestone.baselineDate === null ? <CommitPanel id={id} revision={milestone.revision} kind="milestone" suggested={milestone.forecastDate} /> : <RebaselinePanel id={id} kind="milestone" />}
               <EditMilestonePanel milestone={milestone} people={people} />
               <ArchivePanel noun="milestone" id={id} action={archiveMilestoneAction} />
             </>

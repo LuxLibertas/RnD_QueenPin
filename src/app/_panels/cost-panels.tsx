@@ -18,9 +18,9 @@ export function AddCostLinePanel({ workItemId, span, currency }: { workItemId: s
   );
 }
 
-export function EditCostLinePanel({ lineId, draft, span, currency }: { lineId: string; draft: CostLineDraft; span: WorkSpan; currency: Currency }) {
+export function EditCostLinePanel({ lineId, revision, draft, span, currency }: { lineId: string; revision: string; draft: CostLineDraft; span: WorkSpan; currency: Currency }) {
   return (
-    <SidePanel label="Edit" ariaLabel={`Edit ${draft.name}`} title={`Edit "${draft.name}"`} description="A budget already set keeps the figures it froze." action={updateCostLineAction} submitLabel="Save">
+    <SidePanel revision={revision} label="Edit" ariaLabel={`Edit ${draft.name}`} title={`Edit "${draft.name}"`} description="A budget already set keeps the figures it froze." action={updateCostLineAction} submitLabel="Save">
       <Hidden name="lineId" value={lineId} />
       <CostLineFields initial={draft} span={span} currency={currency} />
     </SidePanel>

@@ -61,7 +61,7 @@ export function NewGatePanel({ workItemId, people, hypotheses = [] }: { workItem
 
 export function EditMilestonePanel({ milestone, people }: { milestone: MilestoneDetail; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit" title="Edit this milestone" description="Dates have their own actions, so each change is logged for what it is." action={updateMilestoneAction} submitLabel="Save">
+    <SidePanel revision={milestone.revision} label="Edit" title="Edit this milestone" description="Dates have their own actions, so each change is logged for what it is." action={updateMilestoneAction} submitLabel="Save">
       <Hidden name="id" value={milestone.id} />
       <TextField label="Name" name="name" required defaultValue={milestone.name} />
       <TextArea label="Description" name="description" defaultValue={milestone.description} />
@@ -71,9 +71,9 @@ export function EditMilestonePanel({ milestone, people }: { milestone: Milestone
   );
 }
 
-export function MoveForecastPanel({ id, current, kind }: { id: string; current: string | null; kind: "milestone" | "gate" }) {
+export function MoveForecastPanel({ id, revision, current, kind }: { id: string; revision: string; current: string | null; kind: "milestone" | "gate" }) {
   return (
-    <SidePanel
+    <SidePanel revision={revision}
       label={kind === "gate" ? "Move decision date" : "Move forecast"}
       variant="primary"
       title={kind === "gate" ? "Move the decision date" : "Move the forecast"}
@@ -88,9 +88,9 @@ export function MoveForecastPanel({ id, current, kind }: { id: string; current: 
   );
 }
 
-export function CommitPanel({ id, kind, suggested }: { id: string; kind: "milestone" | "gate"; suggested: string | null }) {
+export function CommitPanel({ id, revision, kind, suggested }: { id: string; revision: string; kind: "milestone" | "gate"; suggested: string | null }) {
   return (
-    <SidePanel
+    <SidePanel revision={revision}
       label="Commit"
       title={`Commit this ${kind}`}
       description="This sets the baseline. After that, it changes only through a logged re-baseline."
@@ -121,7 +121,7 @@ export function RebaselinePanel({ id, kind }: { id: string; kind: "milestone" | 
 
 export function MilestoneStatusPanel({ milestone }: { milestone: MilestoneDetail }) {
   return (
-    <SidePanel label="Change status" title="Change status" description="Delayed isn't set here. It's worked out from the dates." action={setMilestoneStatusAction} submitLabel="Save">
+    <SidePanel revision={milestone.revision} label="Change status" title="Change status" description="Delayed isn't set here. It's worked out from the dates." action={setMilestoneStatusAction} submitLabel="Save">
       <Hidden name="id" value={milestone.id} />
       <SelectField label="Status" name="status" required options={MILESTONE_STATUS_OPTIONS} defaultValue={milestone.status === "completed" ? "in_progress" : milestone.status} />
       <TextField label="Why" name="why" required />
@@ -140,7 +140,7 @@ export function CompleteMilestonePanel({ id, today }: { id: string; today: strin
 
 export function EditGatePanel({ gate, people }: { gate: GateDetail; people: readonly Named[] }) {
   return (
-    <SidePanel label="Edit" title="Edit this gate" description="Acceptance criteria are changed separately, so that any change after the lock is marked." action={updateGateAction} submitLabel="Save">
+    <SidePanel revision={gate.revision} label="Edit" title="Edit this gate" description="Acceptance criteria are changed separately, so that any change after the lock is marked." action={updateGateAction} submitLabel="Save">
       <Hidden name="id" value={gate.id} />
       <TextField label="Name" name="name" required defaultValue={gate.name} />
       <SelectField label="Decision owner" name="decisionOwnerId" options={optionsWithSaved(people, { id: gate.decisionOwnerId, name: gate.decisionOwnerName })} noneLabel="No owner yet" defaultValue={gate.decisionOwnerId} />
@@ -203,7 +203,7 @@ export function RecordDecisionPanel({ gateId, people, today, ownerId, isDecided 
 
 export function CorrectDecisionPanel({ gateId, decision, people, today }: { gateId: string; decision: GateDecisionRow; people: readonly Named[]; today: string }) {
   return (
-    <SidePanel label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordDecisionAction} submitLabel="Save correction">
+    <SidePanel revision={decision.revision} label="Correct" variant="quiet" title="Correct this record" description="The original stays visible and is marked as corrected. Your correction becomes the record that counts." action={recordDecisionAction} submitLabel="Save correction">
       <Hidden name="id" value={gateId} />
       <Hidden name="supersedesId" value={decision.id} />
       <DecisionFields people={people} today={today} decision={decision} />
@@ -234,7 +234,7 @@ export function ResolveConditionPanel({ conditionId, description, today }: { con
 
 export function LinkMilestonesPanel({ gate }: { gate: GateDetail }) {
   return (
-    <SidePanel label="Link milestones" title="Link milestones" description="The milestones this decision depends on." action={setGateMilestonesAction} submitLabel="Save">
+    <SidePanel revision={gate.milestonesRevision} label="Link milestones" title="Link milestones" description="The milestones this decision depends on." action={setGateMilestonesAction} submitLabel="Save">
       <Hidden name="id" value={gate.id} />
       <CheckboxGroup legend="Milestones" name="milestoneIds" options={gate.siblingMilestones.map((row) => ({ value: row.id, label: row.isArchived ? `${row.name} (archived)` : row.name }))} selected={gate.milestones.map((row) => row.id)} />
     </SidePanel>

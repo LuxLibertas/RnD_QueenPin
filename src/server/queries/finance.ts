@@ -20,6 +20,7 @@ import { workSpan } from "@/domain/timeline";
 import { BUDGET_CATEGORIES, type CostCategory, type CostProfile, type CostTiming, type WorkItemKind } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import { actualConsumption, allocation, budgetBaseline, costLine, costLineMonth, objective, person, personCostRate, project, workItem } from "@/server/db/schema";
+import { formRevision } from "@/server/revision";
 
 /** A frozen budget's amounts are JSON, so they're checked on the way out as well as in. */
 const budgetAmounts = z.array(
@@ -35,6 +36,8 @@ export interface RateRow extends CostRate {
 }
 
 export interface LineDetail extends CostLineFacts {
+  /** Sent back by the form that edits it, to notice a change made in between. */
+  revision: string;
   note: string;
   createdAt: string;
 }
@@ -90,6 +93,7 @@ export function getFinanceModel(db: Db): FinanceModel {
     .map(
       (row): LineDetail => ({
         id: row.id,
+        revision: formRevision(db, "costLine", row.id),
         workItemId: row.workItemId,
         name: row.name,
         category: row.category as CostCategory,

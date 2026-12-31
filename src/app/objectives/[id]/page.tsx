@@ -72,7 +72,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
           isActive ? (
             <>
               <ConfidencePanel id={id} today={today} />
-              <ReviseObjectivePanel id={id} current={current} />
+              <ReviseObjectivePanel id={id} revision={detail.versionRevision} current={current} />
               <EditObjectivePanel detail={detail} people={people} />
               <ArchivePanel noun="objective" id={id} action={archiveWorkItemAction} />
             </>
@@ -182,7 +182,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
                       </div>
                       {isActive ? (
                         <>
-                          <HypothesisStatusPanel hypothesisId={hypothesis.id} statement={hypothesis.statement} status={hypothesis.status} />
+                          <HypothesisStatusPanel hypothesisId={hypothesis.id} revision={hypothesis.revision} statement={hypothesis.statement} status={hypothesis.status} />
                           <AddEvidencePanel targetKind="hypothesisId" targetId={hypothesis.id} today={today} variant="quiet" note={hypothesis.statement} />
                         </>
                       ) : null}

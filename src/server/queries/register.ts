@@ -4,9 +4,11 @@ import type { RiskFacts } from "@/domain/risks";
 import type { ChangeOrigin, RiskStatus } from "@/domain/vocabulary";
 import type { Db } from "@/server/db/client";
 import { changeEvent, decisionLog, gateDecision, person, risk } from "@/server/db/schema";
+import { formRevision } from "@/server/revision";
 import { toDecisionEntries, type DecisionEntry, type WorkItemRef, workItemRef } from "./details";
 
 export interface RiskRegisterRow extends RiskFacts {
+  revision: string;
   ownerName: string | null;
   mitigation: string;
   workItem: WorkItemRef;
@@ -26,6 +28,7 @@ export function getRiskRegister(db: Db): RiskRegisterRow[] {
       return [
         {
           id: row.id,
+          revision: formRevision(db, "risk", row.id),
           workItemId: row.workItemId,
           description: row.description,
           probability: row.probability,

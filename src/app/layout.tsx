@@ -5,6 +5,7 @@ import { autoBackupStatus } from "@/server/data-transfer/auto-backup";
 import { getConnection } from "@/server/db/client";
 import { isTrendSnapshotDue } from "@/server/queries/trends";
 import { AutoBackupNotice } from "@/ui/AutoBackupNotice";
+import { RefreshOnFocus } from "@/ui/RefreshOnFocus";
 import { Sidebar } from "@/ui/Sidebar";
 import { SnapshotOnOpen } from "@/ui/SnapshotOnOpen";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-GB" className={`${jost.variable} ${cormorant.variable}`}>
       <body>
         {isTrendSnapshotDue(getConnection().db, localCalendarDate(new Date())) ? <SnapshotOnOpen /> : null}
+        <RefreshOnFocus />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

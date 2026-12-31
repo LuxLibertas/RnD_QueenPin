@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AppDatabase, Db } from "@/server/db/client";
+import type { Db } from "@/server/db/client";
 import { changeEvent } from "@/server/db/schema";
 import type { ChangeEntityType, ChangeOrigin } from "@/domain/vocabulary";
 
@@ -15,7 +15,7 @@ export interface ServiceContext {
   origin: ChangeOrigin;
 }
 
-export function createServiceContext(db: AppDatabase, origin: ChangeOrigin = "person"): ServiceContext {
+export function createServiceContext(db: Db, origin: ChangeOrigin = "person"): ServiceContext {
   return { db, now: () => new Date().toISOString(), newId: () => randomUUID(), origin };
 }
 
