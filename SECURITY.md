@@ -44,7 +44,7 @@ We appreciate responsible security research and the contribution it makes to imp
 
 ## Scope
 
-This policy covers security vulnerabilities in the R&D QueenPin application and its maintained source code.
+This policy covers security vulnerabilities in the R&D QueenPin application, the optional MCP extension in `MCP/`, and their maintained source code.
 
 R&D QueenPin is a single-user app that runs on the user's own computer. It listens on `127.0.0.1` only, refuses requests that don't come from that machine, and makes no network requests while running. Reports are especially welcome if they show that:
 
@@ -53,11 +53,20 @@ R&D QueenPin is a single-user app that runs on the user's own computer. It liste
 - text stored in the app, or an imported or restored file, can run script or reach outside the app;
 - a dependency the running app uses (`npm audit --omit=dev`) is exploitable through the app.
 
+The MCP extension is installed separately. It's started by the user's AI app, works on one database file, and makes no network connections itself. Reports are especially welcome if they show that an AI connected to it can:
+
+- change anything while changes are switched off, or see costs and budgets while finance is switched off;
+- make a permanent change without the user's approval while that setting is on;
+- change something without it being marked as AI in the history;
+- reach any file other than the configured database and its backups and exports.
+
 These are deliberate, documented limits rather than vulnerabilities:
 
 - there is no login: anyone using the computer account can open the app while it runs;
 - the database and its backups are not encrypted at rest;
 - running the app on a network address instead of `127.0.0.1`, which isn't supported;
+- what an AI reads through the extension goes to that AI's provider, and an AI app that can open files itself can reach the database without the extension;
+- some AI apps can be set to answer approval questions automatically, which the extension can't detect;
 - advisories in development-only tools (`npm run dev`, `drizzle-kit`) that the running app doesn't use.
 
 Issues relating solely to third-party software, individual operating systems, or user-specific deployment environments may fall outside the direct scope of this project. However, relevant findings are welcome and will be assessed where possible.

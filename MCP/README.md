@@ -75,7 +75,7 @@ Permanent and far-reaching changes start with a preview, which saves nothing:
 QueenPin's own rules apply to the AI as they do to you. Some apply only to the AI:
 - **It works from current data.** If you change an item after the AI read it, the AI's change is refused and it has to read the item again. For a decision at a gate, that includes the gate's evidence.
 - **It has to give a reason** wherever QueenPin asks you for one, such as when a milestone's forecast moves. It should use yours, or ask.
-- **Every change is marked.** The history shows `[AI]` in front of it, for good.
+- **Every change is marked.** QueenPin shows an **AI** badge beside it wherever history appears, for good.
 - **It has to say who decided.** When it records a decision, it names someone only if you said they decided. Otherwise the decision is saved as "not recorded". It isn't meant to assume that a gate's owner decided.
 - **Permanent changes take two steps:** a preview, then a confirmation.
 - **Your data is backed up first,** if the last manual or automatic backup is more than 24 hours old. These backups are listed as manual ones in QueenPin's Settings. They aren't deleted automatically, so remove old ones yourself.
@@ -127,7 +127,7 @@ If your app can't ask, make those changes in QueenPin. You can also turn the que
 ## Before you start
 
 You need:
-- QueenPin v0.1.0, opened at least once
+- QueenPin 0.2.0, opened at least once. The two need the same version number
 - Node.js 24 or later, which QueenPin already needs
 - the full path of your database: `rnd.sqlite`, in the `data` folder where QueenPin is installed
 
@@ -135,7 +135,7 @@ To try it safely first, use a copy of the database file. Close QueenPin before y
 
 ## Install
 
-Unzip `rnd-queenpin-mcp-0.1.0.zip` into a folder you'll keep. In the examples below, replace both paths with your own.
+Unzip `rnd-queenpin-mcp-0.2.0.zip` into a folder you'll keep. To check the download first, compare its SHA-256 checksum with the one in `SHA256SUMS.txt` on the same release page. On Windows: `certutil -hashfile rnd-queenpin-mcp-0.2.0.zip SHA256`. In the examples below, replace both paths with your own.
 
 ### Claude Code
 
@@ -149,7 +149,7 @@ This only lets it read. To allow changes, remove it with `claude mcp remove rnd-
 
 ### Claude Desktop (not tested yet)
 
-Open `rnd-queenpin-mcp-0.1.0.mcpb` with Claude Desktop, choose Install, then pick your database file. The other settings appear as switches, all in their safe position.
+Open `rnd-queenpin-mcp-0.2.0.mcpb` with Claude Desktop, choose Install, then pick your database file. The other settings appear as switches, all in their safe position.
 
 ### Visual Studio Code and other AI apps (not tested yet)
 
@@ -199,16 +199,14 @@ Turning finance off applies to new sessions. It doesn't remove figures an AI has
 
 You can switch between the two at any time, on the same item, with QueenPin open or closed. Nothing needs turning on or off.
 
-- **After the AI changes something, reload the page in QueenPin.** An open page keeps showing the old values.
-- **Don't save a form you opened before the AI's change.** QueenPin saves every field in the form, so the AI's change to those fields would be put back to the old values. Close the form, reload the page and start again. The history shows both changes, so you can see if this happened.
-- **After you change something, just carry on.** The AI reads again before it changes the same item.
+- **An open page catches up when you come back to it.** Click into QueenPin's window and it shows the AI's changes.
+- **An open form can't undo what the AI did.** If the AI changed the record while your form was open, QueenPin refuses to save it and says so. Close the form and open it again to see the new values.
+- **After you change something, just carry on.** The AI has to read an item again before it can change it.
 - **You can stop the AI at any time.** A change it was making is either saved in full or not at all, and one that hadn't started isn't made. Ask what changed, or look in Activity.
 
-**Before you hand over to the AI,** save or close any open form in QueenPin. **When you take over again,** reload the page.
+**To see what the AI did,** open Risks & Decisions, then Activity, and choose **AI**. You can also ask "What did AI change this week?"
 
-**To see what the AI did,** open Risks & Decisions, then Activity, and look for `[AI]`. You can also ask "What did AI change this week?"
-
-**To reverse a change,** ask the AI, or do it yourself in QueenPin. The reversal is recorded as a new change, and the first one stays in the history. Restoring a backup reverses everything since that backup, your own changes too. Only QueenPin can do that, under Settings. Wait until the AI has finished what it's doing before you restore.
+**To reverse a change,** ask the AI, or do it yourself in QueenPin. The reversal is recorded as a new change, and the first one stays in the history. Restoring a backup reverses everything since that backup, your own changes too. Only QueenPin can do that, under Settings. While it does, the AI's changes are refused.
 
 **To go back to working only by hand,** set `QUEENPIN_ALLOW_CHANGES` to `false` and restart the AI app or session. The AI can then still read.
 
@@ -217,14 +215,12 @@ To stop using it, remove the extension from your AI app. In Claude Code: `claude
 ## Limitations
 
 - **The AI can misunderstand you.** QueenPin's rules stop it from breaking your records, not from recording the wrong thing. Check what it says it changed, and check a figure before you act on it.
-- **It works with QueenPin v0.1.0 only,** and with one database. For a second database, add the extension again under another name.
+- **It works only with the QueenPin version that has the same number,** and with one database. For a second database, add the extension again under another name.
 - **Tested on Windows 11 with Claude Code.** The files for macOS and Linux are included but haven't been tried, and nor have other AI apps.
 - **It can't restore a backup, import, or undo.** A reversal is a new change.
-- **It can't refresh an open QueenPin page, or protect a change from a form you opened earlier.** See [Working by hand and with AI](#working-by-hand-and-with-ai).
-- **A trends snapshot can't be marked as made by AI,** because QueenPin keeps no history entry for one.
 - **The package isn't signed,** so Claude Desktop may warn you when you install it.
 
-[docs/coverage-map.md](docs/coverage-map.md) in the repository lists everything it can and can't do, with reasons. Changes to QueenPin that would remove some of these limits are proposed in [docs/app-changes.md](docs/app-changes.md).
+[docs/coverage-map.md](docs/coverage-map.md) in the repository lists everything it can and can't do, with reasons.
 
 ## If something goes wrong
 
@@ -234,9 +230,9 @@ To stop using it, remove the extension from your AI app. In Claude Code: `claude
 | The path isn't a full path | Write it out in full, starting with the drive letter on Windows. Quotes around it do no harm |
 | There is no database at the configured path | Check the path. The extension never creates a database |
 | The file is empty or isn't a QueenPin database | Choose `rnd.sqlite` in QueenPin's `data` folder |
-| The database is from an older or newer version | Use matching versions of QueenPin and the extension |
+| The database is from an older or newer version | Use matching versions of QueenPin and the extension. After updating QueenPin, start it once, which updates the database |
 | QueenPin stopped in the middle of saving | Open QueenPin once, then ask again |
-| QueenPin is saving something | Wait a few seconds, then ask again |
+| QueenPin is saving something, or restoring a backup | Wait a few seconds, then ask again. After a restore, the AI has to read everything again |
 | The database file or its folder is read-only | Give your user account permission to change the file and its folder |
 | The disk is full, or the drive failed to read or write | Free some space, or check that the drive is connected. Nothing was changed |
 | The item has changed since it was read | Nothing to fix. Ask the AI to read it again and tell you what's different |

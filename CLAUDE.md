@@ -35,7 +35,8 @@ decisions. Single user, localhost, no cloud, no AI features.
   live in pure functions outside UI components and have unit tests.
 - Thresholds come from Settings, never hard-coded in components.
 - Progress is never "% of milestones completed".
-- No AI features.
+- No AI features in the app. The optional extension in `MCP/` lets a user's own AI operate a workspace (ADR 0014). The
+  app never depends on it.
 
 ## Domain glossary
 - **Objective** — desired outcome with success criteria; route uncertain; may have no
@@ -128,6 +129,18 @@ Decisions and their reasoning are in `docs/decisions/`.
   Backups, restores and imports run through `exclusive` in `backup.ts`, and a backup is written as `.partial`
   then renamed. Pages read the status from memory and never touch the backup folder. A background failure is
   shown on every page, not thrown.
+- **Replacing the file:** a restore, import or reset goes through `replaceDatabaseFile` in `data-transfer/replace-database.ts`,
+  the one place that swaps it: lock file, wait for other savers, safety copy, rename. A staged copy is checked, and that
+  same copy is installed. `schemaDifferences` compares its tables and triggers with what the migrations create, so a
+  file that has lost its history rules is refused.
+- **Concurrent edits:** `runAction` checks the form's revision and saves in one immediate transaction (ADR 0015). A form
+  that shows stored values passes `revision` to `SidePanel`, from `formRevision` in `src/server/revision.ts`; a new kind
+  of form adds its rows to `FORM_ROWS`. `RefreshOnFocus` updates an open page.
+- **Who made a change:** `origin` (`person` or `ai`) on `change_event` and `trend_snapshot` comes from the connection
+  through `ServiceContext`. Show `AiBadge` wherever history appears.
+- **MCP extension:** `MCP/` bundles the Server Actions, services and queries, swapping `next/cache`, `next/navigation` and
+  `@/server/db/client`, so import the client by that path, never relatively. Its tests run the app's screens, so a new
+  or changed action, screen rule or read model can need a change there. Both carry the same version number.
 - **About:** `/about` renders the shipped `README.md` and `LICENSE` on each visit through `renderReadme` in
   `src/server/queries/about.ts` (`marked`): headings drop a level and get GitHub anchors, pictures go, links to repo
   paths become text. So the README is the in-app manual: keep its `#anchor` links valid (a test checks them).
@@ -143,14 +156,16 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `src/app/`, `src/ui/` | Routes and components. No SQL or business rules. `src/app/_panels/` holds the quick-edit side panels; `src/app/*/actions.ts` the Server Actions. Form actions go through `runAction` in `src/server/action-helpers.ts`; file uploads, backup and restore, and the snapshot trigger can't, and handle their own errors. |
 | `src/instrumentation.ts` | Starts the automatic backups when the server starts |
 | `migrations/` | drizzle-kit output plus custom trigger SQL |
+| `MCP/` | The optional MCP extension, a package of its own (ADR 0014). `MCP/README.md` is its manual, `MCP/docs/` its coverage map and evaluation. |
 | `scripts/` | CLI wrappers. `run-next.mjs` disables Next telemetry. `release.ts` holds the release ZIP's pure rules, tested in `tests/release.test.ts`. |
 | `data/` | Real database and backups (gitignored) |
 | `install.bat`, `start.bat` | Windows double-click installer (`npm ci`, build) and launcher. Keep them ASCII and CRLF (`.gitattributes`); README section 1 describes them |
-| `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build. Browser tests stay local (they need Edge). |
+| `.github/workflows/ci.yml` | CI on pushes to `main` and pull requests: typecheck, lint, unit tests, build, and the extension's own check. Browser tests stay local (they need Edge). |
 
 **When adding a write:** validate in the action with zod, keep rules in the service, and log a `change_event` in the same transaction. One user action is one transaction: if an action needs two services, add a service that wraps both. A rename or typo fix is `isSignificant: false`, so it doesn't reset an item's age. Nor do scenario edits, actuals or evidence corrections. A trend snapshot is the one write with no `change_event` (ADR 0007). History entries are permanent, so write them as prose: labels from `src/ui/labels.ts`, `formatCalendarDate`, and `formatFte` rather than stored codes or mFTE (a test enforces this).
 
 **When changing the schema:**
+- To add a column to an append-only table, hand-write `ADD COLUMN` instead of the rebuild drizzle-kit generates (0013).
 - Edit `schema.ts`, then run `npm run db:generate`. Never edit an applied migration.
 - When a table rebuild adds columns, drizzle-kit's `INSERT … SELECT` copies them from the old table, which
   lacks them. Remove them from both lists before the migration is first applied (0010, 0012), and test
@@ -180,13 +195,14 @@ Decisions and their reasoning are in `docs/decisions/`.
 | `npm run restore -- <file>` | Restore a backup. Stop the app first. |
 | `npm run export -- <file>` | Write a full JSON export |
 | `npm run import -- <file>` | Import an export into an empty database. Stop the app first. |
+| `npm run check` in `MCP/` | Type-check, lint, package and test the extension, after `npm ci` in both folders. `npm run test:app` tests it beside the built app |
 | `npm run release:zip -- v1.2.3` | Build the release ZIP and `SHA256SUMS.txt` from a tag, in `release/`. The routine is in README "Releasing" |
 
 Set `RND_DB_PATH` to work on a database other than `data/rnd.sqlite`.
 
 ## Don't
 - Don't build features from the "parking lot" in `instructions.md` unless asked.
-- Don't add authentication, cloud sync or external integrations.
+- Don't add authentication, cloud sync or external integrations. The local MCP extension in `MCP/` is the one exception.
 - Don't silently delete or overwrite history to make a UI change easier.
 - Don't let the dashboard become a wall of charts: every element must answer one of
   the eight success questions.

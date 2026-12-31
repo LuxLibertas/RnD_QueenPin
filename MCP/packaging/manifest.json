@@ -71,7 +71,7 @@
     "allow_changes": {
       "type": "boolean",
       "title": "Allow changes",
-      "description": "Lets the AI change what you can change in QueenPin, by the same rules as you. Costs and budgets also need Include finance. Every change is recorded for good and marked [AI]. Off means it can only read.",
+      "description": "Lets the AI change what you can change in QueenPin, by the same rules as you. Costs and budgets also need Include finance. Every change is recorded for good and marked as made by AI. Off means it can only read.",
       "default": false,
       "required": false
     },

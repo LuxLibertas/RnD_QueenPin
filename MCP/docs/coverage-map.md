@@ -1,6 +1,6 @@
 # Coverage map
 
-Everything a person can see or do in QueenPin v0.1.0, and how the AI reaches it. A test compares the list of actions with the app's code, so an action can't be added without a row here.
+Everything a person can see or do in QueenPin 0.2.0, and how the AI reaches it. A test compares the list of actions with the app's code, so an action can't be added without a row here.
 
 **Status:** everything here works and is tested, except the rows marked **Not offered**, which give the reason. A two-step change is always finished with `confirm_change`.
 
@@ -210,12 +210,7 @@ Where the app keeps logic inside a screen, the extension holds a copy. `tests/sc
 
 ## What can't be offered
 
-The fixes are set out in [app-changes.md](app-changes.md).
-
-| Capability | Reason | Smallest fix |
-|---|---|---|
-| Restore a backup, restore an uploaded file, import | Ruled out by the brief: the app's lock works within one process | A cross-process lock in the app |
-| Labelling a trend snapshot as AI | No history entry is written | An origin column on `trend_snapshot` |
-| Protecting an AI change from a stale open form | The app saves whole forms without checking | A version field on edit forms |
-| Refreshing an open page | The app reloads only on navigation | Refresh on window focus |
-| Dragging, column layout, theme | Display only; the underlying moves are covered | None needed |
+| Capability | Reason |
+|---|---|
+| Restore a backup, restore an uploaded file, import | They replace the whole workspace, which is for a person to do (ADR 0014). The extension refuses changes while the app does it |
+| Dragging, column layout, theme | Display only. The changes behind a drag are covered |

@@ -17,7 +17,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" intro="Your data lives in one file on this computer. Nothing leaves it unless you export it." />
+      <PageHeader title="Settings" intro="Your data lives in one file on this computer. Nothing leaves it unless you export it, or connect an AI through the optional extension." />
 
       <section className={styles.card} aria-labelledby="data-title">
         <h2 id="data-title">Your data</h2>
